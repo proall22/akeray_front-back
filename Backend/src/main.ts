@@ -9,17 +9,12 @@ async function bootstrap() {
 
   const allowedOrigins = [
     "http://localhost:3000",
+    "http://localhost:3021",
     "http://95.217.186.227:3021",
   ];
 
   app.enableCors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error("Not allowed by CORS"));
-      }
-    },
+    origin: allowedOrigins,
     methods: "GET,HEAD,PUT,PATCH,POST,DELETE",
     credentials: true,
   });
