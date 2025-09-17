@@ -6,13 +6,14 @@ services:
     container_name: akeray_backend
     restart: always
     environment:
+      PORT: 5021
       NODE_ENV: production
-      DATABASE_URL: postgresql://neondb_owner:npg_XoD97SpdNFml@ep-lively-wave-abzhu0p1-pooler.eu-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+      DATABASE_URL: "postgresql://neondb_owner:npg_XoD97SpdNFml@ep-lively-wave-abzhu0p1-pooler.eu-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
       JWT_SECRET: 94591c2f3955881e73879abb0ba55fe12efc91d5342bf9613fd8a78432096b87
       JWT_REFRESH_SECRET: aa4ca65343a890b33e83a0d4d05c8015303406f4a5a83de9f2da4abb2336e815
       JWT_EXPIRES_IN: 3600s
       JWT_REFRESH_EXPIRES_IN: 7d
-      SD: $2b$10$zWgupXheZHAH19PxoASGQeIbuVEOyHHRpoMNM9htzjkw7hfbbpcPK
+      SD: "$2b$10$zWgupXheZHAH19PxoASGQeIbuVEOyHHRpoMNM9htzjkw7hfbbpcPK"
       TYPEORM_SYNC: true
       DATABASE_SSL: true
       RESET_PASSWORD_SECRET: 343a890b33e83a0d4d05c8015303406f4a5a83de9f2da4ab
@@ -20,19 +21,23 @@ services:
       GMAIL_APP_PASSWORD: ouhrfailiosjplkv
       ADMIN_EMAIL: glock@gmail.com
       ADMIN_PASSWORD: Tester@403Bug
+    ports:
+      - "5021:5021"
     networks:
       - akeray_network
   akeray-frontend:
     build:
-      context: ./esl
+      context: ./Frontend
       dockerfile: Dockerfile
     container_name: akeray_frontend
     restart: always
     environment:
       NODE_ENV: development
       PORT: 3021
-      NEXT_PUBLIC_API_URL: http://localhost:5000/api
+      NEXT_PUBLIC_API_URL: http://localhost:5021/api
       NEXT_PUBLIC_APP_URL: http://localhost:3000
+    ports:
+      - "3021:3021"
     networks:
       - akeray_network
 

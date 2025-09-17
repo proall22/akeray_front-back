@@ -39,11 +39,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import DashboardLayout from "@/components/dashboard-layout";
-import { toast } from "@/components/ui/use-toast"; 
+import { toast } from "@/components/ui/use-toast";
 
-const backendUrl = "http://localhost:5000"; 
-
-
+const backendUrl = `${process.env.NEXT_PUBLIC_API_URL}`;
 
 export default function RentalRequestsPage() {
   const [loading, setLoading] = useState(true);
@@ -52,48 +50,49 @@ export default function RentalRequestsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
 
-interface RentalRequest {
-  id: string;
-  property: string;
-  unit: string;
-  monthlyRent: number;
-  submittedDate: string;
-  status: "pending" | "approved" | "rejected" | string;
-  leaseType: string;
-  moveInDate: string;
-  response?: string | null;
-}
-
-const [rentalRequests, setRentalRequests] = useState<RentalRequest[]>([]);
-
-
-useEffect(() => {
-  async function fetchRentalRequests() {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const response = await axios.get<RentalRequest[]>(`${backendUrl}/rental-requests`);
-      setRentalRequests(response.data);
-    } catch (err: any) {
-      setError(
-        err.response?.data?.message || "Failed to fetch rental requests."
-      );
-    } finally {
-      setLoading(false);
-    }
+  interface RentalRequest {
+    id: string;
+    property: string;
+    unit: string;
+    monthlyRent: number;
+    submittedDate: string;
+    status: "pending" | "approved" | "rejected" | string;
+    leaseType: string;
+    moveInDate: string;
+    response?: string | null;
   }
 
-  fetchRentalRequests();
-}, []);
+  const [rentalRequests, setRentalRequests] = useState<RentalRequest[]>([]);
 
+  useEffect(() => {
+    async function fetchRentalRequests() {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const response = await axios.get<RentalRequest[]>(
+          `${backendUrl}/rental-requests`
+        );
+        setRentalRequests(response.data);
+      } catch (err: any) {
+        setError(
+          err.response?.data?.message || "Failed to fetch rental requests."
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchRentalRequests();
+  }, []);
 
   const filteredRequests = rentalRequests.filter((request: any) => {
     const matchesSearch =
       request.property.toLowerCase().includes(searchTerm.toLowerCase()) ||
       request.unit.toLowerCase().includes(searchTerm.toLowerCase()) ||
       request.id.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = filterStatus === "all" || request.status === filterStatus;
+    const matchesStatus =
+      filterStatus === "all" || request.status === filterStatus;
     return matchesSearch && matchesStatus;
   });
 
@@ -130,17 +129,15 @@ useEffect(() => {
     });
   }
 
-
-  if (loading) return <div className="text-center p-8">Loading rental requests...</div>;
+  if (loading)
+    return <div className="text-center p-8">Loading rental requests...</div>;
   if (error)
     return (
-      <div className="text-center p-8 text-red-600 font-semibold">
-        {error}
-      </div>
+      <div className="text-center p-8 text-red-600 font-semibold">{error}</div>
     );
 
   return (
-    <DashboardLayout  >
+    <DashboardLayout>
       <div className="space-y-8">
         {/* Header */}
         <div className="animate-in fade-in duration-1000">
@@ -169,7 +166,10 @@ useEffect(() => {
                     Pending Requests
                   </p>
                   <p className="text-3xl font-bold text-gray-900">
-                    {filteredRequests.filter((r) => r.status === "pending").length}
+                    {
+                      filteredRequests.filter((r) => r.status === "pending")
+                        .length
+                    }
                   </p>
                 </div>
                 <div className="p-4 rounded-3xl bg-yellow-50 shadow-lg">
@@ -182,9 +182,14 @@ useEffect(() => {
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div className="space-y-3">
-                  <p className="text-sm font-semibold text-gray-600">Approved</p>
+                  <p className="text-sm font-semibold text-gray-600">
+                    Approved
+                  </p>
                   <p className="text-3xl font-bold text-gray-900">
-                    {filteredRequests.filter((r) => r.status === "approved").length}
+                    {
+                      filteredRequests.filter((r) => r.status === "approved")
+                        .length
+                    }
                   </p>
                 </div>
                 <div className="p-4 rounded-3xl bg-emerald-50 shadow-lg">
@@ -197,9 +202,14 @@ useEffect(() => {
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div className="space-y-3">
-                  <p className="text-sm font-semibold text-gray-600">Rejected</p>
+                  <p className="text-sm font-semibold text-gray-600">
+                    Rejected
+                  </p>
                   <p className="text-3xl font-bold text-gray-900">
-                    {filteredRequests.filter((r) => r.status === "rejected").length}
+                    {
+                      filteredRequests.filter((r) => r.status === "rejected")
+                        .length
+                    }
                   </p>
                 </div>
                 <div className="p-4 rounded-3xl bg-red-50 shadow-lg">
@@ -285,7 +295,9 @@ useEffect(() => {
                         <TableCell>{request.id}</TableCell>
                         <TableCell>{request.property}</TableCell>
                         <TableCell>{request.unit}</TableCell>
-                        <TableCell>{new Date(request.date).toLocaleDateString()}</TableCell>
+                        <TableCell>
+                          {new Date(request.date).toLocaleDateString()}
+                        </TableCell>
                         <TableCell>
                           <Badge
                             className={`inline-flex items-center gap-1 px-3 py-1 ${getStatusColor(
@@ -293,7 +305,8 @@ useEffect(() => {
                             )}`}
                           >
                             <StatusIcon className="h-4 w-4" />
-                            {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
+                            {request.status.charAt(0).toUpperCase() +
+                              request.status.slice(1)}
                           </Badge>
                         </TableCell>
                         <TableCell>
@@ -308,7 +321,9 @@ useEffect(() => {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuLabel>Request Actions</DropdownMenuLabel>
+                              <DropdownMenuLabel>
+                                Request Actions
+                              </DropdownMenuLabel>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
                                 onClick={() =>
