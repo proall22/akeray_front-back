@@ -7,8 +7,19 @@ import { join } from "path";
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
+  const allowedOrigins = [
+    "http://localhost:3000",
+    "http://95.217.186.227:3021",
+  ];
+
   app.enableCors({
-    origin: ["http://localhost:3000", "http://95.217.186.227:5021"],
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
     methods: "GET,HEAD,PUT,PATCH,POST,DELETE",
     credentials: true,
   });
