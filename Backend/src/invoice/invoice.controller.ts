@@ -1,0 +1,82 @@
+import { Controller, Get, Param, Post, Body, Req, UseGuards, ParseIntPipe ,NotFoundException,UnauthorizedException} from '@nestjs/common';
+import { InvoiceService } from './invoice.service';
+import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { AuthGuard } from '@nestjs/passport'; 
+import { Request } from 'express';
+import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { RolesGuard } from 'src/auth/guards/roles.guard';
+import { Roles } from 'src/shared/decorators/roles.decorator';
+import { Role } from 'src/shared/enums/role.enum';
+
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Controller()
+export class InvoiceController {
+  constructor(private readonly invoiceService: InvoiceService) {}
+
+
+  @Get('tenants')
+  async getTenants(@Req() req: Request) {
+    const ownerId = (req.user as any).id; 
+    return this.invoiceService.getTenantsByOwner(ownerId);
+  }
+  @Roles(Role.OWNER, Role.ADMIN)
+  @Post('invoices')
+  async createInvoice(@Req() req: Request, @Body() dto: CreateInvoiceDto) {
+    const ownerId = (req.user as any).id; 
+    return this.invoiceService.createInvoice(ownerId, dto);
+  }
+
+@Roles(Role.OWNER, Role.ADMIN)
+@Get('owner/invoices/:id')
+async getOwnerInvoiceById(
+  @Req() req: Request,
+  @Param('id') invoiceId: string
+) {
+  const ownerId = (req.user as any).id;
+  const invoice = await this.invoiceService.getInvoiceById(invoiceId);
+
+  if (!invoice) {
+    throw new NotFoundException(`Invoice ${invoiceId} not found`);
+  }
+
+  // Optional: Ensure the invoice belongs to the requesting owner
+  if (invoice.ownerId !== ownerId) {
+    throw new UnauthorizedException('You cannot access this invoice');
+  }
+
+  return invoice;
+}
+
+@Get('owner/invoices')
+async getOwnerInvoices(@Req() req: Request) {
+  const ownerId = (req.user as any).id;
+  return this.invoiceService.getInvoicesByOwner(ownerId);
+}
+
+@Roles(Role.TENANT)
+  @Get('tenant/invoices')
+  async getTenantInvoices(@Req() req: Request) {
+    const tenantId = (req.user as any).id;
+    return this.invoiceService.getInvoicesByTenant(tenantId);
+  }
+@Roles(Role.TENANT)
+@Get('tenant/invoices/:id')
+async getTenantInvoiceById(
+  @Req() req: Request,
+  @Param('id') invoiceId: string
+) {
+  const tenantId = (req.user as any).id;
+  const invoice = await this.invoiceService.getInvoiceById(invoiceId);
+
+  if (!invoice) {
+    throw new NotFoundException(`Invoice ${invoiceId} not found`);
+  }
+
+  if (invoice.tenantId !== tenantId) {
+    throw new UnauthorizedException('You cannot access this invoice');
+  }
+
+  return invoice;
+}
+
+}

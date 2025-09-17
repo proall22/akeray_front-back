@@ -1,0 +1,18 @@
+import { Repository } from 'typeorm';
+import { PurchasePayment } from './PurchasePayment.entity';
+import { CreatePurchasePaymentDto } from './dto/create-purchase-payment.dto';
+import { Sale } from 'src/sales/sales.entity';
+import { Property } from 'src/properties/entities/property.entity';
+import { Unit } from 'src/units/entities/unit.entity';
+export declare class PurchasePaymentService {
+    private readonly paymentRepository;
+    private readonly saleRepository;
+    private readonly propertyRepository;
+    private readonly unitRepository;
+    constructor(paymentRepository: Repository<PurchasePayment>, saleRepository: Repository<Sale>, propertyRepository: Repository<Property>, unitRepository: Repository<Unit>);
+    createPayment(dto: CreatePurchasePaymentDto): Promise<PurchasePayment>;
+    getPaymentsBySale(saleId: string): Promise<PurchasePayment[]>;
+    verifyPayment(id: string, decision: 'verified' | 'rejected'): Promise<PurchasePayment>;
+    getPaymentsForTenant(tenantId: string): Promise<PurchasePayment[]>;
+    getAllPayments(): Promise<PurchasePayment[]>;
+}
