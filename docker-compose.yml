@@ -34,7 +34,7 @@ services:
     environment:
       NODE_ENV: development
       PORT: 3021
-      NEXT_PUBLIC_API_URL: http://95.217.186.227:5021/api
+      NEXT_PUBLIC_API_URL: http://95.217.186.227:5021
       NEXT_PUBLIC_APP_URL: http://localhost:3000
     ports:
       - "3021:3021"
