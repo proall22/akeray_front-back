@@ -331,42 +331,50 @@ export default function TenantDashboard() {
 						</CardHeader>
 						<CardContent>
 							<div className="space-y-4">
-								{paymentHistory.map((payment) => (
-									<div
-										key={payment.id}
-										className="flex items-center justify-between p-4 rounded-2xl hover:bg-gradient-to-r hover:from-purple-50 hover:to-blue-50 transition-all duration-300 border border-gray-100"
-									>
-										<div className="flex items-center space-x-4">
-											<div className="flex-shrink-0">
-												{payment.status === "paid" ? (
-													<CheckCircle className="h-6 w-6 text-emerald-500" />
-												) : (
-													<Clock className="h-6 w-6 text-orange-500" />
-												)}
+								{paymentHistory
+									.sort(
+										(a, b) =>
+											new Date(b.date).getTime() - new Date(a.date).getTime()
+									)
+									.slice(0, 5)
+									.map((payment) => (
+										<div
+											key={payment.id}
+											className="flex items-center justify-between p-4 rounded-2xl hover:bg-gradient-to-r hover:from-purple-50 hover:to-blue-50 transition-all duration-300 border border-gray-100"
+										>
+											<div className="flex items-center space-x-4">
+												<div className="flex-shrink-0">
+													{payment.status === "paid" ? (
+														<CheckCircle className="h-6 w-6 text-emerald-500" />
+													) : (
+														<Clock className="h-6 w-6 text-orange-500" />
+													)}
+												</div>
+												<div>
+													<p className="text-sm font-semibold text-gray-900">
+														{payment.month}
+													</p>
+													<p className="text-xs text-gray-500">
+														{payment.date}
+													</p>
+												</div>
 											</div>
-											<div>
+											<div className="text-right">
 												<p className="text-sm font-semibold text-gray-900">
-													{payment.month}
+													${Number(payment.amount).toFixed(2)}
 												</p>
-												<p className="text-xs text-gray-500">{payment.date}</p>
+												<p
+													className={`text-xs font-medium ${
+														payment.status === "paid"
+															? "text-emerald-600"
+															: "text-orange-600"
+													}`}
+												>
+													{payment.status}
+												</p>
 											</div>
 										</div>
-										<div className="text-right">
-											<p className="text-sm font-semibold text-gray-900">
-												${Number(payment.amount).toFixed(2)}
-											</p>
-											<p
-												className={`text-xs font-medium ${
-													payment.status === "paid"
-														? "text-emerald-600"
-														: "text-orange-600"
-												}`}
-											>
-												{payment.status}
-											</p>
-										</div>
-									</div>
-								))}
+									))}
 							</div>
 						</CardContent>
 					</Card>
@@ -396,34 +404,51 @@ export default function TenantDashboard() {
 						</CardHeader>
 						<CardContent>
 							<div className="space-y-4">
-								{maintenanceRequests.map((request) => (
-									<div
-										key={request.id}
-										className="flex items-center justify-between p-4 rounded-2xl hover:bg-gradient-to-r hover:from-red-50 hover:to-blue-50 transition-all duration-300 border border-gray-100"
-									>
-										<div className="space-y-1">
-											<p className="text-sm font-semibold text-gray-900">
-												{request.title}
-											</p>
-											<p className="text-xs text-gray-500">{request.date}</p>
-											<p className="text-xs text-gray-600">
-												{request.description}
-											</p>
-										</div>
-										<Badge
-											variant={
-												request.status === "completed"
-													? "secondary"
-													: request.status === "in progress"
-													? "outline"
-													: "secondary"
-											}
-											className="font-semibold"
-										>
-											{request.status}
-										</Badge>
+								{maintenanceRequests.length === 0 ? (
+									<div className="flex flex-col items-center justify-center space-y-2 py-10 text-gray-500">
+										<Wrench className="h-10 w-10 text-red-400" />
+										<p className="text-lg font-semibold">
+											No maintenance requests yet
+										</p>
 									</div>
-								))}
+								) : (
+									maintenanceRequests
+										.sort(
+											(a, b) =>
+												new Date(b.date).getTime() - new Date(a.date).getTime()
+										)
+										.slice(0, 5)
+										.map((request) => (
+											<div
+												key={request.id}
+												className="flex items-center justify-between p-4 rounded-2xl hover:bg-gradient-to-r hover:from-red-50 hover:to-blue-50 transition-all duration-300 border border-gray-100"
+											>
+												<div className="space-y-1">
+													<p className="text-sm font-semibold text-gray-900">
+														{request.title}
+													</p>
+													<p className="text-xs text-gray-500">
+														{request.date}
+													</p>
+													<p className="text-xs text-gray-600">
+														{request.description}
+													</p>
+												</div>
+												<Badge
+													variant={
+														request.status === "completed"
+															? "secondary"
+															: request.status === "in progress"
+															? "outline"
+															: "secondary"
+													}
+													className="font-semibold"
+												>
+													{request.status}
+												</Badge>
+											</div>
+										))
+								)}
 							</div>
 						</CardContent>
 					</Card>
@@ -444,13 +469,16 @@ export default function TenantDashboard() {
 						<CardContent>
 							{tenantInfo?.property?.amenities &&
 							tenantInfo.property.amenities.length > 0 ? (
-								<ul className="list-disc list-inside space-y-2">
+								<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 									{tenantInfo.property.amenities.map((amenity, index) => (
-										<li key={index} className="text-gray-700">
+										<div
+											key={index}
+											className="bg-emerald-100 text-emerald-800 rounded-md px-3 py-1 text-sm font-semibold"
+										>
 											{amenity}
-										</li>
+										</div>
 									))}
-								</ul>
+								</div>
 							) : (
 								<p className="text-gray-500">No amenities available</p>
 							)}
