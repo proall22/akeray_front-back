@@ -104,7 +104,16 @@ let TenantController = class TenantController {
         const profile = await this.tenantService.findById(tenantId);
         if (!profile)
             throw new common_1.NotFoundException('Tenant profile not found');
-        return profile;
+        return {
+            id: profile.id,
+            firstname: profile.firstname,
+            lastname: profile.lastname,
+            email: profile.email,
+            role: 'tenant',
+            profileImage: profile.profileImage
+                ? `http://localhost:5000${profile.profileImage}`
+                : null,
+        };
     }
     async getTenantPayments(req) {
         const tenantId = req.user.id;

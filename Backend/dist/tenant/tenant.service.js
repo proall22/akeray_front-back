@@ -65,6 +65,12 @@ let TenantService = class TenantService {
             throw new common_1.NotFoundException('Tenant not found');
         return tenant;
     }
+    sanitizeProfileImage(tenant) {
+        if (tenant?.profileImage && !tenant.profileImage.startsWith('http')) {
+            tenant.profileImage = `http://localhost:5000${tenant.profileImage}`;
+        }
+        return tenant;
+    }
     async createTenant(dto) {
         const existing = await this.findByEmail(dto.email);
         if (existing)
@@ -214,6 +220,7 @@ let TenantService = class TenantService {
             unitId: latestLease.unit?.id || null,
             property: {
                 name: property?.name || null,
+                amenities: property?.amenities || [],
             },
             unit: latestLease.unit?.unitNumber || null,
             leaseStart: latestLease.startDate || null,

@@ -1,9 +1,7 @@
-// src/middlewares/auth.ts
 import { Request, Response, NextFunction } from "express";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { UserPayload } from "../auth/interfaces/user-payload.interface";
 
-// Extend Express Request to include user
 declare global {
   namespace Express {
     interface Request {
@@ -24,7 +22,6 @@ export const authenticateToken = (req: Request, res: Response, next: NextFunctio
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET!);
 
-    // Use "unknown" then check if it's the right shape
     if (
       typeof decoded === "object" &&
       "id" in decoded &&

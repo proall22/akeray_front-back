@@ -29,7 +29,7 @@ import api from "@/lib/api";
 import { useParams } from "next/navigation";
 interface Payment {
   id: string;
-  tenant: { id: string; avatar?: string; firstname?: string; lastname?: string ,email:string,phone:string, occupation:string};
+  tenant: { id: string; profileImage?: string; firstname?: string; lastname?: string ,email:string,phone:string, occupation:string};
   tenantId: number;
   amount: number;
   endDate: string;
@@ -285,15 +285,24 @@ const StatusIcon = getStatusIcon(paymentData?.status || "");
 								<div className="space-y-6">
 									<div className="flex items-center space-x-4 p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100">
 										<Avatar className="h-16 w-16 ring-4 ring-blue-200">
-											<AvatarImage src={paymentData?.tenant.avatar} />
-											<AvatarFallback className="bg-gradient-to-br from-blue-500 to-emerald-500 text-white font-bold text-lg">
-  {(paymentData?.tenant?.firstname ?? "U")
-    .split(" ")
-    .map((n) => n[0])
-    .join("")}
-</AvatarFallback>
-
-										</Avatar>
+  <AvatarImage
+    src={
+      paymentData?.tenant?.profileImage
+        ? paymentData.tenant.profileImage.startsWith("http")
+          ? paymentData.tenant.profileImage
+          : `http://localhost:5000${paymentData.tenant.profileImage}`
+        : undefined
+    }
+    alt={`${paymentData?.tenant?.firstname ?? ""} ${paymentData?.tenant?.lastname ?? ""}`.trim()}
+  />
+  <AvatarFallback className="bg-gradient-to-br from-blue-500 to-emerald-500 text-white font-bold text-lg">
+    {(paymentData?.tenant?.firstname ?? "U")
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()}
+  </AvatarFallback>
+</Avatar>
 										<div className="flex-1">
 											<p className="font-semibold text-lg text-gray-900">
 												{paymentData?.tenant.firstname} {paymentData?.tenant.lastname}

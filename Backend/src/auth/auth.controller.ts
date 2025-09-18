@@ -35,57 +35,68 @@ export class AuthController {
     private readonly mailService: MailService,
   ) {}
 
-  // Protected route - requires valid JWT
-  @UseGuards(JwtAuthGuard)
-  @Get('me')
-  async getProfile(@Req() req: Request) {
-    const user = req.user as UserPayload;
+@UseGuards(JwtAuthGuard)
+@Get('me')
+async getProfile(@Req() req: Request) {
+  const user = req.user as UserPayload;
 
-    if (!user || !user.email || !user.role) {
-      throw new ForbiddenException('Invalid token or missing user information');
-    }
-
-    switch (user.role) {
-     case 'admin': {
-  const admin = await this.adminService.findByEmail(user.email);
-  if (!admin) throw new ForbiddenException('Admin not found');
-  return {
-    email: admin.email,
-    role: 'admin',
-    firstname: admin.firstname || '',
-    lastname: admin.lastname || '',
-    id: admin.id,
-  };
-}
-
-      case 'owner': {
-        const owner = await this.ownerService.findByEmail(user.email);
-        if (!owner) throw new ForbiddenException('Owner not found');
-        return {
-          email: owner.email,
-          role: 'owner',
-          firstname: (owner as any).firstname || '',
-          lastname: (owner as any).lastname || '',
-          id: owner.id,
-        };
-      }
-      case 'tenant': {
-        const tenant = await this.tenantService.findByEmail(user.email);
-        if (!tenant) throw new ForbiddenException('Tenant not found');
-        return {
-          email: tenant.email,
-          role: 'tenant',
-          firstname: (tenant as any).firstname || '',
-          lastname: (tenant as any).lastname || '',
-          id: tenant.id,
-        };
-      }
-      default:
-        throw new ForbiddenException('Unknown user role');
-    }
+  if (!user || !user.email || !user.role) {
+    throw new ForbiddenException('Invalid token or missing user information');
   }
 
-  // Admin signup
+  const getFullUrl = (imagePath?: string | null) => {
+    if (!imagePath) return null;
+    return imagePath.startsWith('http') ? imagePath : `http://localhost:5000${imagePath}`;
+  };
+
+  switch (user.role) {
+    case 'admin': {
+      const admin = await this.adminService.findByEmail(user.email);
+      if (!admin) throw new ForbiddenException('Admin not found');
+
+      return {
+        email: admin.email,
+        role: 'admin',
+        firstname: admin.firstname || '',
+        lastname: admin.lastname || '',
+        id: admin.id,
+        profileImage: getFullUrl((admin as any).profileImage),
+      };
+    }
+
+    case 'owner': {
+      const owner = await this.ownerService.findByEmail(user.email);
+      if (!owner) throw new ForbiddenException('Owner not found');
+
+      return {
+        email: owner.email,
+        role: 'owner',
+        firstname: (owner as any).firstname || '',
+        lastname: (owner as any).lastname || '',
+        id: owner.id,
+        profileImage: getFullUrl((owner as any).profileImage),
+      };
+    }
+
+    case 'tenant': {
+      const tenant = await this.tenantService.findByEmail(user.email);
+      if (!tenant) throw new ForbiddenException('Tenant not found');
+
+      return {
+        email: tenant.email,
+        role: 'tenant',
+        firstname: (tenant as any).firstname || '',
+        lastname: (tenant as any).lastname || '',
+        id: tenant.id,
+        profileImage: getFullUrl((tenant as any).profileImage),
+      };
+    }
+
+    default:
+      throw new ForbiddenException('Unknown user role');
+  }
+}
+
   @Post('admin/signup')
   async signupAdmin(@Body() dto: { email: string; password: string }) {
     const email = dto.email.trim().toLowerCase();
@@ -99,7 +110,6 @@ export class AuthController {
     return { message: 'Admin created successfully', ...tokens, role: 'admin' };
   }
 
-  // Owner signup with file upload interceptor
   @Post('owner/signup')
   @UseInterceptors(
     FileInterceptor('ownershipProof', {
@@ -135,7 +145,6 @@ export class AuthController {
     let prevReason: string | null = existing ? (existing as any).rejectionReason || null : null;
 
     if (existing) {
-      // Allow re-apply if previously rejected
       if ((existing as any).status && (existing as any).status.toString().toLowerCase() === AccountStatus.REJECTED) {
         const updateData: any = {
           firstname: dto.firstname,
@@ -166,7 +175,6 @@ export class AuthController {
       });
     }
 
-    // Send approval-pending email
     try {
       if (reapply) {
         await this.mailService.sendReapplyPendingEmail(email, 'OWNER', prevReason || undefined);
@@ -174,7 +182,7 @@ export class AuthController {
         await this.mailService.sendApprovalPendingEmail(email, 'OWNER');
       }
     } catch (e) {
-      // Do not fail signup on email issues
+  
     }
 
     return {
@@ -198,7 +206,6 @@ async signupTenant(@Body() dto: {
   let prevReason: string | null = existing ? (existing as any).rejectionReason || null : null;
 
   if (existing) {
-    // Allow re-apply if previously rejected
     if ((existing as any).status && (existing as any).status.toString().toLowerCase() === AccountStatus.REJECTED) {
       await this.tenantService.updateTenant(existing.id, {
         firstname: dto.firstname || '',
@@ -227,7 +234,6 @@ async signupTenant(@Body() dto: {
     });
   }
 
-  // Send approval-pending email
   try {
     if (reapply) {
       await this.mailService.sendReapplyPendingEmail(email, 'TENANT', prevReason || undefined);
@@ -235,28 +241,26 @@ async signupTenant(@Body() dto: {
       await this.mailService.sendApprovalPendingEmail(email, 'TENANT');
     }
   } catch (e) {
-    // Do not fail signup on email issues
+  
   }
 
   return { message: 'Tenant registered. Please check your email and wait for admin approval.' };
 }
 
-
-  // Admin login
   @Post('admin/login')
   async loginAdmin(@Body() dto: { email: string; password: string }) {
     const email = dto.email.trim().toLowerCase();
     return this.authService.loginAdmin(email, dto.password);
   }
 
-  // Owner login
+
  @Post('owner/login')
 async loginOwner(@Body() dto: { email: string; password: string }) {
   const email = dto.email.trim().toLowerCase();
   return this.authService.loginOwner(email, dto.password);
 }
 
-  // Check email availability for owner/tenant
+  
   @Get('check-availability')
   async checkAvailability(@Req() req: Request) {
     const role = String((req.query as any).role || '').toLowerCase();
@@ -301,7 +305,7 @@ async loginOwner(@Body() dto: { email: string; password: string }) {
     }
   }
 
-  // Tenant login
+
   @Post('tenant/login')
   async loginTenant(@Body() dto: { email: string; password: string }) {
     const email = dto.email.trim().toLowerCase();

@@ -175,82 +175,84 @@ useEffect(() => {
   }
   fetchLeases();
 }, []);
-const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-  if (!e.target.files?.[0]) return;
-  const file = e.target.files[0];
+// Image upload handler
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files?.[0]) return;
+    const file = e.target.files[0];
 
-  // Validate file type
-  if (!file.type.startsWith("image/")) {
-    toast({
-      title: "Invalid file type",
-      description: "Only image files are allowed",
-      variant: "destructive",
-    });
-    return;
-  }
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast({
+        title: "Invalid file type",
+        description: "Only image files are allowed",
+        variant: "destructive",
+      });
+      return;
+    }
 
-  // Validate file size (max 5MB)
-  if (file.size > 5 * 1024 * 1024) {
-    toast({
-      title: "File too large",
-      description: "Maximum file size is 5MB",
-      variant: "destructive",
-    });
-    return;
-  }
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Maximum file size is 5MB",
+        variant: "destructive",
+      });
+      return;
+    }
 
-  const formPayload = new FormData();
-  formPayload.append("profileImage", file);
+    const formPayload = new FormData();
+    formPayload.append("profileImage", file);
 
-  try {
-    setIsLoading(true);
+    try {
+      setIsLoading(true);
 
-    const response = await api.post<{ profileImageUrl: string }>(
-      "/tenant/upload-profile-image",
-      formPayload,
-      {
-        headers: { "Content-Type": "multipart/form-data" },
-      }
-    );
+      const response = await api.post<{ profileImageUrl: string }>(
+        "/tenant/upload-profile-image",
+        formPayload,
+        {
+          headers: { "Content-Type": "multipart/form-data" },
+        }
+      );
 
-    // If your backend returns a relative path, prepend backend URL
-    const imageUrl = response.data.profileImageUrl.startsWith("http")
-      ? response.data.profileImageUrl
-      : `http://localhost:5000${response.data.profileImageUrl}`;
+      const imageUrl = response.data.profileImageUrl.startsWith("http")
+        ? response.data.profileImageUrl
+        : `http://localhost:5000${response.data.profileImageUrl}`;
 
-    setFormData((prev) =>
-      prev
-        ? {
-            ...prev,
-            profileImage: imageUrl,
-          }
-        : prev
-    );
+      setFormData((prev) =>
+        prev
+          ? {
+              ...prev,
+              profileImage: imageUrl,
+            }
+          : prev
+      );
 
-    toast({
-      title: "Avatar Updated",
-      description: "Profile image uploaded successfully",
-    });
-  } catch (error) {
-    toast({
-      title: "Upload Failed",
-      description: "Failed to upload profile image",
-      variant: "destructive",
-    });
-  } finally {
-    setIsLoading(false);
-  }
-};
+      toast({
+        title: "Avatar Updated",
+        description: "Profile image uploaded successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Upload Failed",
+        description: "Failed to upload profile image",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-
+  // File input click handler
   const handleButtonClick = () => {
     fileInputRef.current?.click();
   };
 
+  // On file input change
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     handleImageUpload(e);
   };
 
+  // Profile form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -273,11 +275,10 @@ const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     }
   };
 
+  // Handle inputs changes for form
   const handleInputChange = (field: keyof TenantProfile, value: string) => {
     setFormData((prev) => (prev ? { ...prev, [field]: value } : prev));
   };
-
-  
 
   if (isLoading || !formData) {
      return (
@@ -433,14 +434,15 @@ const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
 									<div className="flex justify-center mb-6">
 <div className="relative">
   <Avatar className="h-24 w-24 ring-4 ring-emerald-200">
-    <AvatarImage
-      src={
-        formData?.profileImage && formData.profileImage !== ""
-          ? formData.profileImage
-          : "/placeholder-user.jpg"
-      }
-      alt="User profile image"
-    />
+  <AvatarImage
+  src={
+    formData?.profileImage && formData.profileImage.trim() !== ""
+      ? formData.profileImage
+      : "/placeholder-user.jpg"
+  }
+  alt="User profile image"
+/>
+
     <AvatarFallback className="bg-gradient-to-br from-emerald-500 to-blue-500 text-white font-bold text-2xl">
       {(formData?.firstname?.[0] ?? "") + (formData?.lastname?.[0] ?? "")}
     </AvatarFallback>

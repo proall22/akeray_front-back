@@ -83,12 +83,11 @@ async createProperty(
       throw new HttpException('Invalid listingType value', HttpStatus.BAD_REQUEST);
     }
 
-    // Map property-level images
+
     const propertyImages = files
       .filter(f => f.fieldname === 'images')
       .map(f => `/uploads/properties/${f.filename}`);
 
-    // Map unit-level images dynamically
     const units = Array.isArray(body.units)
       ? body.units.map((unit, index) => {
           const unitImages = files

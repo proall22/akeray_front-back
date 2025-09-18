@@ -6,7 +6,7 @@ export class BusinessSetup {
   id: string;
 
   @Column()
-  ownerId: number; // linked to the owner/user who owns this business setup
+  ownerId: number; 
 
   @Column()
   businessName: string;

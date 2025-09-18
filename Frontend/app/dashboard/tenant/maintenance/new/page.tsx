@@ -45,7 +45,7 @@ import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
-import api from "../../../../../lib/api";
+import api from "@/lib/api";
 
 
 const categories = [
@@ -155,7 +155,6 @@ useEffect(() => {
         return;
       }
 
-      // unitId can be null for standalone property, so no error
       setFormData((prev) => ({
         ...prev,
         selectedProperties: [{ propertyId, unitId }],

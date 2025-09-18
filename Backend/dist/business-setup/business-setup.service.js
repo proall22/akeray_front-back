@@ -17,10 +17,13 @@ const common_1 = require("@nestjs/common");
 const typeorm_1 = require("@nestjs/typeorm");
 const typeorm_2 = require("typeorm");
 const business_setup_entity_1 = require("./business-setup.entity");
+const lease_entity_1 = require("../leases/lease.entity");
 let BusinessSetupService = class BusinessSetupService {
     businessRepo;
-    constructor(businessRepo) {
+    leaseRepository;
+    constructor(businessRepo, leaseRepository) {
         this.businessRepo = businessRepo;
+        this.leaseRepository = leaseRepository;
     }
     async createOrUpdate(ownerId, dto) {
         let setup = await this.businessRepo.findOne({ where: { ownerId } });
@@ -31,6 +34,15 @@ let BusinessSetupService = class BusinessSetupService {
             setup = this.businessRepo.create({ ownerId, ...dto });
         }
         return await this.businessRepo.save(setup);
+    }
+    async findOwnerByTenantId(tenantId) {
+        const lease = await this.leaseRepository.findOne({
+            where: { tenantId },
+            relations: ['property', 'property.owner']
+        });
+        if (!lease)
+            return null;
+        return lease.property.owner;
     }
     async getByOwner(ownerId) {
         const setup = await this.businessRepo.findOne({ where: { ownerId } });
@@ -44,6 +56,8 @@ exports.BusinessSetupService = BusinessSetupService;
 exports.BusinessSetupService = BusinessSetupService = __decorate([
     (0, common_1.Injectable)(),
     __param(0, (0, typeorm_1.InjectRepository)(business_setup_entity_1.BusinessSetup)),
-    __metadata("design:paramtypes", [typeorm_2.Repository])
+    __param(1, (0, typeorm_1.InjectRepository)(lease_entity_1.Lease)),
+    __metadata("design:paramtypes", [typeorm_2.Repository,
+        typeorm_2.Repository])
 ], BusinessSetupService);
 //# sourceMappingURL=business-setup.service.js.map

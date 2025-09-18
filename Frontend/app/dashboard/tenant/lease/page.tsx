@@ -26,7 +26,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import DashboardLayout from "@/components/dashboard-layout";
 import { useParams } from "next/navigation";
-import api from "../../../../lib/api";
+import api from "@/lib/api";
  import Link from "next/link";
 
 const leaseTerms = [
@@ -96,12 +96,6 @@ const [error, setError] = useState<string | null>(null)
 const [loading, setLoading] = useState(true)
 const today = new Date();
 
-// const activeLeasesCount = leases.filter(lease => {
-//   if (!lease.startDate || !lease.endDate) return false;
-//   const start = new Date(lease.startDate);
-//   const end = new Date(lease.endDate);
-//   return start <= today && today <= end;
-// }).length; 
 
   useEffect(() => {
     async function fetchLeaseAndOwner() {
@@ -109,7 +103,6 @@ const today = new Date();
       setError(null);
 
       try {
-        // Fetch lease data for the logged-in tenant
         const leaseRes = await api.get<Lease[]>("/tenant/leases");
 
         if (!leaseRes.data || leaseRes.data.length === 0) {
@@ -131,7 +124,6 @@ const today = new Date();
           return;
         }
 
-        // Fetch owner data
         const ownerRes = await api.get<Owner>(`/owners/${ownerId}`);
 
         setOwnerData(ownerRes.data);
@@ -469,156 +461,150 @@ function getStatusColor(status: LeaseStatus): string {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Lease ID</TableHead>
-                    <TableHead>Tenant(Me)</TableHead>
-                    <TableHead>Property & Unit</TableHead>
-                    <TableHead>Start Date</TableHead>
-                    <TableHead>End Date</TableHead>
-                    <TableHead>Monthly Rent</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                
-                    <TableRow key={leaseData?.id} className="hover:bg-gray-50">
-                      <TableCell>
-                       LSE-ID:  <span className="font-mono text-sm font-medium">{leaseData?.id}</span>
-                      </TableCell>
-                      <TableCell>
-     <div className="flex items-center space-x-3">
-  <Avatar>
-    <AvatarImage src={leaseData?.tenant?.profileImage} />
-     <AvatarFallback>
-    <UserIcon className="w-6 h-6 text-gray-400" />
-  </AvatarFallback>
-    <AvatarFallback />
-  </Avatar>
-
-  <div>
-    <span className="font-medium">
-      {`${leaseData?.tenant?.firstname ?? ''} ${leaseData?.tenant?.lastname ?? ''}`}
-    </span>
-    <br />
-    <span className="text-xs text-gray-500">
-      ID: {leaseData?.tenant?.id ?? '?'}
-    </span>
+          {leaseData ? (
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead>Lease ID</TableHead>
+        <TableHead>Tenant(Me)</TableHead>
+        <TableHead>Property & Unit</TableHead>
+        <TableHead>Start Date</TableHead>
+        <TableHead>End Date</TableHead>
+        <TableHead>Monthly Rent</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead className="text-right">Actions</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      <TableRow key={leaseData.id} className="hover:bg-gray-50">
+        <TableCell>
+          LSE-ID: <span className="font-mono text-sm font-medium">{leaseData.id}</span>
+        </TableCell>
+        <TableCell>
+          <div className="flex items-center space-x-3">
+            <Avatar>
+              <AvatarImage
+                src={
+                  leaseData.tenant?.profileImage
+                    ? leaseData.tenant.profileImage.startsWith('http')
+                      ? leaseData.tenant.profileImage
+                      : `http://localhost:5000${leaseData.tenant.profileImage}`
+                    : undefined
+                }
+                alt={`${leaseData.tenant?.firstname ?? ''} ${leaseData.tenant?.lastname ?? ''}`}
+              />
+              <AvatarFallback>
+                <UserIcon className="w-6 h-6 text-gray-400" />
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <span className="font-medium">
+                {`${leaseData.tenant?.firstname ?? ''} ${leaseData.tenant?.lastname ?? ''}`}
+              </span>
+              <br />
+              <span className="text-xs text-gray-500">
+                ID: {leaseData.tenant?.id ?? '?'}
+              </span>
+            </div>
+          </div>
+        </TableCell>
+        <TableCell>
+          <div className="text-sm space-y-1">
+            <p>
+              <span className="text-gray-900 font-medium">
+                {leaseData.property?.name || "N/A"}
+              </span>{" "}
+              <span className="text-sm text-gray-500">
+                (ID: {leaseData.property?.id ?? "N/A"})
+              </span>
+            </p>
+            <p>
+              <span className="font-semibold text-gray-700">Unit:</span>{" "}
+              <span className="text-xs text-gray-500">
+                {leaseData.property?.totalUnits === 0
+                  ? "Standalone Home"
+                  : leaseData.unit
+                  ? <>
+                      {leaseData.unit.unitNumber
+                        ? `Unit: ${leaseData.unit.unitNumber} `
+                        : "Unit: N/A "}
+                      ID: {leaseData.unit.id ?? "N/A"}
+                    </>
+                  : "N/A"}
+              </span>
+            </p>
+          </div>
+        </TableCell>
+        <TableCell>
+          <div className="flex items-center space-x-2">
+            <Calendar className="h-4 w-4 text-gray-400" />
+            <span className="text-sm">{leaseData.startDate}</span>
+          </div>
+        </TableCell>
+        <TableCell>
+          <div className="flex flex-col space-y-1">
+            <span className="font-medium text-gray-800">
+              {leaseData.endDate
+                ? format(new Date(leaseData.endDate), "dd/MM/yyyy")
+                : "N/A"}
+            </span>
+            {leaseData.endDate ? (() => {
+              const days = Math.ceil(
+                (new Date(leaseData.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+              );
+              const isExpired = days < 0;
+              return (
+                <span
+                  className={`inline-block w-fit px-2 py-0.5 rounded-md text-xs font-semibold ${
+                    isExpired ? "bg-gray-100 text-gray-500" : "bg-red-100 text-yellow-600"
+                  }`}
+                >
+                  {isExpired
+                    ? `${Math.abs(days)} day${Math.abs(days) !== 1 ? "s" : ""} ago`
+                    : `${days} day${days !== 1 ? "s" : ""} left`}
+                </span>
+              );
+            })() : <span>N/A</span>}
+          </div>
+        </TableCell>
+        <TableCell>
+          <p className="text-lg font-bold text-emerald-600">
+            {leaseData.property?.totalUnits === 0
+              ? leaseData.property?.monthlyRent
+                ? Number(leaseData.property.monthlyRent).toLocaleString()
+                : "0"
+              : leaseData.unit?.monthlyRent
+              ? Number(leaseData.unit.monthlyRent).toLocaleString()
+              : "0"}{" "}
+            ETB
+          </p>
+        </TableCell>
+        <TableCell>
+          <Badge className={getStatusColor((leaseData.status ?? "active") as LeaseStatus)}>
+            {getStatusLabel(leaseData.status ?? "active")}
+          </Badge>
+        </TableCell>
+        <TableCell className="text-right">
+          <div className="flex items-center justify-end space-x-2">
+            <Button variant="ghost" size="sm" asChild>
+              <Link href={`/dashboard/tenant/lease/${leaseData.id}`}>
+                <Eye className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Button variant="ghost" size="sm">
+              <Download className="h-4 w-4" />
+            </Button>
+          </div>
+        </TableCell>
+      </TableRow>
+    </TableBody>
+  </Table>
+) : (
+  <div className="p-6 text-center text-gray-500 font-semibold">
+    No lease available.
   </div>
-</div>
+)}
 
-
-                      </TableCell>
-               <TableCell>
-  <div className="text-sm space-y-1">
-    <p>
-      <span className="font-semibold text-gray-700"></span>{" "}
-      <span className="text-gray-900 font-medium">
-       {leaseData?.property.name || "N/A"}
-      </span>{" "}
-      <span className="text-sm text-gray-500">
-        (ID: {leaseData?.property?.id ?? "N/A"})
-      </span>
-    </p>
-<p>
-  <span className="font-semibold text-gray-700">Unit:</span>{" "}
-  <span className="text-xs text-gray-500">
-    {leaseData?.property?.totalUnits === 0 ? (
-      // Standalone property
-      "Standalone Home"
-    ) : leaseData?.unit ? (
-      // Multi-unit property
-      <>
-        {leaseData.unit.unitNumber
-          ? `Unit: ${leaseData.unit.unitNumber} `
-          : "Unit: N/A "}
-        ID: {leaseData.unit.id ?? "N/A"}
-      </>
-    ) : (
-      // Unit missing but multi-unit property
-      "N/A"
-    )}
-  </span>
-</p>
-
-  </div>
-</TableCell>
-
-                      <TableCell>
-                        <div className="flex items-center space-x-2">
-                          <Calendar className="h-4 w-4 text-gray-400" />
-                          <span className="text-sm">{leaseData?.startDate}</span>
-                        </div>
-                      </TableCell>
-                   <TableCell>
-  <div className="flex flex-col space-y-1">
-    <span className="font-medium text-gray-800">
-      {leaseData?.endDate
-        ? format(new Date(leaseData.endDate), "dd/MM/yyyy")
-        : "N/A"}
-    </span>
-
-    {leaseData?.endDate ? (() => {
-      const days = Math.ceil(
-        (new Date(leaseData.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
-      );
-      const isExpired = days < 0;
-
-      return (
-        <span
-          className={`inline-block w-fit px-2 py-0.5 rounded-md text-xs font-semibold ${
-            isExpired ? "bg-gray-100 text-gray-500" : "bg-red-100 text-yellow-600"
-          }`}
-        >
-          {isExpired
-            ? `${Math.abs(days)} day${Math.abs(days) !== 1 ? "s" : ""} ago`
-            : `${days} day${days !== 1 ? "s" : ""} left`}
-        </span>
-      );
-    })() : <span>N/A</span>}
-  </div>
-</TableCell>
-
-                      <TableCell>
-                    
-   <p className="text-lg font-bold text-emerald-600">
-  {leaseData?.property?.totalUnits === 0
-    ? leaseData?.property?.monthlyRent
-      ? Number(leaseData.property.monthlyRent).toLocaleString()
-      : "0"
-    : leaseData?.unit?.monthlyRent
-      ? Number(leaseData.unit.monthlyRent).toLocaleString()
-      : "0"}{" "}
-  ETB
-</p>
-
-
-
-                      </TableCell>
-                      <TableCell>
-<Badge className={getStatusColor((leaseData?.status ?? "active") as LeaseStatus)
-}>
-  {getStatusLabel(leaseData?.status ?? "active")}
-</Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end space-x-2">
-                          <Button variant="ghost" size="sm" asChild>
-                            <Link href={`/dashboard/tenant/lease/${leaseData?.id}`}>
-                              <Eye className="h-4 w-4" />
-                            </Link>
-                          </Button>
-                          <Button variant="ghost" size="sm">
-                            <Download className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                
-                </TableBody>
-              </Table>
             </CardContent>
           </Card>
         </div>
@@ -668,7 +654,7 @@ function getStatusColor(status: LeaseStatus): string {
         </div>
         ) : (
   <Card className="p-6 text-center shadow-md border bg-white">
-    <p className="text-gray-500 italic">No lease data available.</p>
+    <p className="text-gray-500 italic"></p>
   </Card>
 )}
 

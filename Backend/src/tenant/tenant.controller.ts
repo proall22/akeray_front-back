@@ -149,7 +149,7 @@ export class TenantController {
       }
       cb(null, true);
     },
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+    limits: { fileSize: 5 * 1024 * 1024 },
   }),
 )
 async uploadProfileImage(
@@ -171,14 +171,26 @@ async uploadProfileImage(
 }
 
 
-  @UseGuards(JwtAuthGuard)
-  @Get('tenant/me')
-  async getProfile(@Req() req) {
-    const tenantId = req.user.id;
-    const profile = await this.tenantService.findById(tenantId);
-    if (!profile) throw new NotFoundException('Tenant profile not found');
-    return profile;
-  }
+@UseGuards(JwtAuthGuard)
+@Get('tenant/me')
+async getProfile(@Req() req) {
+  const tenantId = req.user.id;
+  const profile = await this.tenantService.findById(tenantId);
+
+  if (!profile) throw new NotFoundException('Tenant profile not found');
+
+  return {
+    id: profile.id,
+    firstname: profile.firstname,
+    lastname: profile.lastname,
+    email: profile.email,
+    role: 'tenant',
+    profileImage: profile.profileImage
+      ? `http://localhost:5000${profile.profileImage}`
+      : null,
+  };
+}
+
 
   @UseGuards(JwtAuthGuard)
   @Get('tenant/payments')

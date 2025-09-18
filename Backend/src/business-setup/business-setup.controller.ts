@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Req, Body, UseGuards } from '@nestjs/common';
+import { Controller, Post, Get, Req, Body, UseGuards ,NotFoundException} from '@nestjs/common';
 import { Request } from 'express';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { RolesGuard } from 'src/auth/guards/roles.guard';
@@ -20,10 +20,25 @@ export class BusinessSetupController {
   }
   
 @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.OWNER, Role.ADMIN, Role.TENANT)
-  @Get('owner/business-setup')
-  async getSetup(@Req() req: Request) {
-    const ownerId = (req.user as any).id;
-    return this.businessService.getByOwner(ownerId);
+@Roles(Role.OWNER, Role.ADMIN, Role.TENANT)
+@Get('owner/business-setup')
+async getSetup(@Req() req: Request) {
+  const user = req.user as any;
+  
+  let ownerId: number;
+
+  if (user.role === Role.TENANT) {
+    const tenantId = user.id;
+    const owner = await this.businessService.findOwnerByTenantId(tenantId);
+    if (!owner) {
+      throw new NotFoundException(`Owner not found for tenant ${tenantId}`);
+    }
+    ownerId = owner.id;
+  } else {
+    ownerId = user.id;
   }
+  
+  return this.businessService.getByOwner(ownerId);
+}
+
 }

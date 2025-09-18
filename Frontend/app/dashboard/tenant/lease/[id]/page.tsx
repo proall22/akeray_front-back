@@ -59,6 +59,12 @@ type Lease = {
     name: string;
     address: string;
 	squareMeters:number;
+	rentAmount: number;
+	totalUnits:number;
+	 deposit:number;
+	status: "occupied" | "vaccunt"
+	bedrooms:number;
+	bathrooms:number;
 	unit: {
     id: number;
     unitNumber: string;
@@ -130,16 +136,17 @@ export default function LeaseDetailsPage() {
 	  const [error, setError] = useState<string | null>(null);
 	const params = useParams();
 
-	const leaseTerms = [
-	"Monthly rent payment due on the 1st of each month",
-	`Security deposit of ${leaseData?.unit.deposit} ETB (equivalent to 2 months rent)`,
-	"30-day notice required for lease termination",
-	"Late payment fee of 500 ETB after 5 days grace period",
-	"Tenant responsible for utilities (electricity, water, internet)",
-	"No pets allowed without written permission",
-	"Property maintenance requests to be submitted through the system",
-	"Lease automatically renewable for another year with mutual agreement",
+const leaseTerms = [
+  "Monthly rent payment due on the 1st of each month",
+  `Security deposit of ${leaseData?.unit?.deposit ?? leaseData?.property?.deposit ?? 0} ETB (equivalent to 2 months rent)`,
+  "30-day notice required for lease termination",
+  "Late payment fee of 500 ETB after 5 days grace period",
+  "Tenant responsible for utilities (electricity, water, internet)",
+  "No pets allowed without written permission",
+  "Property maintenance requests to be submitted through the system",
+  "Lease automatically renewable for another year with mutual agreement",
 ];
+
 
   useEffect(() => {
 	async function fetchLeaseAndTenant() {
@@ -276,9 +283,15 @@ function formatDate(dateString?: string) {
 								Comprehensive lease information for {leaseData?.tenant?.firstname} {leaseData?.tenant?.lastname}
 							</p>
 							<p className="text-sm text-gray-500">
-								Lease ID: {leaseData?.id} , ⚫Property:  {leaseData?.property.name}( ID:{leaseData?.property.id}) , Unit:
-								{leaseData?.unit?.unitNumber} (ID:{leaseData?.unit?.id} )
-							</p>
+  Lease ID: {leaseData?.id} , ⚫ Property: {leaseData?.property?.name} (ID: {leaseData?.property?.id}) , Unit:{" "}
+  {leaseData?.property?.totalUnits === 0
+    ? "Standalone"
+    : leaseData?.unit?.unitNumber ?? "N/A"}{" "}
+  {leaseData?.property?.totalUnits === 0
+    ? ""
+    : `(ID: ${leaseData?.unit?.id ?? "N/A"})`}
+</p>
+
 						</div>
 						<div className="flex space-x-3">
 							
@@ -336,7 +349,7 @@ function formatDate(dateString?: string) {
 										Monthly Rent
 									</p>
 									<p className="text-lg font-bold text-emerald-600">
-										{leaseData?.unit.monthlyRent.toLocaleString()} ETB
+									 {leaseData?.rentAmount} ETB
 									</p>
 {leaseData && leaseData.endDate && (
   <>
@@ -375,14 +388,14 @@ function formatDate(dateString?: string) {
 										Security Deposit
 									</p>
 									<p className="text-lg font-semibold text-gray-900">
-										{leaseData?.unit.deposit.toLocaleString()} ETB
+										  {leaseData?.unit?.deposit ?? leaseData?.property.deposit ?? "N/A"} ETB
 									</p>
 									<p className="text-sm text-gray-600">2 months rent</p>
 								</div>
 								<div className="space-y-2">
 									<p className="text-sm font-medium text-gray-500">Status</p>
 									<Badge className="bg-emerald-100 text-emerald-800 font-semibold">
-										{leaseData?.unit.status}
+											 {leaseData?.unit?.status ?? leaseData?.property?.status ?? "N/A"}
 									</Badge>
 									<p className="text-sm text-gray-600">
 										{daysUntilExpiry} days remaining
@@ -413,14 +426,27 @@ function formatDate(dateString?: string) {
 								<div className="space-y-6">
 									<div className="flex items-center space-x-4 p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100">
 										<Avatar className="h-16 w-16 ring-4 ring-blue-200">
-											<AvatarImage src={leaseData?.tenant. profileImage} />
-											<AvatarFallback className="bg-gradient-to-br from-blue-500 to-emerald-500 text-white font-bold text-lg">
-												{leaseData?.tenant.firstname
-													.split(" ")
-													.map((n) => n[0])
-													.join("")}
-											</AvatarFallback>
-										</Avatar>
+  <AvatarImage
+    src={
+      leaseData?.tenant?.profileImage
+        ? leaseData.tenant.profileImage.startsWith('http')
+          ? leaseData.tenant.profileImage
+          : `http://localhost:5000${leaseData.tenant.profileImage}`
+        : undefined
+    }
+    alt={`${leaseData?.tenant?.firstname ?? ""} ${leaseData?.tenant?.lastname ?? ""}`.trim()}
+  />
+  <AvatarFallback className="bg-gradient-to-br from-blue-500 to-emerald-500 text-white font-bold text-lg">
+    {leaseData?.tenant?.firstname
+      ? leaseData.tenant.firstname
+          .split(" ")
+          .map((n) => n[0])
+          .join("")
+          .toUpperCase()
+      : "U"}
+  </AvatarFallback>
+</Avatar>
+
 										<div className="flex-1">
 											<p className="font-semibold text-lg text-gray-900">
 											{leaseData?.tenant?.firstname} {leaseData?.tenant?.lastname}
@@ -527,14 +553,14 @@ function formatDate(dateString?: string) {
 									<div className="grid grid-cols-2 gap-4">
 										<div className="text-center p-4 rounded-xl bg-emerald-50 border border-emerald-200">
 											<p className="text-2xl font-bold text-emerald-600">
-  {leaseData?.unit.bedrooms ?? "N/A"}
+ {leaseData?.unit?.bedrooms ?? leaseData?.property?.bedrooms ?? "N/A"}
 </p>
 
 											<p className="text-sm text-emerald-700">Bedrooms</p>
 										</div>
 										<div className="text-center p-4 rounded-xl bg-blue-50 border border-blue-200">
 											<p className="text-2xl font-bold text-blue-600">
-												{leaseData?.unit?.bathrooms ?? "N/A"}
+										{leaseData?.unit?.bathrooms ?? leaseData?.property?.bathrooms ?? "N/A"}
 											</p>
 											<p className="text-sm text-blue-700">Bathrooms</p>
 										</div>

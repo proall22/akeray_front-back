@@ -1,5 +1,4 @@
 
-// src/mail/mail.service.ts
 import { Injectable, Logger } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
@@ -19,7 +18,6 @@ export class MailService {
     });
   }
 
-  // ✅ Existing OTP Email
   async sendOtpEmail(to: string, otp: string): Promise<void> {
     const verificationLink = `http://localhost:3000/otp?email=${encodeURIComponent(to)}&otp=${otp}`;
     const year = new Date().getFullYear();
@@ -72,7 +70,6 @@ export class MailService {
     }
   }
 
-  // ✅ Re-apply update email (Owner/Tenant)
   async sendReapplyPendingEmail(to: string, role: 'OWNER' | 'TENANT', reason?: string | null): Promise<void> {
     const year = new Date().getFullYear();
     const mailOptions = {

@@ -45,7 +45,14 @@ export declare class TenantController {
     uploadProfileImage(file: Express.Multer.File, req: any): Promise<{
         profileImageUrl: string;
     }>;
-    getProfile(req: any): Promise<import("./entities/tenant.entity").Tenant>;
+    getProfile(req: any): Promise<{
+        id: number;
+        firstname: string | null;
+        lastname: string | null;
+        email: string;
+        role: string;
+        profileImage: string | null;
+    }>;
     getTenantPayments(req: any): Promise<Payment[]>;
     getMaintenanceRequests(req: any): Promise<MaintenanceRequest[]>;
     getAmenities(req: any): Promise<Amenity[]>;
@@ -66,6 +73,7 @@ export declare class TenantController {
         unitId: number | null;
         property: {
             name: string | null;
+            amenities: string[];
         };
         unit: string | null;
         leaseStart: Date;

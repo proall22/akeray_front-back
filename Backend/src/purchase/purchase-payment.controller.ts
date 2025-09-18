@@ -51,7 +51,7 @@ async getMyRequests(@Req() req: any): Promise<PurchasePayment[]> {
     return this.paymentService.verifyPayment(id, status);
   }
   @Get()
-@Roles(Role.ADMIN, Role.OWNER) // optional: restrict only to admins/owners
+@Roles(Role.ADMIN, Role.OWNER) 
 async getAll(): Promise<PurchasePayment[]> {
   return this.paymentService.getAllPayments();
 }

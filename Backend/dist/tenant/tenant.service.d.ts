@@ -20,6 +20,7 @@ export declare class TenantService {
     private sendOtpEmail;
     findByEmail(email: string): Promise<Tenant | null>;
     findById(id: number): Promise<Tenant>;
+    sanitizeProfileImage(tenant: Tenant): Tenant;
     createTenant(dto: SignupDto): Promise<Tenant>;
     verifyOtp(email: string, otp: string): Promise<{
         message: string;
@@ -61,6 +62,7 @@ export declare class TenantService {
         unitId: number | null;
         property: {
             name: string | null;
+            amenities: string[];
         };
         unit: string | null;
         leaseStart: Date;

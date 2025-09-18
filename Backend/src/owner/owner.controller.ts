@@ -1,4 +1,3 @@
-// src/owners/owner.controller.ts
 import {
   Controller,
   Get,
@@ -96,7 +95,6 @@ private readonly service: OwnerPropertiesService
 
     const updated = await this.ownerService.saveOwner(owner);
 
-    // Send approval email (best-effort)
     try {
       await this.mailService.sendApprovalDecisionEmail(updated.email, 'OWNER', 'approved');
     } catch {}

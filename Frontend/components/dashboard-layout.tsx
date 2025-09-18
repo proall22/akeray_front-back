@@ -109,11 +109,7 @@ useEffect(() => {
 
       const userData: User = await res.json();
 
-      const profileImage = userData.profileImage?.startsWith("http")
-        ? userData.profileImage
-        : userData.profileImage
-        ? `http://localhost:5000${userData.profileImage}`
-        : null;
+      const profileImage = userData.profileImage || null;
 
       if (routeRole && routeId) {
         if (
@@ -127,7 +123,6 @@ useEffect(() => {
       }
 
       setUser({ ...userData, profileImage });
-
     } catch (err) {
       console.error("Fetch user failed:", err);
       localStorage.removeItem("accessToken");
@@ -136,8 +131,7 @@ useEffect(() => {
       setLoading(false);
     }
   };
-
-  fetchUser(); 
+  fetchUser();
 }, [router, routeRole, routeId]);
 
 
@@ -195,7 +189,6 @@ if (!user) {
 
   const userId = user.id;
   const displayName = `${user.firstname} ${user.lastname ?? ""}`;
-
   const navigationItems = {
   admin: [
       { name: "Dashboard", href: `/dashboard/admin`, icon: Home },
@@ -327,11 +320,17 @@ if (!user) {
   <AvatarImage
     src={user.profileImage || "/placeholder-user.jpg"}
     alt="User Avatar"
+    onError={(e) => {
+      e.currentTarget.src = "/placeholder-user.jpg";
+    }}
   />
   <AvatarFallback className="bg-gradient-to-br from-emerald-500 to-blue-500 text-white font-bold">
-    {(user.firstname[0] ?? "") + (user.lastname?.[0] ?? "")}
+    {(user.firstname?.[0] ?? "") + (user.lastname?.[0] ?? "")}
   </AvatarFallback>
 </Avatar>
+
+
+
 
 
 

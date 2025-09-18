@@ -39,7 +39,6 @@ async getOwnerInvoiceById(
     throw new NotFoundException(`Invoice ${invoiceId} not found`);
   }
 
-  // Optional: Ensure the invoice belongs to the requesting owner
   if (invoice.ownerId !== ownerId) {
     throw new UnauthorizedException('You cannot access this invoice');
   }

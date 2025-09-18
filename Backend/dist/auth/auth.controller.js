@@ -43,6 +43,11 @@ let AuthController = class AuthController {
         if (!user || !user.email || !user.role) {
             throw new common_1.ForbiddenException('Invalid token or missing user information');
         }
+        const getFullUrl = (imagePath) => {
+            if (!imagePath)
+                return null;
+            return imagePath.startsWith('http') ? imagePath : `http://localhost:5000${imagePath}`;
+        };
         switch (user.role) {
             case 'admin': {
                 const admin = await this.adminService.findByEmail(user.email);
@@ -54,6 +59,7 @@ let AuthController = class AuthController {
                     firstname: admin.firstname || '',
                     lastname: admin.lastname || '',
                     id: admin.id,
+                    profileImage: getFullUrl(admin.profileImage),
                 };
             }
             case 'owner': {
@@ -66,6 +72,7 @@ let AuthController = class AuthController {
                     firstname: owner.firstname || '',
                     lastname: owner.lastname || '',
                     id: owner.id,
+                    profileImage: getFullUrl(owner.profileImage),
                 };
             }
             case 'tenant': {
@@ -78,6 +85,7 @@ let AuthController = class AuthController {
                     firstname: tenant.firstname || '',
                     lastname: tenant.lastname || '',
                     id: tenant.id,
+                    profileImage: getFullUrl(tenant.profileImage),
                 };
             }
             default:

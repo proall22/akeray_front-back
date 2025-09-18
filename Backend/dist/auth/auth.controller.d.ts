@@ -18,6 +18,7 @@ export declare class AuthController {
         firstname: any;
         lastname: any;
         id: number;
+        profileImage: string | null;
     }>;
     signupAdmin(dto: {
         email: string;

@@ -12,12 +12,13 @@ const typeorm_1 = require("@nestjs/typeorm");
 const business_setup_entity_1 = require("./business-setup.entity");
 const business_setup_service_1 = require("./business-setup.service");
 const business_setup_controller_1 = require("./business-setup.controller");
+const lease_entity_1 = require("../leases/lease.entity");
 let BusinessSetupModule = class BusinessSetupModule {
 };
 exports.BusinessSetupModule = BusinessSetupModule;
 exports.BusinessSetupModule = BusinessSetupModule = __decorate([
     (0, common_1.Module)({
-        imports: [typeorm_1.TypeOrmModule.forFeature([business_setup_entity_1.BusinessSetup])],
+        imports: [typeorm_1.TypeOrmModule.forFeature([business_setup_entity_1.BusinessSetup, lease_entity_1.Lease])],
         providers: [business_setup_service_1.BusinessSetupService],
         controllers: [business_setup_controller_1.BusinessSetupController],
     })

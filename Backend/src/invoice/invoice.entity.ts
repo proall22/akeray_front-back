@@ -2,7 +2,7 @@ import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn ,CreateDa
 import { Tenant } from '../tenant/entities/tenant.entity';
 import { Property } from '../properties/entities/property.entity';
 import { Unit } from '../units/entities/unit.entity';
-import { Owner } from '../owner/entities/owner.entity'; // Adjust the path if necessary
+import { Owner } from '../owner/entities/owner.entity'; 
 
 
 @Entity()

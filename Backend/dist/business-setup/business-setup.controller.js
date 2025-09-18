@@ -30,7 +30,19 @@ let BusinessSetupController = class BusinessSetupController {
         return this.businessService.createOrUpdate(ownerId, dto);
     }
     async getSetup(req) {
-        const ownerId = req.user.id;
+        const user = req.user;
+        let ownerId;
+        if (user.role === role_enum_1.Role.TENANT) {
+            const tenantId = user.id;
+            const owner = await this.businessService.findOwnerByTenantId(tenantId);
+            if (!owner) {
+                throw new common_1.NotFoundException(`Owner not found for tenant ${tenantId}`);
+            }
+            ownerId = owner.id;
+        }
+        else {
+            ownerId = user.id;
+        }
         return this.businessService.getByOwner(ownerId);
     }
 };

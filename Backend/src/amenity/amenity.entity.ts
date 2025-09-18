@@ -5,7 +5,7 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
-import { Property } from '../properties/entities/property.entity';  // Adjust path as needed
+import { Property } from '../properties/entities/property.entity';  
 
 @Entity('amenities')
 export class Amenity {
@@ -17,8 +17,6 @@ export class Amenity {
 
   @Column({ nullable: true })
   description: string;
-
-  // === NEW PROPERTY RELATION ===
   @Column()
   propertyId: number;
 

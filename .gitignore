@@ -43,7 +43,7 @@ jspm_packages/
 
 # TypeScript v1 declaration files
 typings/
-
+backend/dist
 # Optional npm cache directory
 .npm
 
@@ -91,6 +91,8 @@ docker-compose.yml
 # Backend uploads (avoid pushing uploaded files)
 Backend/uploads/
 Backend/uploads/**
+Backend/dist/
+
 
 # Frontend build output
 Frontend/.next
