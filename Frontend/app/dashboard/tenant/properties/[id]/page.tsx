@@ -131,7 +131,7 @@ export default function PropertyDetailsPage() {
   const [isFavorite, setIsFavorite] = useState(false);
   const [units, setUnits] = useState<Unit[]>([]);
 
-  const backendUrl = "http://localhost:5000";
+  const backendUrl = `${process.env.NEXT_PUBLIC_API_URL}`;
   const images = property?.images ?? [];
   const amenities = property?.amenities ?? [];
   const location = property?.location;
