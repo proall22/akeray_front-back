@@ -455,7 +455,7 @@ export default function TenantPropertiesPage() {
                         {property.images.slice(0, 2).map((imgName, idx) => (
                           <img
                             key={idx}
-                            src={`${backendUrl}${imgName}`} // <- no extra /uploads/properties/
+                            src={`${backendUrl}$/{imgName}`} // <- no extra /uploads/properties/
                             alt={`Property ${idx}`}
                             className="object-cover w-full h-40 rounded"
                           />
