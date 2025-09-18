@@ -27,7 +27,6 @@ import { Separator } from "@/components/ui/separator";
 import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-
 import axios from "axios";
 import {
   AlertDialog,
@@ -41,7 +40,6 @@ import {
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 import { Progress } from "@/components/ui/progress";
-
 import { useToast } from "@/hooks/use-toast";
 
 // --- Types ---
@@ -131,14 +129,14 @@ export default function PropertyDetailsPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [units, setUnits] = useState<Unit[]>([]);
 
-  const backendUrl = `${process.env.NEXT_PUBLIC_API_URL}`;
+  const backendUrl = "http://localhost:5000";
   const images = property?.images ?? [];
   const amenities = property?.amenities ?? [];
   const location = property?.location;
   const { tenantId } = useParams();
   const { ownerId } = useParams();
-  const [units, setUnits] = useState<Unit[]>([]);
 
   useEffect(() => {
     async function fetchData() {
@@ -213,15 +211,14 @@ export default function PropertyDetailsPage() {
   const availableUnitsCount = units.filter(
     (unit) => unit.status === "vacant"
   ).length;
-
   const availableUnits = availableUnitsCount;
-
   const occupancyRate =
     property.totalUnits > 0
       ? Math.round((property.occupiedUnits / property.totalUnits) * 100)
       : 0;
 
   const owner = property.owner;
+
   return (
     <DashboardLayout>
       <div className="space-y-8">
@@ -264,7 +261,7 @@ export default function PropertyDetailsPage() {
             <div className="flex space-x-3">
               <Button
                 variant="outline"
-                onClick={() => setIsFavorite(!isFavorite)}
+                onClick={toggleFavorite}
                 className={`border-red-300 hover:bg-red-50 ${
                   isFavorite ? "bg-red-50" : ""
                 }`}
@@ -313,14 +310,14 @@ export default function PropertyDetailsPage() {
                 <CardContent>
                   <div className="space-y-4">
                     {/* Main Image */}
-                    <div className="relative w-[900px] h-[200px] rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center mx-auto">
+                    <div className="relative">
                       {property.images && property.images.length > 0 ? (
                         <img
                           src={`${backendUrl.replace(/\/$/, "")}${
                             property.images[selectedImage]
                           }`}
                           alt={`Property ${selectedImage + 1}`}
-                          className="w-full h-full " // <-- changed to object-cover
+                          className="w-full h-96 object-cover rounded-2xl shadow-lg"
                           loading="lazy"
                           onError={(e) => {
                             (e.currentTarget as HTMLImageElement).src =
@@ -331,9 +328,14 @@ export default function PropertyDetailsPage() {
                         <img
                           src="/default.jpg"
                           alt="Default property"
-                          className="w-full h-full object-cover" // <-- also object-cover
+                          className="w-full h-96 object-cover rounded-2xl shadow-lg"
                         />
                       )}
+                      <div className="absolute top-4 left-4">
+                        <Badge className="bg-white/90 text-gray-800 font-semibold">
+                          {selectedImage + 1} / {property.images?.length || 1}
+                        </Badge>
+                      </div>
                     </div>
 
                     {/* Thumbnail Gallery */}
@@ -465,14 +467,12 @@ export default function PropertyDetailsPage() {
                           <AvatarImage src={property.owner.avatar} />
                         ) : (
                           <AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-500 text-white font-bold text-lg">
-                            {
-                              property.owner?.firstname
-                                ? property.owner.firstname
-                                    .split(" ")
-                                    .map((n) => n[0])
-                                    .join("")
-                                : "PO" /* fallback initials */
-                            }
+                            {property.owner?.firstname
+                              ? property.owner.firstname
+                                  .split(" ")
+                                  .map((n) => n[0])
+                                  .join("")
+                              : "PO"}
                           </AvatarFallback>
                         )}
                       </Avatar>
@@ -583,9 +583,8 @@ export default function PropertyDetailsPage() {
             </div>
           </div>
         </div>
-      </div>
 
-      <div>
+        {/* Action Section */}
         {availableUnits > 0 && (
           <div
             className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1200"
@@ -597,34 +596,32 @@ export default function PropertyDetailsPage() {
                   <h3 className="text-2xl font-bold text-gray-900">
                     Ready to Make This Your Home?
                   </h3>
-
                   <p className="text-gray-600">
                     {availableUnits} unit{availableUnits > 1 ? "s" : ""}{" "}
                     available for rent
                   </p>
+                  <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                    <Button
+                      size="lg"
+                      asChild
+                      className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
+                    >
+                      <Link
+                        href={`/dashboard/tenant/properties/${property.id}/units`}
+                      >
+                        View Available Units
+                      </Link>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      className="border-emerald-300 hover:bg-emerald-50"
+                    >
+                      Schedule Property Tour
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button
-                  size="lg"
-                  asChild
-                  className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
-                >
-                  <Link
-                    href={`/dashboard/tenant/properties/${property.id}/units`}
-                  >
-                    View Available Units
-                  </Link>
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="border-emerald-300 hover:bg-emerald-50"
-                >
-                  Schedule Property Tour
-                </Button>
-              </div>
             </Card>
           </div>
         )}
