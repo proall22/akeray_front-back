@@ -76,6 +76,7 @@ out
 
 # production
 /build
+Backend/dist/
 
 # Misc
 .DS_Store
@@ -83,10 +84,6 @@ Thumbs.db
 
 # VSCode settings
 .vscode/
-
-# Docker files
-Dockerfile
-docker-compose.yml
 
 # Backend uploads (avoid pushing uploaded files)
 Backend/uploads/
@@ -126,6 +123,3 @@ ehthumbs.db
 *.tmp
 *.temp
 
-# Backend and Frontend directories (if needed for specific exclusions)
-Backend/
-Frontend/

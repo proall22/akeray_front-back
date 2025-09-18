@@ -2,14 +2,7 @@
 
 import { useState, useEffect } from "react";
 import axios from "axios";
-import {
-  Building,
-  MapPin,
-  ArrowLeft,
-  Home,
-  Bed,
-  Bath,
-} from "lucide-react";
+import { Building, MapPin, ArrowLeft, Home, Bed, Bath } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -29,10 +22,10 @@ interface Unit {
   floor: number;
   bedrooms: number;
   bathrooms: number;
-  area: string; 
-  listingType:string;
+  area: string;
+  listingType: string;
   monthlyRent: number;
-  salePrice:number;
+  salePrice: number;
   deposit: number;
   status: string;
   description: string;
@@ -57,63 +50,62 @@ export default function PropertyUnitsPage() {
   const [property, setProperty] = useState<Property | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const backendUrl = "http://localhost:5000";
+  const backendUrl = `${process.env.NEXT_PUBLIC_API_URL}`;
 
- useEffect(() => {
-  if (!propertyId) return;
+  useEffect(() => {
+    if (!propertyId) return;
 
-  async function fetchData() {
-    setLoading(true);
-    setError(null);
+    async function fetchData() {
+      setLoading(true);
+      setError(null);
 
-    try {
-      const token = localStorage.getItem("accessToken") || "";
+      try {
+        const token = localStorage.getItem("accessToken") || "";
 
-      const propertyResponse = await axios.get<Property>(
-        `http://localhost:5000/tenant/properties/${propertyId}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+        const propertyResponse = await axios.get<Property>(
+          `${process.env.NEXT_PUBLIC_API_URL}/tenant/properties/${propertyId}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
 
-      const unitsResponse = await axios.get<Unit[]>(
-        `http://localhost:5000/properties/${propertyId}/units`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+        const unitsResponse = await axios.get<Unit[]>(
+          `${process.env.NEXT_PUBLIC_API_URL}/properties/${propertyId}/units`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
 
-      setProperty(propertyResponse.data);
+        setProperty(propertyResponse.data);
 
+        const unitsWithArea = unitsResponse.data.map((unit) => ({
+          ...unit,
+          area: (unit.area || (unit as any).size)?.toString() || "N/A",
+        }));
 
-      const unitsWithArea = unitsResponse.data.map((unit) => ({
-        ...unit,
-        area: (unit.area || (unit as any).size)?.toString() || "N/A",
-      }));
-
-      setUnits(unitsWithArea);
-    } catch (err: any) {
-      setError(err.message || "Failed to load property or units");
-    } finally {
-      setLoading(false);
+        setUnits(unitsWithArea);
+      } catch (err: any) {
+        setError(err.message || "Failed to load property or units");
+      } finally {
+        setLoading(false);
+      }
     }
-  }
 
-  fetchData();
-}, [propertyId]);
+    fetchData();
+  }, [propertyId]);
 
-if (loading) {
-  return (
-    <div className="flex flex-col justify-center items-center h-64 space-y-4">
-      <div className="w-7 h-7 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
-        <div className="w-full h-full bg-white rounded-full m-1"></div>
+  if (loading) {
+    return (
+      <div className="flex flex-col justify-center items-center h-64 space-y-4">
+        <div className="w-7 h-7 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
+          <div className="w-full h-full bg-white rounded-full m-1"></div>
+        </div>
+        <p className="text-blue-600 text-sm font-medium animate-pulse">
+          <span className="animate-bounce">...</span>
+        </p>
       </div>
-      <p className="text-blue-600 text-sm font-medium animate-pulse">
-        <span className="animate-bounce">...</span>
-      </p>
-    </div>
-  );
-}
+    );
+  }
   if (error) return <p className="text-red-600">{error}</p>;
 
   const availableUnits = units.filter((unit) => unit.status === "vacant");
@@ -150,260 +142,284 @@ if (loading) {
           </div>
         </div>
 
-   {/* Available Units Grid */}
-<div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-  {availableUnits.map((unit, index) => (
-    <div
-      key={unit.id}
-      className="animate-in fade-in slide-in-from-bottom-4 duration-700"
-      style={{
-        animationDelay: `${index * 200 + 300}ms`,
-        animationFillMode: "forwards",
-      }}
-    >
-      <Card className="hover:shadow-xl transition-all duration-500 group cursor-pointer transform hover:scale-105 bg-white/90 backdrop-blur-sm">
-        <div className="relative">
-          {unit.images && unit.images.length > 0 ? (
-           <div className="relative w-full h-[200px] rounded-lg overflow-hidden bg-gray-100">
-  {unit.images && unit.images.length > 0 ? (
-    <img
-      src={`${backendUrl.replace(/\/$/, "")}${unit.images[0]}`}
-      alt={`Unit ${unit.unitNumber} Image`}
-      className="w-[900px] h-full " 
-      loading="lazy"
-      onError={(e) => {
-        (e.currentTarget as HTMLImageElement).src = "/default-unit-image.jpg";
-      }}
-    />
-  ) : (
-    <img
-      src="/default-unit-image.jpg"
-      alt="Default Unit"
-      className="w-full h-full object-cover"
-    />
-  )}
-</div>
-
-          ) : (
-            <div className="w-full h-[200px] rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center">
-              <img
-                src="/default-unit-image.jpg"
-                alt="Default Unit"
-                className="w-full h-full object-contain"
-              />
-            </div>
-          )}
-
-          <div className="absolute top-3 left-3 flex space-x-2">
-            {/* Availability Badge */}
-            {unit.status === "available" ? (
-              <Badge className="bg-emerald-500 text-white">Available</Badge>
-            ) : (
-              <Badge className="bg-gray-500 text-white">Available</Badge>
-            )}
-
-            {/* Listing Type Badge */}
-            {unit.listingType === "rent" && (
-              <Badge className="bg-green-700 text-white">For Rent</Badge>
-            )}
-            {unit.listingType === "sell" && (
-              <Badge className="bg-blue-700 text-white">For Sale</Badge>
-            )}
-            {unit.listingType === "both" && (
-              <Badge className="bg-purple-500 text-white">For Rent & Sale</Badge>
-            )}
-          </div>
-
-          <Badge className="absolute top-3 right-3 bg-blue-500 text-white">
-            Floor {unit.floor}
-          </Badge>
-        </div>
-
-        <CardHeader className="pb-3">
-          <div className="flex items-start justify-between">
-            <div>
-              <CardTitle className="text-xl font-semibold">
-                Unit {unit.unitNumber}
-              </CardTitle>
-              <CardDescription className="mt-1">
-                {unit.area} sqft • {unit.bedrooms} bed • {unit.bathrooms} bath
-              </CardDescription>
-            </div>
-            <div className="text-right space-y-1">
-              {unit.listingType === "rent" && (
-                <div>
-                  <p className="text-2xl font-bold text-emerald-600">
-                    {unit.monthlyRent?.toLocaleString()} ETB
-                  </p>
-                  <p className="text-sm text-gray-500">per month</p>
-                </div>
-              )}
-
-              {unit.listingType === "sell" && (
-                <div>
-                  <p className="text-2xl font-bold text-yellow-600">
-                    {unit.salePrice?.toLocaleString()} ETB
-                  </p>
-                  <p className="text-sm text-gray-500">Sale Price</p>
-                </div>
-              )}
-
-              {unit.listingType === "both" && (
-                <div className="flex justify-end space-x-4">
-                  <div>
-                    <p className="text-2xl font-bold text-emerald-600">
-                      {unit.monthlyRent?.toLocaleString()} ETB
-                    </p>
-                    <p className="text-sm text-gray-500">per month</p>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-yellow-600">
-                      {unit.salePrice?.toLocaleString()} ETB
-                    </p>
-                    <p className="text-sm text-gray-500">Sale Price</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          {/* Unit Details */}
-          <div className="grid grid-cols-3 gap-4 text-center">
-            <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
-              <Bed className="h-5 w-5 text-blue-600 mx-auto mb-1" />
-              <p className="text-sm font-medium">{unit.bedrooms}</p>
-              <p className="text-xs text-gray-500">
-                Bedroom{unit.bedrooms > 1 ? "s" : ""}
-              </p>
-            </div>
-            <div className="p-3 rounded-xl bg-purple-50 border border-purple-200">
-              <Bath className="h-5 w-5 text-purple-600 mx-auto mb-1" />
-              <p className="text-sm font-medium">{unit.bathrooms}</p>
-              <p className="text-xs text-gray-500">
-                Bathroom{unit.bathrooms > 1 ? "s" : ""}
-              </p>
-            </div>
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-              <Home className="h-5 w-5 text-emerald-600 mx-auto mb-1" />
-              <p className="text-sm font-medium">{unit.area}</p>
-              <p className="text-xs text-gray-500">Total Area (sqft)</p>
-            </div>
-          </div>
-
-          {/* Description */}
-          <p className="text-gray-600 text-sm leading-relaxed">
-            {unit.description}
-          </p>
-
-          {/* Amenities */}
-          {Array.isArray(unit.amenities) && unit.amenities.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-gray-700">Unit Features:</p>
-              <div className="flex flex-wrap gap-1">
-                {unit.amenities.map((amenity, i) => (
-                  <Badge key={i} variant="outline" className="text-xs">
-                    {amenity}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Financial Info */}
-          <div className="bg-gray-50 p-4 rounded-xl border border-gray-200">
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              {["rent", "both"].includes(unit?.listingType ?? "") && (
-                <div>
-                  <p className="text-gray-600">Monthly Rent:</p>
-                  <p className="font-semibold text-emerald-600">
-                    {(unit?.monthlyRent ?? 0).toLocaleString()} ETB
-                  </p>
-                </div>
-              )}
-
-              {["sell", "both"].includes(unit?.listingType ?? "") && (
-                <div>
-                  <p className="text-gray-600">Sale Price:</p>
-                  <p className="font-semibold text-yellow-600">
-                    {(unit?.salePrice ?? 0).toLocaleString()} ETB
-                  </p>
-                </div>
-              )}
-
-              <div>
-                <p className="text-gray-600">Security Deposit:</p>
-                <p className="font-semibold">
-                  {unit?.deposit != null ? unit.deposit.toLocaleString() : "40000"} ETB
-                </p>
-              </div>
-
-              <div>
-                <p className="text-gray-600">Available From:</p>
-                <p className="font-semibold">
-                  {unit?.availableFrom
-                    ? new Date(unit.availableFrom).toLocaleDateString()
-                    : "N/A"}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-gray-600">Lease Term:</p>
-                <p className="font-semibold">12 months</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Actions Section */}
-          <div className="flex space-x-2 pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="flex-1 bg-transparent"
-              asChild
+        {/* Available Units Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {availableUnits.map((unit, index) => (
+            <div
+              key={unit.id}
+              className="animate-in fade-in slide-in-from-bottom-4 duration-700"
+              style={{
+                animationDelay: `${index * 200 + 300}ms`,
+                animationFillMode: "forwards",
+              }}
             >
-              <Link href={`/dashboard/tenant/properties/${params.id}/units/${unit.id}`}>
-                View Details
-              </Link>
-            </Button>
+              <Card className="hover:shadow-xl transition-all duration-500 group cursor-pointer transform hover:scale-105 bg-white/90 backdrop-blur-sm">
+                <div className="relative">
+                  {unit.images && unit.images.length > 0 ? (
+                    <div className="relative w-full h-[200px] rounded-lg overflow-hidden bg-gray-100">
+                      {unit.images && unit.images.length > 0 ? (
+                        <img
+                          src={`${backendUrl.replace(/\/$/, "")}${
+                            unit.images[0]
+                          }`}
+                          alt={`Unit ${unit.unitNumber} Image`}
+                          className="w-[900px] h-full "
+                          loading="lazy"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src =
+                              "/default-unit-image.jpg";
+                          }}
+                        />
+                      ) : (
+                        <img
+                          src="/default-unit-image.jpg"
+                          alt="Default Unit"
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+                    </div>
+                  ) : (
+                    <div className="w-full h-[200px] rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center">
+                      <img
+                        src="/default-unit-image.jpg"
+                        alt="Default Unit"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                  )}
 
-            <div className="flex-1 flex space-x-1">
-              {["rent", "both"].includes(unit.listingType) && (
-                <Button
-                  size="sm"
-                  className="flex-1 bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700"
-                  asChild
-                >
-                  <Link href={`/dashboard/tenant/properties/${params.id}/units/${unit.id}/rent`}>
-                    Rent
-                  </Link>
-                </Button>
-              )}
+                  <div className="absolute top-3 left-3 flex space-x-2">
+                    {/* Availability Badge */}
+                    {unit.status === "available" ? (
+                      <Badge className="bg-emerald-500 text-white">
+                        Available
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-gray-500 text-white">
+                        Available
+                      </Badge>
+                    )}
 
-              {["sell", "both"].includes(unit.listingType) && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="flex-1 border-2 border-yellow-400 hover:border-blue-300 hover:bg-blue-100 text-yellow-700 hover:text-blue-700"
-                  asChild
-                >
-                  <Link
-                    href={`/dashboard/tenant/properties/${params.id}/units/${unit.id}/buy`}
-                    className="w-full h-full flex items-center justify-center"
-                  >
-                    Buy
-                  </Link>
-                </Button>
-              )}
+                    {/* Listing Type Badge */}
+                    {unit.listingType === "rent" && (
+                      <Badge className="bg-green-700 text-white">
+                        For Rent
+                      </Badge>
+                    )}
+                    {unit.listingType === "sell" && (
+                      <Badge className="bg-blue-700 text-white">For Sale</Badge>
+                    )}
+                    {unit.listingType === "both" && (
+                      <Badge className="bg-purple-500 text-white">
+                        For Rent & Sale
+                      </Badge>
+                    )}
+                  </div>
+
+                  <Badge className="absolute top-3 right-3 bg-blue-500 text-white">
+                    Floor {unit.floor}
+                  </Badge>
+                </div>
+
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <CardTitle className="text-xl font-semibold">
+                        Unit {unit.unitNumber}
+                      </CardTitle>
+                      <CardDescription className="mt-1">
+                        {unit.area} sqft • {unit.bedrooms} bed •{" "}
+                        {unit.bathrooms} bath
+                      </CardDescription>
+                    </div>
+                    <div className="text-right space-y-1">
+                      {unit.listingType === "rent" && (
+                        <div>
+                          <p className="text-2xl font-bold text-emerald-600">
+                            {unit.monthlyRent?.toLocaleString()} ETB
+                          </p>
+                          <p className="text-sm text-gray-500">per month</p>
+                        </div>
+                      )}
+
+                      {unit.listingType === "sell" && (
+                        <div>
+                          <p className="text-2xl font-bold text-yellow-600">
+                            {unit.salePrice?.toLocaleString()} ETB
+                          </p>
+                          <p className="text-sm text-gray-500">Sale Price</p>
+                        </div>
+                      )}
+
+                      {unit.listingType === "both" && (
+                        <div className="flex justify-end space-x-4">
+                          <div>
+                            <p className="text-2xl font-bold text-emerald-600">
+                              {unit.monthlyRent?.toLocaleString()} ETB
+                            </p>
+                            <p className="text-sm text-gray-500">per month</p>
+                          </div>
+                          <div>
+                            <p className="text-2xl font-bold text-yellow-600">
+                              {unit.salePrice?.toLocaleString()} ETB
+                            </p>
+                            <p className="text-sm text-gray-500">Sale Price</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </CardHeader>
+
+                <CardContent className="space-y-4">
+                  {/* Unit Details */}
+                  <div className="grid grid-cols-3 gap-4 text-center">
+                    <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
+                      <Bed className="h-5 w-5 text-blue-600 mx-auto mb-1" />
+                      <p className="text-sm font-medium">{unit.bedrooms}</p>
+                      <p className="text-xs text-gray-500">
+                        Bedroom{unit.bedrooms > 1 ? "s" : ""}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-purple-50 border border-purple-200">
+                      <Bath className="h-5 w-5 text-purple-600 mx-auto mb-1" />
+                      <p className="text-sm font-medium">{unit.bathrooms}</p>
+                      <p className="text-xs text-gray-500">
+                        Bathroom{unit.bathrooms > 1 ? "s" : ""}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                      <Home className="h-5 w-5 text-emerald-600 mx-auto mb-1" />
+                      <p className="text-sm font-medium">{unit.area}</p>
+                      <p className="text-xs text-gray-500">Total Area (sqft)</p>
+                    </div>
+                  </div>
+
+                  {/* Description */}
+                  <p className="text-gray-600 text-sm leading-relaxed">
+                    {unit.description}
+                  </p>
+
+                  {/* Amenities */}
+                  {Array.isArray(unit.amenities) &&
+                    unit.amenities.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium text-gray-700">
+                          Unit Features:
+                        </p>
+                        <div className="flex flex-wrap gap-1">
+                          {unit.amenities.map((amenity, i) => (
+                            <Badge
+                              key={i}
+                              variant="outline"
+                              className="text-xs"
+                            >
+                              {amenity}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                  {/* Financial Info */}
+                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                    <div className="grid grid-cols-2 gap-4 text-sm">
+                      {["rent", "both"].includes(unit?.listingType ?? "") && (
+                        <div>
+                          <p className="text-gray-600">Monthly Rent:</p>
+                          <p className="font-semibold text-emerald-600">
+                            {(unit?.monthlyRent ?? 0).toLocaleString()} ETB
+                          </p>
+                        </div>
+                      )}
+
+                      {["sell", "both"].includes(unit?.listingType ?? "") && (
+                        <div>
+                          <p className="text-gray-600">Sale Price:</p>
+                          <p className="font-semibold text-yellow-600">
+                            {(unit?.salePrice ?? 0).toLocaleString()} ETB
+                          </p>
+                        </div>
+                      )}
+
+                      <div>
+                        <p className="text-gray-600">Security Deposit:</p>
+                        <p className="font-semibold">
+                          {unit?.deposit != null
+                            ? unit.deposit.toLocaleString()
+                            : "40000"}{" "}
+                          ETB
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="text-gray-600">Available From:</p>
+                        <p className="font-semibold">
+                          {unit?.availableFrom
+                            ? new Date(unit.availableFrom).toLocaleDateString()
+                            : "N/A"}
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="text-gray-600">Lease Term:</p>
+                        <p className="font-semibold">12 months</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Actions Section */}
+                  <div className="flex space-x-2 pt-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 bg-transparent"
+                      asChild
+                    >
+                      <Link
+                        href={`/dashboard/tenant/properties/${params.id}/units/${unit.id}`}
+                      >
+                        View Details
+                      </Link>
+                    </Button>
+
+                    <div className="flex-1 flex space-x-1">
+                      {["rent", "both"].includes(unit.listingType) && (
+                        <Button
+                          size="sm"
+                          className="flex-1 bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700"
+                          asChild
+                        >
+                          <Link
+                            href={`/dashboard/tenant/properties/${params.id}/units/${unit.id}/rent`}
+                          >
+                            Rent
+                          </Link>
+                        </Button>
+                      )}
+
+                      {["sell", "both"].includes(unit.listingType) && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="flex-1 border-2 border-yellow-400 hover:border-blue-300 hover:bg-blue-100 text-yellow-700 hover:text-blue-700"
+                          asChild
+                        >
+                          <Link
+                            href={`/dashboard/tenant/properties/${params.id}/units/${unit.id}/buy`}
+                            className="w-full h-full flex items-center justify-center"
+                          >
+                            Buy
+                          </Link>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  ))}
-</div>
-
+          ))}
+        </div>
 
         {/* No Available Units */}
         {availableUnits.length === 0 && (
