@@ -2,24 +2,24 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  Building,
-  MapPin,
-  Star,
-  Users,
-  DollarSign,
-  ArrowLeft,
-  Heart,
-  Phone,
-  Mail,
-  Calendar,
+	Building,
+	MapPin,
+	Star,
+	Users,
+	DollarSign,
+	ArrowLeft,
+	Heart,
+	Phone,
+	Mail,
+	Calendar,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -27,196 +27,198 @@ import { Separator } from "@/components/ui/separator";
 import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-
 import axios from "axios";
 import {
-  AlertDialog,
-  AlertDialogTrigger,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogCancel,
-  AlertDialogAction,
+	AlertDialog,
+	AlertDialogTrigger,
+	AlertDialogContent,
+	AlertDialogHeader,
+	AlertDialogTitle,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogCancel,
+	AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 import { Progress } from "@/components/ui/progress";
-
-
 import { useToast } from "@/hooks/use-toast";
 
 // --- Types ---
 type OwnerType = "individual" | "company" | "other";
 
 interface LocationType {
-  city: string;
-  state: string;
-  country: string;
+	city: string;
+	state: string;
+	country: string;
 }
 
 interface Property {
-  id: string;
-  name: string;
-  address: string;
-  totalUnits: number;
-  occupiedUnits: number;
-  monthlyRevenue: number;
-  description: string;
-  pricePerUnit: number;
-  bedrooms?: number;
-  bathrooms?: number;
-  squareMeters?: number;
-  amenities?: string[];
-  images?: string[];
-  rating?: number;
-  reviews?: number;
-  type?: string;
-  status?: string;
-  featured?: boolean;
-  owner?: Owner;
-  location?: LocationType;
-  propertyType: string;
-  availableUnits?: number;
-  yearBuilt?: string;
+	id: string;
+	name: string;
+	address: string;
+	totalUnits: number;
+	occupiedUnits: number;
+	monthlyRevenue: number;
+	description: string;
+	pricePerUnit: number;
+	bedrooms?: number;
+	bathrooms?: number;
+	squareMeters?: number;
+	amenities?: string[];
+	images?: string[];
+	rating?: number;
+	reviews?: number;
+	type?: string;
+	status?: string;
+	featured?: boolean;
+	owner?: Owner;
+	location?: LocationType;
+	propertyType: string;
+	availableUnits?: number;
+	yearBuilt?: string;
 }
 
 interface Tenant {
-  id: number;
-  firstname: string;
-  unit: string;
-  phone: string;
-  email: string;
-  leaseStart: string;
-  leaseEnd: string;
-  monthlyRent: number;
-  status: string;
-  avatar: string;
+	id: number;
+	firstname: string;
+	unit: string;
+	phone: string;
+	email: string;
+	leaseStart: string;
+	leaseEnd: string;
+	monthlyRent: number;
+	status: string;
+	avatar: string;
 }
 
 interface Owner {
-  firstname: string;
-  lastname: string;
-  type: OwnerType;
-  avatar?: string;
-  phone?: string;
-  email?: string;
-  company?: string;
+	firstname: string;
+	lastname: string;
+	type: OwnerType;
+	avatar?: string;
+	phone?: string;
+	email?: string;
+	company?: string;
 }
 
 interface LocationType {
-  address: string;
-  city: string;
-  nearby?: string[];         
-  transportation?: string[]; 
- 
+	address: string;
+	city: string;
+	nearby?: string[];
+	transportation?: string[];
 }
 
 interface Unit {
-  id: number;
-  unitNumber: string;
-  floor?: number;
-  bedrooms?: number;
-  bathrooms?: number;
-  squareMeters?: number;
-  rentPrice?: number;
-  status?: string;
-  tenantId?: number;
- 
+	id: number;
+	unitNumber: string;
+	floor?: number;
+	bedrooms?: number;
+	bathrooms?: number;
+	squareMeters?: number;
+	rentPrice?: number;
+	status?: string;
+	tenantId?: number;
 }
 
 export default function PropertyDetailsPage() {
-  const { id } = useParams();
-  const { toast } = useToast();
+	const { id } = useParams();
+	const { toast } = useToast();
 
-  const [property, setProperty] = useState<Property | null>(null);
-  const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [selectedImage, setSelectedImage] = useState(0);
-  const [isFavorite, setIsFavorite] = useState(false);
+	const [property, setProperty] = useState<Property | null>(null);
+	const [tenants, setTenants] = useState<Tenant[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
+	const [selectedImage, setSelectedImage] = useState(0);
+	const [isFavorite, setIsFavorite] = useState(false);
+	const [units, setUnits] = useState<Unit[]>([]);
 
-  const backendUrl = "http://localhost:5000";
-const images = property?.images ?? [];
-const amenities = property?.amenities ?? [];
-const location = property?.location;
-const { tenantId } = useParams();
-const { ownerId } = useParams();
-const [units, setUnits] = useState<Unit[]>([]);
+	const backendUrl = "http://localhost:5000";
+	const images = property?.images ?? [];
+	const amenities = property?.amenities ?? [];
+	const location = property?.location;
+	const { tenantId } = useParams();
+	const { ownerId } = useParams();
 
-useEffect(() => {
-  async function fetchData() {
-    if (!id) return;
-    try {
-      setLoading(true);
-      setError(null);
+	useEffect(() => {
+		async function fetchData() {
+			if (!id) return;
+			try {
+				setLoading(true);
+				setError(null);
 
-      const token = localStorage.getItem("accessToken") || "";
+				const token = localStorage.getItem("accessToken") || "";
 
-   const [propertyRes, unitsRes] = await Promise.all([
-  axios.get<Property>(`${backendUrl}/tenant/properties/${id}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  }),
-  axios.get<Unit[]>(`${backendUrl}/properties/${id}/units`, {
-    headers: { Authorization: `Bearer ${token}` },
-  }),
-]);
+				const [propertyRes, unitsRes] = await Promise.all([
+					axios.get<Property>(`${backendUrl}/tenant/properties/${id}`, {
+						headers: { Authorization: `Bearer ${token}` },
+					}),
+					axios.get<Unit[]>(`${backendUrl}/properties/${id}/units`, {
+						headers: { Authorization: `Bearer ${token}` },
+					}),
+				]);
 
-setProperty(propertyRes.data);
-setUnits(unitsRes.data);
+				setProperty(propertyRes.data);
+				setUnits(unitsRes.data);
+			} catch (err: any) {
+				setError(
+					err.response?.data?.message ||
+						err.message ||
+						"Failed to load property data."
+				);
+			} finally {
+				setLoading(false);
+			}
+		}
 
+		fetchData();
+	}, [id]);
 
-    } catch (err: any) {
-      setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Failed to load property data."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
+	const toggleFavorite = () => {
+		setIsFavorite(!isFavorite);
+		toast({
+			title: isFavorite ? "Removed from favorites" : "Added to favorites",
+		});
+	};
 
-  fetchData();
-}, [id]);
+	if (loading) {
+		return (
+			<div className="flex flex-col justify-center items-center h-64 space-y-4">
+				<div className="w-7 h-7 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
+					<div className="w-full h-full bg-white rounded-full m-1"></div>
+				</div>
+				<p className="text-blue-600 text-sm font-medium animate-pulse">
+					<span className="animate-bounce">...</span>
+				</p>
+			</div>
+		);
+	}
 
-  const toggleFavorite = () => {
-    setIsFavorite(!isFavorite);
-    toast({
-      title: isFavorite ? "Removed from favorites" : "Added to favorites",
-    });
-  };
+	if (error) {
+		return (
+			<DashboardLayout>
+				<p className="text-red-600">{error}</p>
+			</DashboardLayout>
+		);
+	}
 
-if (loading) {
-  return (
-    <div className="flex flex-col justify-center items-center h-64 space-y-4">
-      <div className="w-7 h-7 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
-        <div className="w-full h-full bg-white rounded-full m-1"></div>
-      </div>
-      <p className="text-blue-600 text-sm font-medium animate-pulse">
-        <span className="animate-bounce">...</span>
-      </p>
-    </div>
-  );
-}
+	if (!property) {
+		return (
+			<DashboardLayout>
+				<p>Property not found.</p>
+			</DashboardLayout>
+		);
+	}
 
-  if (error) {
-    return <DashboardLayout><p className="text-red-600">{error}</p></DashboardLayout>;
-  }
+	const availableUnitsCount = units.filter(
+		(unit) => unit.status === "vacant"
+	).length;
+	const availableUnits = availableUnitsCount;
+	const occupancyRate =
+		property.totalUnits > 0
+			? Math.round((property.occupiedUnits / property.totalUnits) * 100)
+			: 0;
 
-  if (!property) {
-    return <DashboardLayout><p>Property not found.</p></DashboardLayout>;
-  }
+	const owner = property.owner;
 
-const availableUnitsCount = units.filter(unit => unit.status === "vacant").length;
-
-const availableUnits = availableUnitsCount;
-
-  const occupancyRate =
-    property.totalUnits > 0
-      ? Math.round((property.occupiedUnits / property.totalUnits) * 100)
-      : 0;
-
-  const owner = property.owner;
 	return (
 		<DashboardLayout>
 			<div className="space-y-8">
@@ -259,7 +261,7 @@ const availableUnits = availableUnitsCount;
 						<div className="flex space-x-3">
 							<Button
 								variant="outline"
-								onClick={() => setIsFavorite(!isFavorite)}
+								onClick={toggleFavorite}
 								className={`border-red-300 hover:bg-red-50 ${
 									isFavorite ? "bg-red-50" : ""
 								}`}
@@ -272,16 +274,17 @@ const availableUnits = availableUnitsCount;
 								{isFavorite ? "Saved" : "Save"}
 							</Button>
 							{(property.availableUnits ?? 0) > 0 && (
-  <Button
-    asChild
-    className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
-  >
-    <Link href={`/dashboard/tenant/properties/${property.id}/units`}>
-      View Available Units
-    </Link>
-  </Button>
-)}
-
+								<Button
+									asChild
+									className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
+								>
+									<Link
+										href={`/dashboard/tenant/properties/${property.id}/units`}
+									>
+										View Available Units
+									</Link>
+								</Button>
+							)}
 						</div>
 					</div>
 				</div>
@@ -305,58 +308,64 @@ const availableUnits = availableUnitsCount;
 									</CardDescription>
 								</CardHeader>
 								<CardContent>
-<div className="space-y-4">
-{/* Main Image */}
-<div className="relative w-[900px] h-[200px] rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center mx-auto">
-  {property.images && property.images.length > 0 ? (
-    <img
-      src={`${backendUrl.replace(/\/$/, "")}${property.images[selectedImage]}`}
-      alt={`Property ${selectedImage + 1}`}
-      className="w-full h-full " // <-- changed to object-cover
-      loading="lazy"
-      onError={(e) => {
-        (e.currentTarget as HTMLImageElement).src = "/default.jpg";
-      }}
-    />
-  ) : (
-    <img
-      src="/default.jpg"
-      alt="Default property"
-      className="w-full h-full object-cover" // <-- also object-cover
-    />
-  )}
-</div>
+									<div className="space-y-4">
+										{/* Main Image */}
+										<div className="relative">
+											{property.images && property.images.length > 0 ? (
+												<img
+													src={`${backendUrl.replace(/\/$/, "")}${
+														property.images[selectedImage]
+													}`}
+													alt={`Property ${selectedImage + 1}`}
+													className="w-full h-96 object-cover rounded-2xl shadow-lg"
+													loading="lazy"
+													onError={(e) => {
+														(e.currentTarget as HTMLImageElement).src =
+															"/default.jpg";
+													}}
+												/>
+											) : (
+												<img
+													src="/default.jpg"
+													alt="Default property"
+													className="w-full h-96 object-cover rounded-2xl shadow-lg"
+												/>
+											)}
+											<div className="absolute top-4 left-4">
+												<Badge className="bg-white/90 text-gray-800 font-semibold">
+													{selectedImage + 1} / {property.images?.length || 1}
+												</Badge>
+											</div>
+										</div>
 
-
-  {/* Thumbnail Gallery */}
-  {property.images && property.images.length > 0 && (
-    <div className="grid grid-cols-4 gap-3">
-      {property.images.map((image, index) => (
-        <button
-          key={index}
-          onClick={() => setSelectedImage(index)}
-          className={`relative rounded-lg overflow-hidden transition-all duration-300 ${
-            selectedImage === index
-              ? "ring-4 ring-emerald-500 scale-105"
-              : "hover:scale-105 hover:shadow-lg"
-          }`}
-        >
-          <img
-            src={`${backendUrl.replace(/\/$/, "")}${image}`}
-            alt={`Thumbnail ${index + 1}`}
-            className="w-full h-20 object-cover"
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).src = "/default.jpg";
-            }}
-          />
-        </button>
-      ))}
-    </div>
-  )}
-</div>
-
-</CardContent>
-
+										{/* Thumbnail Gallery */}
+										{property.images && property.images.length > 0 && (
+											<div className="grid grid-cols-4 gap-3">
+												{property.images.map((image, index) => (
+													<button
+														key={index}
+														onClick={() => setSelectedImage(index)}
+														className={`relative rounded-lg overflow-hidden transition-all duration-300 ${
+															selectedImage === index
+																? "ring-4 ring-emerald-500 scale-105"
+																: "hover:scale-105 hover:shadow-lg"
+														}`}
+													>
+														<img
+															src={`${backendUrl.replace(/\/$/, "")}${image}`}
+															alt={`Thumbnail ${index + 1}`}
+															className="w-full h-20 object-cover"
+															onError={(e) => {
+																(e.currentTarget as HTMLImageElement).src =
+																	"/default.jpg";
+															}}
+														/>
+													</button>
+												))}
+											</div>
+										)}
+									</div>
+								</CardContent>
 							</Card>
 						</div>
 
@@ -387,7 +396,7 @@ const availableUnits = availableUnitsCount;
 										<div className="text-center p-4 rounded-xl bg-blue-50 border border-blue-200">
 											<Users className="h-8 w-8 text-blue-600 mx-auto mb-2" />
 											<p className="text-1xl font-bold text-blue-600">
-												 {availableUnits} unit{availableUnits > 1 ? "s" : ""}
+												{availableUnits} unit{availableUnits > 1 ? "s" : ""}
 											</p>
 											<p className="text-sm text-blue-700">Available</p>
 										</div>
@@ -413,22 +422,23 @@ const availableUnits = availableUnitsCount;
 										<h4 className="font-semibold mb-3 text-gray-900">
 											Property Amenities
 										</h4>
-									<div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-  {property.amenities?.length ? (
-    property.amenities.map((amenity, index) => (
-      <div
-        key={index}
-        className="flex items-center space-x-2 p-3 rounded-xl bg-emerald-50 border border-emerald-100"
-      >
-        <div className="w-2 h-2 bg-emerald-500 rounded-full" />
-        <span className="text-sm text-emerald-700 font-medium">{amenity}</span>
-      </div>
-    ))
-  ) : (
-    <p className="text-gray-500">No amenities available.</p>
-  )}
-</div>
-
+										<div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+											{property.amenities?.length ? (
+												property.amenities.map((amenity, index) => (
+													<div
+														key={index}
+														className="flex items-center space-x-2 p-3 rounded-xl bg-emerald-50 border border-emerald-100"
+													>
+														<div className="w-2 h-2 bg-emerald-500 rounded-full" />
+														<span className="text-sm text-emerald-700 font-medium">
+															{amenity}
+														</span>
+													</div>
+												))
+											) : (
+												<p className="text-gray-500">No amenities available.</p>
+											)}
+										</div>
 									</div>
 								</CardContent>
 							</Card>
@@ -451,32 +461,31 @@ const availableUnits = availableUnitsCount;
 								</CardHeader>
 								<CardContent>
 									<div className="space-y-4">
-									<div className="flex items-center space-x-4 p-4 rounded-xl bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-100">
-  <Avatar className="h-16 w-16 ring-4 ring-purple-200">
-    {property.owner?.avatar ? (
-      <AvatarImage src={property.owner.avatar} />
-    ) : (
-      <AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-500 text-white font-bold text-lg">
-        {property.owner?.firstname
-          ? property.owner.firstname
-              .split(' ')
-              .map((n) => n[0])
-              .join('')
-          : 'PO' /* fallback initials */}
-      </AvatarFallback>
-    )}
-  </Avatar>
-  <div className="flex-1">
-    <p className="font-semibold text-lg text-gray-900">
-      {property.owner?.firstname || 'Unknown Owner'}
-    </p>
-    <p className="text-sm text-gray-600">Property Owner</p>
-    <p className="text-sm text-purple-600 font-medium">
-      {property.owner?.company || 'No company info'}
-    </p>
-  </div>
-</div>
-
+										<div className="flex items-center space-x-4 p-4 rounded-xl bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-100">
+											<Avatar className="h-16 w-16 ring-4 ring-purple-200">
+												{property.owner?.avatar ? (
+													<AvatarImage src={property.owner.avatar} />
+												) : (
+													<AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-500 text-white font-bold text-lg">
+														{property.owner?.firstname
+															? property.owner.firstname
+																	.split(" ")
+																	.map((n) => n[0])
+																	.join("")
+															: "PO"}
+													</AvatarFallback>
+												)}
+											</Avatar>
+											<div className="flex-1">
+												<p className="font-semibold text-lg text-gray-900">
+													{property.owner?.firstname || "Unknown Owner"}
+												</p>
+												<p className="text-sm text-gray-600">Property Owner</p>
+												<p className="text-sm text-purple-600 font-medium">
+													{property.owner?.company || "No company info"}
+												</p>
+											</div>
+										</div>
 
 										<div className="space-y-3">
 											<div className="flex items-center space-x-3 p-3 rounded-xl hover:bg-gray-50 transition-colors">
@@ -484,24 +493,22 @@ const availableUnits = availableUnitsCount;
 													<Phone className="h-5 w-5 text-emerald-600" />
 												</div>
 												<div>
-  <p className="text-sm font-medium text-gray-900">
-    {property.owner?.phone || "No phone available"}
-  </p>
-  <p className="text-xs text-gray-500">Phone</p>
-</div>
-
+													<p className="text-sm font-medium text-gray-900">
+														{property.owner?.phone || "No phone available"}
+													</p>
+													<p className="text-xs text-gray-500">Phone</p>
+												</div>
 											</div>
 											<div className="flex items-center space-x-3 p-3 rounded-xl hover:bg-gray-50 transition-colors">
 												<div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
 													<Mail className="h-5 w-5 text-blue-600" />
 												</div>
 												<div>
-  <p className="text-sm font-medium text-gray-900">
-    {property.owner?.email || "No email available"}
-  </p>
-  <p className="text-xs text-gray-500">Email</p>
-</div>
-
+													<p className="text-sm font-medium text-gray-900">
+														{property.owner?.email || "No email available"}
+													</p>
+													<p className="text-xs text-gray-500">Email</p>
+												</div>
 											</div>
 										</div>
 
@@ -532,17 +539,18 @@ const availableUnits = availableUnitsCount;
 												Nearby Places
 											</h4>
 											<div className="space-y-2">
-  {property.location?.nearby?.map((place, index) => (
-    <div
-      key={index}
-      className="flex items-center space-x-2 text-sm"
-    >
-      <div className="w-2 h-2 bg-emerald-500 rounded-full" />
-      <span className="text-gray-700">{place}</span>
-    </div>
-  )) || <p className="text-gray-500">{property.address}</p>}
-</div>
-
+												{property.location?.nearby?.map((place, index) => (
+													<div
+														key={index}
+														className="flex items-center space-x-2 text-sm"
+													>
+														<div className="w-2 h-2 bg-emerald-500 rounded-full" />
+														<span className="text-gray-700">{place}</span>
+													</div>
+												)) || (
+													<p className="text-gray-500">{property.address}</p>
+												)}
+											</div>
 										</div>
 
 										<Separator />
@@ -552,17 +560,22 @@ const availableUnits = availableUnitsCount;
 												Transportation
 											</h4>
 											<div className="space-y-2">
-  {property.location?.transportation?.map((transport, index) => (
-    <div
-      key={index}
-      className="flex items-center space-x-2 text-sm"
-    >
-      <div className="w-2 h-2 bg-blue-500 rounded-full" />
-      <span className="text-gray-700">{transport}</span>
-    </div>
-  )) || <p className="text-gray-500">No transportation info available.</p>}
-</div>
-
+												{property.location?.transportation?.map(
+													(transport, index) => (
+														<div
+															key={index}
+															className="flex items-center space-x-2 text-sm"
+														>
+															<div className="w-2 h-2 bg-blue-500 rounded-full" />
+															<span className="text-gray-700">{transport}</span>
+														</div>
+													)
+												) || (
+													<p className="text-gray-500">
+														No transportation info available.
+													</p>
+												)}
+											</div>
 										</div>
 									</div>
 								</CardContent>
@@ -570,54 +583,49 @@ const availableUnits = availableUnitsCount;
 						</div>
 					</div>
 				</div>
+
+				{/* Action Section */}
+				{availableUnits > 0 && (
+					<div
+						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1200"
+						style={{ animationFillMode: "forwards" }}
+					>
+						<Card className="shadow-xl border-0 bg-gradient-to-r from-emerald-50 to-blue-50 backdrop-blur-sm">
+							<CardContent className="p-8">
+								<div className="text-center space-y-4">
+									<h3 className="text-2xl font-bold text-gray-900">
+										Ready to Make This Your Home?
+									</h3>
+									<p className="text-gray-600">
+										{availableUnits} unit{availableUnits > 1 ? "s" : ""}{" "}
+										available for rent
+									</p>
+									<div className="flex flex-col sm:flex-row gap-4 justify-center">
+										<Button
+											size="lg"
+											asChild
+											className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
+										>
+											<Link
+												href={`/dashboard/tenant/properties/${property.id}/units`}
+											>
+												View Available Units
+											</Link>
+										</Button>
+										<Button
+											variant="outline"
+											size="lg"
+											className="border-emerald-300 hover:bg-emerald-50"
+										>
+											Schedule Property Tour
+										</Button>
+									</div>
+								</div>
+							</CardContent>
+						</Card>
+					</div>
+				)}
 			</div>
-      
-<div>
-  {availableUnits >0 && (
-    <div
-      className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1200"
-      style={{ animationFillMode: "forwards" }}
-    >
-      <Card className="shadow-xl border-0 bg-gradient-to-r from-emerald-50 to-blue-50 backdrop-blur-sm">
-        <CardContent className="p-8">
-          <div className="text-center space-y-4">
-            <h3 className="text-2xl font-bold text-gray-900">
-              Ready to Make This Your Home?
-            </h3>
-
-            <p className="text-gray-600">
-              {availableUnits} unit{availableUnits > 1 ? "s" : ""} available for rent
-            </p>
-
-            
-          </div>
-        </CardContent>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button
-                  size="lg"
-                  asChild
-                  className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
-                >
-                  <Link href={`/dashboard/tenant/properties/${property.id}/units`}>
-                    View Available Units
-                  </Link>
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="border-emerald-300 hover:bg-emerald-50"
-                >
-                  Schedule Property Tour
-                </Button>
-              </div>
-      </Card>
-    </div>
-  )}
-</div>
-
-
-
 		</DashboardLayout>
 	);
 }
