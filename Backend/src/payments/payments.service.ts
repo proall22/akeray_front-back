@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException ,Logger} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
@@ -7,9 +7,15 @@ import { Tenant } from '../tenant/entities/tenant.entity';
 import { Lease } from '../leases/lease.entity';
 import { Property } from '../properties/entities/property.entity';
 import { CreatePaymentDto } from './dto/create-payment.dto';
+import { Invoice } from '../invoice/invoice.entity'; 
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { In } from 'typeorm';
+import { PaymentStatus } from '../shared/enums/payment-status.enum'; 
+
 
 @Injectable()
 export class PaymentsService {
+   private readonly logger = new Logger(PaymentsService.name);
   constructor(
     @InjectRepository(Payment)
     private readonly paymentRepository: Repository<Payment>,
@@ -22,6 +28,10 @@ export class PaymentsService {
 
     @InjectRepository(Lease)
     private readonly leaseRepository: Repository<Lease>,
+
+      @InjectRepository(Invoice) 
+    private readonly invoiceRepository: Repository<Invoice>,  
+
   ) {}
 
 async createPayment(dto: CreatePaymentDto): Promise<Payment> {
@@ -31,7 +41,7 @@ async createPayment(dto: CreatePaymentDto): Promise<Payment> {
     throw new BadRequestException('Invalid tenant ID');
   }
 
-  const tenant = await this.tenantRepository.findOne({ 
+  const tenant = await this.tenantRepository.findOne({
     where: { id: tenantId },
     relations: ['leases'],
   });
@@ -39,10 +49,17 @@ async createPayment(dto: CreatePaymentDto): Promise<Payment> {
 
   let lease: Lease | null = null;
   if (dto.leaseId) {
-    lease = await this.leaseRepository.findOne({ where: { id: dto.leaseId }, relations: ['unit', 'property'] });
+    lease = await this.leaseRepository.findOne({
+      where: { id: dto.leaseId },
+      relations: ['unit', 'property'],
+    });
     if (!lease) throw new NotFoundException('Lease not found');
   } else {
     lease = tenant.leases.length > 0 ? tenant.leases[0] : null;
+  }
+
+  if (!lease) {
+    throw new BadRequestException('No lease found for tenant');
   }
 
   const toDate = (dateStr?: string): Date | undefined => {
@@ -51,40 +68,162 @@ async createPayment(dto: CreatePaymentDto): Promise<Payment> {
     return isNaN(date.getTime()) ? undefined : date;
   };
 
-  const paymentData: Partial<Payment> = {
-    tenant,
-    amount: dto.amount,
-    paymentMethod: dto.paymentMethod,
-    status: dto.status || 'unpaid',
-    referenceNumber: dto.referenceNumber,
-    notes: dto.notes,
-    dueDate: toDate(dto.dueDate),
-    paidDate: dto.status === 'paid' ? new Date() : toDate(dto.paidDate),
-    month: dto.month,
-    date: toDate(dto.date),
-  };
+  const existingPayment = await this.paymentRepository.findOne({
+    where: {
+      tenant: { id: tenantId },
+      lease: { id: lease.id },
+      status: In(['unpaid', 'rejected', 'overdue']),
+    },
+  });
 
-  if (lease) {
-    paymentData.lease = lease;
+  if (existingPayment) {
+    existingPayment.amount = dto.amount;
+    existingPayment.paymentMethod = dto.paymentMethod;
+    existingPayment.status = dto.status ?? PaymentStatus.PENDING; 
+    existingPayment.referenceNumber = dto.referenceNumber;
+    existingPayment.notes = dto.notes;
+    existingPayment.dueDate = toDate(dto.dueDate);
+    existingPayment.paidDate = dto.status === PaymentStatus.PAID ? new Date() : toDate(dto.paidDate);
+    existingPayment.month = dto.month;
+
+    return this.paymentRepository.save(existingPayment);
+  } else {
+    const paymentData: Partial<Payment> = {
+      tenant,
+      amount: dto.amount,
+      paymentMethod: dto.paymentMethod,
+      status: dto.status ?? PaymentStatus.UNPAID,
+      referenceNumber: dto.referenceNumber,
+      notes: dto.notes,
+      dueDate: toDate(dto.dueDate),
+      paidDate: dto.status === PaymentStatus.PAID ? new Date() : toDate(dto.paidDate),
+      month: dto.month,
+      date: toDate(dto.date),
+      lease,
+    };
 
     if (lease.unit?.monthlyRent) {
       (paymentData as any).monthlyRent = lease.unit.monthlyRent;
     }
+
+    return this.paymentRepository.save(this.paymentRepository.create(paymentData));
+  }
+}
+
+@Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+async markOverduePayments() {
+const now = new Date();
+const unpaidPayments = await this.paymentRepository.find({
+where: { status: 'unpaid' },
+});
+
+
+const overduePayments = unpaidPayments.filter(payment => {
+return payment.dueDate && new Date(payment.dueDate) < now;
+});
+
+
+for (const payment of overduePayments) {
+payment.status = 'overdue';
+await this.paymentRepository.save(payment);
+this.logger.log(`Payment ID ${payment.id} marked as overdue.`);
+}
+
+
+if (overduePayments.length > 0) {
+this.logger.log(`Marked ${overduePayments.length} payments as overdue.`);
+}
+}
+
+async updatePayment(paymentId: string, dto: Partial<CreatePaymentDto>): Promise<Payment> {
+  const existingPayment = await this.paymentRepository.findOne({
+    where: { id: paymentId },
+    relations: [
+      'tenant',
+      'lease',
+      'lease.unit',
+      'lease.unit.property',
+      'lease.property',
+    ],
+  });
+
+  if (!existingPayment) {
+    throw new NotFoundException('Payment not found');
   }
 
-  // Save the payment first
-  const payment = await this.paymentRepository.save(this.paymentRepository.create(paymentData));
+  if (existingPayment.tenant.id !== dto.tenantId) {
+    throw new BadRequestException('Unauthorized update attempt');
+  }
+  if (dto.amount !== undefined) existingPayment.amount = dto.amount;
+  if (dto.paymentMethod) existingPayment.paymentMethod = dto.paymentMethod;
+  if (dto.referenceNumber) existingPayment.referenceNumber = dto.referenceNumber;
+  if (dto.notes) existingPayment.notes = dto.notes;
+  if (dto.dueDate) existingPayment.dueDate = new Date(dto.dueDate);
+  if (dto.month) existingPayment.month = dto.month;
+  if (dto.date) existingPayment.date = new Date(dto.date);
 
-  // ✅ Automatically mark standalone property as occupied if payment is completed
-  if (dto.status === 'paid') {
-    // Use lease.unit.property or fallback
-    const propertyId = lease?.unit?.property?.id || lease?.property?.id;
-    if (propertyId) {
-      const property = await this.propertyRepository.findOne({ where: { id: propertyId } });
-      if (property && property.totalUnits === 0) {
-        property.availability = 'occupied';
-        await this.propertyRepository.save(property);
-      }
+  existingPayment.status = 'pending';
+
+ existingPayment.date = new Date();
+  if ((dto as any).uploadedDocuments) {
+    (existingPayment as any).uploadedDocuments = (dto as any).uploadedDocuments;
+  }
+
+  return this.paymentRepository.save(existingPayment);
+}
+
+
+
+async verifyPaymentRequest(id: string, status: 'paid' | 'rejected', rejectionReason?: string) {
+  const payment = await this.paymentRepository.findOne({
+    where: { id },
+    relations: ['lease', 'lease.property', 'lease.unit'], 
+  });
+
+  if (!payment) {
+    throw new NotFoundException(`Payment with ID ${id} not found`);
+  }
+
+  if (!['paid', 'rejected'].includes(status)) {
+    throw new BadRequestException('Invalid status provided');
+  }
+
+  payment.status = status;
+
+  if (status === 'rejected') {
+    payment.rejectionReason = rejectionReason || 'No reason provided';
+  } else {
+    payment.rejectionReason = null;
+    payment.paidDate = new Date(); 
+  }
+
+  await this.paymentRepository.save(payment);
+
+  if (status === 'paid') {
+    const lease = payment.lease;
+
+    console.log('Looking for invoice:', {
+      tenantId: lease.tenantId,
+      propertyId: lease.propertyId,
+      unitId: lease.unitId,
+    });
+
+    const invoice = await this.invoiceRepository.findOne({
+      where: {
+        tenantId: lease.tenantId,
+        propertyId: lease.propertyId,
+        unitId: lease.unitId,
+      },
+    });
+
+    console.log('Invoice found:', invoice);
+
+    if (invoice) {
+      invoice.status = 'paid';
+      await this.invoiceRepository.save(invoice);
+      console.log('Invoice status updated to paid');
+    } else {
+      console.warn(`Invoice not found for tenant ${lease.tenantId}, property ${lease.propertyId}, unit ${lease.unitId}`);
     }
   }
 
@@ -92,11 +231,32 @@ async createPayment(dto: CreatePaymentDto): Promise<Payment> {
 }
 
 
+
+
   async deletePayment(id: string): Promise<void> {
     const payment = await this.paymentRepository.findOne({ where: { id } });
     if (!payment) throw new NotFoundException('Payment not found');
     await this.paymentRepository.remove(payment);
   }
+
+  async getUnpaidPaymentsByTenantAndProperty(
+  tenantId: number,
+  propertyId: number,
+  unitId?: number
+): Promise<Payment[]> {
+  const query = this.paymentRepository
+    .createQueryBuilder('payment')
+    .leftJoin('payment.lease', 'lease')
+    .where('lease.tenantId = :tenantId', { tenantId })
+    .andWhere('lease.propertyId = :propertyId', { propertyId })
+    .andWhere('payment.status = :status', { status: 'unpaid' });
+
+  if (unitId) {
+    query.andWhere('lease.unitId = :unitId', { unitId });
+  }
+
+  return query.getMany();
+}
 
   async getPaymentById(id: string): Promise<Payment> {
     const payment = await this.paymentRepository.findOne({
@@ -114,7 +274,7 @@ async createPayment(dto: CreatePaymentDto): Promise<Payment> {
   }
 
   async getPaymentsByTenant(tenantId: number): Promise<Payment[]> {
-    const id = Number(tenantId);
+     const id = Number(tenantId);
     if (isNaN(id)) throw new BadRequestException('Invalid tenant ID');
 
     return this.paymentRepository

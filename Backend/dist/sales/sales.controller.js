@@ -15,17 +15,13 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.SalesController = void 0;
 const common_1 = require("@nestjs/common");
 const sales_service_1 = require("./sales.service");
+const platform_express_1 = require("@nestjs/platform-express");
 const create_sale_dto_1 = require("./dto/create-sale.dto");
+const confirm_sale_dto_1 = require("./dto/confirm-sale.dto");
 const jwt_auth_guard_1 = require("../auth/guards/jwt-auth.guard");
 const roles_guard_1 = require("../auth/guards/roles.guard");
 const roles_decorator_1 = require("../shared/decorators/roles.decorator");
 const role_enum_1 = require("../shared/enums/role.enum");
-class ConfirmSaleDto {
-    agreeToTerms;
-    digitalSignature;
-    confirmDetails;
-    uploadedDocuments;
-}
 let SalesController = class SalesController {
     salesService;
     constructor(salesService) {
@@ -44,21 +40,34 @@ let SalesController = class SalesController {
         };
         return this.salesService.createSale(payload, tenantId);
     }
-    async confirmSale(id, body) {
-        const sale = await this.salesService.getSaleById(id);
-        if (!sale) {
-            throw new common_1.NotFoundException('Sale not found');
+    async confirmSale(id, body, files) {
+        const { agreeToTerms, digitalSignature, confirmDetails } = body;
+        if (!agreeToTerms || !digitalSignature || !confirmDetails) {
+            throw new common_1.BadRequestException('Please complete all required fields and agreements');
         }
-        if (sale.status !== 'pending') {
-            throw new common_1.BadRequestException('This unit is already occupied or sold');
+        if (!files?.uploadedDocuments || files.uploadedDocuments.length === 0) {
+            throw new common_1.BadRequestException('Please upload at least one required document.');
         }
-        return this.salesService.updateSale(id, {
-            status: 'confirmed',
-            agreeToTerms: body.agreeToTerms,
-            digitalSignature: body.digitalSignature,
-            confirmDetails: body.confirmDetails,
-            uploadedDocuments: body.uploadedDocuments,
+        return this.salesService.confirmSale(id, {
+            agreeToTerms,
+            digitalSignature,
+            confirmDetails,
+            uploadedDocuments: files.uploadedDocuments,
         });
+    }
+    async getConfirmedSalesByTenant(req) {
+        const tenantId = req.user?.id;
+        if (!tenantId) {
+            throw new common_1.UnauthorizedException('Tenant not authenticated');
+        }
+        return this.salesService.getSalesByTenantAndStatus(tenantId, 'confirmed');
+    }
+    async getConfirmedSalesByOwner(req) {
+        const ownerId = req.user?.id;
+        if (!ownerId) {
+            throw new common_1.UnauthorizedException('Owner not authenticated');
+        }
+        return this.salesService.getSalesByOwnerAndStatus(ownerId, 'confirmed');
     }
     async findAll() {
         return this.salesService.getAllSales();
@@ -83,13 +92,33 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], SalesController.prototype, "create", null);
 __decorate([
-    (0, common_1.Post)('/user/sales/:id/confirm'),
+    (0, common_1.Patch)('/user/sales/:id/confirm'),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FileFieldsInterceptor)([
+        { name: 'uploadedDocuments', maxCount: 10 },
+    ])),
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.UploadedFiles)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, ConfirmSaleDto]),
+    __metadata("design:paramtypes", [String, confirm_sale_dto_1.ConfirmSaleDto, Object]),
     __metadata("design:returntype", Promise)
 ], SalesController.prototype, "confirmSale", null);
+__decorate([
+    (0, common_1.Get)('/user/sales/confirmed'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.TENANT),
+    __param(0, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], SalesController.prototype, "getConfirmedSalesByTenant", null);
+__decorate([
+    (0, common_1.Get)('/owner/sales/confirmed'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.OWNER),
+    __param(0, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], SalesController.prototype, "getConfirmedSalesByOwner", null);
 __decorate([
     (0, common_1.Get)('/user/sales'),
     __metadata("design:type", Function),
@@ -108,7 +137,7 @@ __decorate([
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:paramtypes", [String, confirm_sale_dto_1.ConfirmSaleDto]),
     __metadata("design:returntype", Promise)
 ], SalesController.prototype, "update", null);
 __decorate([

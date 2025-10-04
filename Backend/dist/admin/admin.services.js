@@ -66,6 +66,13 @@ let AdminService = AdminService_1 = class AdminService {
         admin.refreshToken = refreshToken;
         await this.adminRepository.save(admin);
     }
+    async updateProfileImage(adminId, imagePath) {
+        const admin = await this.adminRepository.findOne({ where: { id: adminId } });
+        if (!admin)
+            throw new common_1.NotFoundException('Admin not found');
+        admin.profileImage = imagePath;
+        await this.adminRepository.save(admin);
+    }
     async onModuleInit() {
         try {
             const seedEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
@@ -91,6 +98,20 @@ let AdminService = AdminService_1 = class AdminService {
         if (!admin)
             throw new common_1.ForbiddenException('Admin not found');
         return admin;
+    }
+    async updateProfile(adminId, updateData) {
+        const admin = await this.adminRepository.findOne({ where: { id: adminId } });
+        if (!admin)
+            throw new common_1.NotFoundException('Admin not found');
+        const allowedFields = [
+            'firstname', 'lastname', 'email', 'phone', 'address', 'city', 'bio', 'department', 'employeeId',
+        ];
+        for (const key of allowedFields) {
+            if (updateData[key] !== undefined) {
+                admin[key] = updateData[key];
+            }
+        }
+        return this.adminRepository.save(admin);
     }
     async getRecentActivities(ownerId, limit = 10) {
         const properties = await this.propertyRepo.find({
@@ -123,6 +144,52 @@ let AdminService = AdminService_1 = class AdminService {
             take: limit,
         });
         const maintenanceActivities = maintenanceRequests.map(req => ({
+            id: req.id,
+            type: 'Maintenance Request',
+            message: req.description,
+            date: req.createdAt.toISOString(),
+            priority: req.priority,
+            status: req.status === 'completed' ? 'completed' : 'pending',
+            tenantName: `${req.tenant?.firstname ?? ''} ${req.tenant?.lastname ?? ''}`.trim(),
+            property: req.property?.name ?? 'Unknown',
+        }));
+        const combined = [...paymentActivities, ...maintenanceActivities].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        return combined.slice(0, limit);
+    }
+    async getAllRecentActivities(limit = 10) {
+        const properties = await this.propertyRepo.find();
+        const propertyIds = properties.map((p) => p.id);
+        if (propertyIds.length === 0)
+            return [];
+        const payments = await this.paymentRepo
+            .createQueryBuilder('payment')
+            .innerJoinAndSelect('payment.lease', 'lease')
+            .innerJoinAndSelect('lease.tenant', 'tenant')
+            .innerJoin('lease.property', 'property')
+            .innerJoinAndSelect('lease.unit', 'unit')
+            .where('property.id IN (:...propertyIds)', { propertyIds })
+            .orderBy('payment.date', 'DESC')
+            .limit(limit)
+            .getMany();
+        const paymentActivities = payments.map((p) => ({
+            id: p.id,
+            type: 'Payment Received',
+            message: `Payment of ${p.amount.toLocaleString()} ETB from ${p.lease.tenant?.firstname ?? 'Unknown'} ${p.lease.tenant?.lastname ?? ''} - Unit ${p.lease.unit?.unitNumber ?? 'Unknown'}`,
+            date: p.date.toISOString(),
+            status: p.status,
+            amount: `${p.amount.toLocaleString()} ETB`,
+            tenantId: p.lease.tenantId,
+            tenantName: `${p.lease.tenant?.firstname ?? ''} ${p.lease.tenant?.lastname ?? ''}`.trim(),
+            property: p.lease.property?.name ?? 'Unknown',
+            unitNumber: p.lease.unit?.unitNumber ?? 'Unknown',
+        }));
+        const maintenanceRequests = await this.maintenanceRepo.find({
+            where: { property: { id: (0, typeorm_3.In)(propertyIds) } },
+            relations: ['tenant', 'property'],
+            order: { createdAt: 'DESC' },
+            take: limit,
+        });
+        const maintenanceActivities = maintenanceRequests.map((req) => ({
             id: req.id,
             type: 'Maintenance Request',
             message: req.description,
@@ -218,6 +285,9 @@ let AdminService = AdminService_1 = class AdminService {
                 trend,
             };
         });
+    }
+    async updatePassword(email, newHashedPassword) {
+        await this.adminRepository.update({ email }, { password: newHashedPassword });
     }
 };
 exports.AdminService = AdminService;

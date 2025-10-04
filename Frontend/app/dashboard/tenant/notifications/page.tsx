@@ -27,7 +27,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import DashboardLayout from "@/components/dashboard-layout";
 import axios from "axios";
-import api from "../../../../lib/api"; 
+import api from "@/lib/api"; 
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -140,10 +140,18 @@ useEffect(() => {
   fetchNotifications();
 }, []); 
 
+const isThisWeek = (dateStr: string) => {
+  const date = new Date(dateStr);
+  const now = new Date();
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(now.getDate() - 7);
+  return date >= sevenDaysAgo && date <= now;
+};
 
 
-  const unreadCount = notifications.filter(n => n.status === "unread").length;
-  const highPriorityCount = notifications.filter(n => n.priority === "high").length;
+const unreadCount = notifications.filter(n => n.status === "unread").length;
+const highPriorityCount = notifications.filter(n => n.priority === "high").length;
+const thisWeekCount = notifications.filter(n => isThisWeek(n.date)).length;
 
   const filteredNotifications = notifications.filter(notification => {
     const matchesSearch =
@@ -154,6 +162,8 @@ useEffect(() => {
     const matchesStatus = filterStatus === "all" || notification.status === filterStatus;
     return matchesSearch && matchesType && matchesStatus;
   });
+
+
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -241,76 +251,84 @@ if (loading) {
               <p className="text-lg text-gray-600">Stay updated with important messages and alerts</p>
               <p className="text-sm text-gray-500">Receive updates about payments, maintenance, and lease information</p>
             </div>
-            <Button className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300">
+            {/* <Button className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300">
               <MessageSquare className="h-4 w-4 mr-2" />
               Mark All as Read
-            </Button>
+            </Button> */}
           </div>
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300" style={{ animationFillMode: "forwards" }}>
-            <Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-blue-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-3">
-                    <p className="text-sm font-semibold text-gray-600">Total Notifications</p>
-                    <p className="text-3xl font-bold text-gray-900">{filteredNotifications.length}</p>
-                  </div>
-                  <div className="p-4 rounded-3xl bg-blue-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
-                    <Bell className="h-8 w-8 text-blue-600" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+  {/* Total Notifications */}
+  <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300" style={{ animationFillMode: "forwards" }}>
+    <Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-blue-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
+      <CardContent className="p-6">
+        <div className="flex items-center justify-between">
+          <div className="space-y-3">
+            <p className="text-sm font-semibold text-gray-600">Total Notifications</p>
+            <p className="text-3xl font-bold text-gray-900">{notifications.length}</p>
           </div>
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-450" style={{ animationFillMode: "forwards" }}>
-            <Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-emerald-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-3">
-                    <p className="text-sm font-semibold text-gray-600">Unread</p>
-                    <p className="text-3xl font-bold text-gray-900">{unreadCount}</p>
-                  </div>
-                  <div className="p-4 rounded-3xl bg-emerald-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
-                    <Mail className="h-8 w-8 text-emerald-600" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-600" style={{ animationFillMode: "forwards" }}>
-            <Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-red-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-3">
-                    <p className="text-sm font-semibold text-gray-600">High Priority</p>
-                    <p className="text-3xl font-bold text-gray-900">{highPriorityCount}</p>
-                  </div>
-                  <div className="p-4 rounded-3xl bg-red-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
-                    <AlertCircle className="h-8 w-8 text-red-600" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-750" style={{ animationFillMode: "forwards" }}>
-            <Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-purple-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-3">
-                    <p className="text-sm font-semibold text-gray-600">This Week</p>
-                    <p className="text-3xl font-bold text-gray-900">{filteredNotifications.length}</p>
-                  </div>
-                  <div className="p-4 rounded-3xl bg-purple-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
-                    <Clock className="h-8 w-8 text-purple-600" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          <div className="p-4 rounded-3xl bg-blue-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
+            <Bell className="h-8 w-8 text-blue-600" />
           </div>
         </div>
+      </CardContent>
+    </Card>
+  </div>
+
+  {/* Unread Notifications */}
+  <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-450" style={{ animationFillMode: "forwards" }}>
+    <Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-emerald-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
+      <CardContent className="p-6">
+        <div className="flex items-center justify-between">
+          <div className="space-y-3">
+            <p className="text-sm font-semibold text-gray-600">Unread</p>
+            <p className="text-3xl font-bold text-gray-900">{unreadCount}</p>
+          </div>
+          <div className="p-4 rounded-3xl bg-emerald-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
+            <Mail className="h-8 w-8 text-emerald-600" />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  </div>
+
+  {/* High Priority Notifications */}
+  <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-600" style={{ animationFillMode: "forwards" }}>
+    <Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-red-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
+      <CardContent className="p-6">
+        <div className="flex items-center justify-between">
+          <div className="space-y-3">
+            <p className="text-sm font-semibold text-gray-600">High Priority</p>
+            <p className="text-3xl font-bold text-gray-900">{highPriorityCount}</p>
+          </div>
+          <div className="p-4 rounded-3xl bg-red-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
+            <AlertCircle className="h-8 w-8 text-red-600" />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  </div>
+
+  {/* This Week's Notifications */}
+  <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-750" style={{ animationFillMode: "forwards" }}>
+    <Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-purple-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
+      <CardContent className="p-6">
+        <div className="flex items-center justify-between">
+          <div className="space-y-3">
+            <p className="text-sm font-semibold text-gray-600">This Week</p>
+            <p className="text-3xl font-bold text-gray-900">{thisWeekCount}</p>
+          </div>
+          <div className="p-4 rounded-3xl bg-purple-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
+            <Clock className="h-8 w-8 text-purple-600" />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  </div>
+</div>
+
 
         {/* Search and Filter */}
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-900" style={{ animationFillMode: "forwards" }}>
@@ -411,12 +429,26 @@ if (loading) {
                           <p className="text-sm text-gray-500">
                             {new Date(notification.date).toLocaleString()}
                           </p>
-                         <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-700 flex items-center">
-  <Link href={`/dashboard/tenant/payments`} className="flex items-center">
+ <Button
+  variant="ghost"
+  size="sm"
+  className="text-blue-600 hover:text-blue-700 flex items-center"
+>
+  <Link
+    href={
+      notification.type === "payment"
+        ? "/dashboard/tenant/payments"
+        : notification.type === "lease"
+        ? "/dashboard/tenant/lease"
+        : "/dashboard/tenant/maintenance"
+    }
+    className="flex items-center"
+  >
     <Eye className="h-4 w-4 mr-1" />
     View Details
   </Link>
 </Button>
+
 
                         </div>
                       </div>

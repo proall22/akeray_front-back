@@ -89,6 +89,7 @@ export default function BuyRequestPage() {
     loanAmount: "",
     intendedUse: "personal",
     moveInDate: "",
+	 leaseDuration: "6",
     emergencyContactName: "",
     emergencyContactPhone: "",
     emergencyContactRelation: "",
@@ -101,55 +102,108 @@ export default function BuyRequestPage() {
     leaseEndDate: "",
   });
 
-  useEffect(() => {
-    async function fetchData() {
-      if (!params.id || !params.unitId) return;
+useEffect(() => {
+  async function fetchData() {
+    if (!params.id || !params.unitId) return;
 
-      const token =
-        localStorage.getItem("token") || localStorage.getItem("accessToken");
+    const token =
+      localStorage.getItem("token") || localStorage.getItem("accessToken");
 
-      if (!token) {
-        setError("You must be logged in to view this data.");
-        return;
-      }
-
-      const config = {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      };
-
-      try {
-        const propertyRes = await axios.get<{
-          id: number;
-          name: string;
-          address: string;
-        }>(`http://localhost:5000/tenant/properties/${params.id}`, config);
-
-        const unitRes = await axios.get<{
-          id: string;
-          unitNumber: string;
-          monthlyRent: number;
-          deposit: number;
-          availableFrom: string;
-          area: string;
-		  size:number;
-	      salePrice:number;
-        }>(
-          `http://localhost:5000/properties/${params.id}/units/${params.unitId}`,
-          config
-        );
-
-        setProperty(propertyRes.data);
-        setUnit(unitRes.data);
-      } catch (err: any) {
-        console.error("Fetch error:", err);
-        setError(err.response?.data?.message || "Failed to load property or unit data.");
-      }
+    if (!token) {
+      setError("You must be logged in to view this data.");
+      return;
     }
 
-    fetchData();
-  }, [params.id, params.unitId]);
+    const config = {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    };
+
+    try {
+      // Fetch property data
+      const propertyRes = await axios.get<{
+        id: number;
+        name: string;
+        address: string;
+      }>(`http://localhost:5000/tenant/properties/${params.id}`, config);
+
+      // Fetch unit data
+      const unitRes = await axios.get<{
+        id: string;
+        unitNumber: string;
+        monthlyRent: number;
+        deposit: number;
+        availableFrom: string;
+        area: string;
+        size: number;
+        salePrice: number;
+      }>(`http://localhost:5000/properties/${params.id}/units/${params.unitId}`, config);
+
+      // Fetch tenant data
+      const tenantRes = await axios.get<{
+        firstname: string;
+        lastname: string;
+        phone?: string;
+        email: string;
+        occupation?: string;
+        emergencyContactName?: string;
+        emergencyContactPhone?: string;
+        emergencyContactRelation?: string;
+      }>(`http://localhost:5000/tenant/me`, config);
+
+      setProperty(propertyRes.data);
+      setUnit(unitRes.data);
+
+      // Set form data prefilled with tenant info and unit info
+      setFormData((f) => {
+        const start = new Date(unitRes.data.availableFrom);
+
+        if (isNaN(start.getTime())) {
+          console.error("Invalid availableFrom date:", unitRes.data.availableFrom);
+          return {
+            ...f,
+            rentAmount: unitRes.data.monthlyRent.toString(),
+            leaseStartDate: "",
+            leaseEndDate: "",
+            fullName: `${tenantRes.data.firstname} ${tenantRes.data.lastname}`.trim(),
+            phone: tenantRes.data.phone || "",
+            email: tenantRes.data.email,
+            occupation: tenantRes.data.occupation || "",
+            emergencyContactName: tenantRes.data.emergencyContactName || "",
+            emergencyContactPhone: tenantRes.data.emergencyContactPhone || "",
+            emergencyContactRelation: tenantRes.data.emergencyContactRelation || "",
+          };
+        }
+
+        start.setMonth(start.getMonth() + parseInt(f.leaseDuration, 10));
+
+        return {
+          ...f,
+          rentAmount: unitRes.data.monthlyRent.toString(),
+          leaseStartDate: unitRes.data.availableFrom,
+          leaseEndDate: start.toISOString().split("T")[0], // format as yyyy-MM-dd
+          fullName: `${tenantRes.data.firstname} ${tenantRes.data.lastname}`.trim(),
+          phone: tenantRes.data.phone || "",
+          email: tenantRes.data.email,
+          occupation: tenantRes.data.occupation || "",
+          emergencyContactName: tenantRes.data.emergencyContactName || "",
+          emergencyContactPhone: tenantRes.data.emergencyContactPhone || "",
+          emergencyContactRelation: tenantRes.data.emergencyContactRelation || "",
+
+        };
+      });
+
+      setError("");
+    } catch (err: any) {
+      console.error("Fetch error:", err);
+      setError(err.response?.data?.message || "Failed to load property, unit or tenant data.");
+    }
+  }
+
+  fetchData();
+}, [params.id, params.unitId]);
+
 
 const handleSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
@@ -228,7 +282,7 @@ const handleSubmit = async (e: React.FormEvent) => {
 						<Button
 							variant="outline"
 							asChild
-							className="border-emerald-300 hover:bg-emerald-50"
+							className="!border-emerald-300 hover:bg-emerald-50"
 						>
 							<Link
 								href={`/dashboard/tenant/properties/${params.id}/units/${params.unitId}`}

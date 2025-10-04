@@ -42,14 +42,16 @@ import {
 import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import api from "../../../../lib/api";
+import api from "@/lib/api";
 interface Property {
   id: string;
+  name:string;
 
 }
 
 interface Unit {
   id: string;
+  unitNumber:string
  
 }
 
@@ -361,11 +363,15 @@ if (loading) {
             <span className="font-mono text-sm font-medium">{request.id}</span>
           </TableCell>
 <TableCell>
-  {request.property?.id ?? "N/A"}
-  {request.unit?.id ? ` & ${request.unit.id}` : ""}
+  <div>
+    <p className="font-medium text-sm">
+       {request.property?.name ?? "N/A"}
+    </p>
+    <p className="text-xs text-gray-500">
+      Unit  {request.unit?.unitNumber} 
+    </p>
+  </div>
 </TableCell>
-
-
 
 
           <TableCell className="max-w-xs">

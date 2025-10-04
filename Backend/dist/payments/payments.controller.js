@@ -20,6 +20,7 @@ const jwt_auth_guard_1 = require("../auth/guards/jwt-auth.guard");
 const roles_guard_1 = require("../auth/guards/roles.guard");
 const roles_decorator_1 = require("../shared/decorators/roles.decorator");
 const role_enum_1 = require("../shared/enums/role.enum");
+const platform_express_1 = require("@nestjs/platform-express");
 let PaymentsController = class PaymentsController {
     paymentsService;
     constructor(paymentsService) {
@@ -35,14 +36,24 @@ let PaymentsController = class PaymentsController {
         createPaymentDto.unitId = unitId;
         return this.paymentsService.createPayment(createPaymentDto);
     }
-    async createStandalonePayment(propertyId, createPaymentDto, req) {
+    async createStandalonePayment(propertyId, uploadedDocuments, createPaymentDto, req) {
         const tenantId = req.user?.id;
         if (!tenantId) {
             throw new common_1.BadRequestException('Invalid tenant ID from token');
         }
         createPaymentDto.tenantId = tenantId;
         createPaymentDto.propertyId = propertyId;
+        createPaymentDto.uploadedDocuments = uploadedDocuments;
         return this.paymentsService.createPayment(createPaymentDto);
+    }
+    async updatePayment(paymentId, uploadedDocuments, updatePaymentDto, req) {
+        const tenantId = req.user?.id;
+        if (!tenantId) {
+            throw new common_1.BadRequestException('Invalid tenant ID from token');
+        }
+        updatePaymentDto.tenantId = tenantId;
+        updatePaymentDto.uploadedDocuments = uploadedDocuments;
+        return this.paymentsService.updatePayment(paymentId, updatePaymentDto);
     }
     async getAllPayments() {
         return this.paymentsService.getAllPayments();
@@ -66,6 +77,9 @@ let PaymentsController = class PaymentsController {
             throw new common_1.NotFoundException('Tenant ID not found in token');
         }
         return this.paymentsService.getPaymentsByTenant(tenantId);
+    }
+    async verifyPaymentRequest(id, body) {
+        return this.paymentsService.verifyPaymentRequest(id, body.status, body.rejectionReason);
     }
     async getPaymentsByOwner(req) {
         const ownerId = req.user?.id;
@@ -98,6 +112,13 @@ let PaymentsController = class PaymentsController {
         }
         return this.paymentsService.getPaymentSummaryByOwner(ownerId);
     }
+    async getPaymentsByLeaseForTenant(leaseId, req) {
+        const tenantId = req.user?.id;
+        if (!tenantId) {
+            throw new common_1.UnauthorizedException('Tenant ID not found in token');
+        }
+        return this.paymentsService.getPaymentsByLeaseId(leaseId);
+    }
 };
 exports.PaymentsController = PaymentsController;
 __decorate([
@@ -114,13 +135,27 @@ __decorate([
 __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Post)('properties/:propertyId/payment'),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FilesInterceptor)('uploadedDocuments', 5)),
     __param(0, (0, common_1.Param)('propertyId', common_1.ParseIntPipe)),
-    __param(1, (0, common_1.Body)()),
-    __param(2, (0, common_1.Request)()),
+    __param(1, (0, common_1.UploadedFiles)()),
+    __param(2, (0, common_1.Body)()),
+    __param(3, (0, common_1.Request)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Number, create_payment_dto_1.CreatePaymentDto, Object]),
+    __metadata("design:paramtypes", [Number, Array, create_payment_dto_1.CreatePaymentDto, Object]),
     __metadata("design:returntype", Promise)
 ], PaymentsController.prototype, "createStandalonePayment", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, common_1.Patch)('payments/:paymentId'),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FilesInterceptor)('uploadedDocuments', 5)),
+    __param(0, (0, common_1.Param)('paymentId')),
+    __param(1, (0, common_1.UploadedFiles)()),
+    __param(2, (0, common_1.Body)()),
+    __param(3, (0, common_1.Request)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Array, create_payment_dto_1.CreatePaymentDto, Object]),
+    __metadata("design:returntype", Promise)
+], PaymentsController.prototype, "updatePayment", null);
 __decorate([
     (0, common_1.Get)('admin/payments'),
     __metadata("design:type", Function),
@@ -171,6 +206,16 @@ __decorate([
 ], PaymentsController.prototype, "getPaymentsByTenant", null);
 __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.OWNER),
+    (0, common_1.Patch)('payments/:id/verify'),
+    __param(0, (0, common_1.Param)('id', new common_1.ParseUUIDPipe())),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], PaymentsController.prototype, "verifyPaymentRequest", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.OWNER, role_enum_1.Role.ADMIN),
     (0, common_1.Get)('owner/payments'),
     __param(0, (0, common_1.Req)()),
@@ -217,6 +262,16 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], PaymentsController.prototype, "getPaymentSummary", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.TENANT),
+    (0, common_1.Get)('tenant/payments/lease/:leaseId'),
+    __param(0, (0, common_1.Param)('leaseId')),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], PaymentsController.prototype, "getPaymentsByLeaseForTenant", null);
 exports.PaymentsController = PaymentsController = __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)(),

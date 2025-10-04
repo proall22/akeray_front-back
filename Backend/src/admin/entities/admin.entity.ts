@@ -1,9 +1,15 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
-@Entity('admins')
+@Entity()
 export class Admin {
   @PrimaryGeneratedColumn()
   id: number;
+
+  @Column()
+  firstname: string;
+
+  @Column()
+  lastname: string;
 
   @Column({ unique: true })
   email: string;
@@ -11,12 +17,33 @@ export class Admin {
   @Column()
   password: string;
 
-  @Column({ default: 'Admin' })
-  firstname: string;
+  @Column({ nullable: true })
+  phone?: string;
 
-  @Column({ default: '' })
-  lastname: string;
+  @Column({ nullable: true })
+  address?: string;
+
+  @Column({ nullable: true })
+  city?: string;
+
+  @Column({ nullable: true })
+  bio?: string;
+
+  @Column({ nullable: true })
+  department?: string;
+
+  @Column({ nullable: true })
+  employeeId?: string;
+
+  @Column({ nullable: true })
+  profileImage?: string;
 
   @Column({ nullable: true })
   refreshToken?: string;
+
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  createdAt: Date;
+
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP', onUpdate: 'CURRENT_TIMESTAMP' })
+  updatedAt: Date;
 }

@@ -11,6 +11,8 @@ import { Property } from '../../properties/entities/property.entity';
 import { Payment } from '../../payments/payment.entity';
 import { MaintenanceRequest } from '../maintenance/maintenance.entity';
 import { Lease } from '../../leases/lease.entity'; 
+import { CreateDateColumn, UpdateDateColumn } from 'typeorm'
+import { Notification } from '../../notifications/notification.entity';
 import { Sale } from '../../sales/sales.entity';
 @Entity()
 export class Tenant {
@@ -87,14 +89,19 @@ export class Tenant {
     onDelete: 'CASCADE',
     nullable: true,
   })
+
   @JoinColumn({ name: 'propertyId' })
   property?: Property;
 
   @Column({ type: 'int', nullable: true })
   propertyId?: number | null;
 
+   @OneToMany(() => Notification, notification => notification.tenant)
+  notifications: Notification[];
+
   @OneToMany(() => Payment, (payment) => payment.tenant)
   payments: Payment[];
+
 
   @OneToMany(() => MaintenanceRequest, (maintenance) => maintenance.tenant)
   maintenanceRequests: MaintenanceRequest[];
@@ -105,7 +112,27 @@ export class Tenant {
   @OneToMany(() => Sale, (sale) => sale.tenant)
 sales: Sale[];
 
+  @CreateDateColumn({ type: 'timestamp' })
+createdAt: Date;
+
+@UpdateDateColumn({ type: 'timestamp' })
+updatedAt: Date; 
+
 @Column({ type: 'varchar', nullable: true })
 profileImage: string | null;
 
+@Column({ type: 'text', nullable: true })
+bio: string | null;
+
+@Column({ type: 'varchar', nullable: true })
+emergencyContactName: string | null;
+
+@Column({ type: 'varchar', nullable: true })
+emergencyContactPhone: string | null;
+
+@Column({ type: 'varchar', nullable: true })
+emergencyContactRelation: string | null;
+
+
 }
+

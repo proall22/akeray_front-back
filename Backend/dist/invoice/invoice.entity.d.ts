@@ -2,6 +2,7 @@ import { Tenant } from '../tenant/entities/tenant.entity';
 import { Property } from '../properties/entities/property.entity';
 import { Unit } from '../units/entities/unit.entity';
 import { Owner } from '../owner/entities/owner.entity';
+import { Payment } from '../payments/payment.entity';
 export declare class Invoice {
     id: string;
     tenant: Tenant;
@@ -11,11 +12,11 @@ export declare class Invoice {
     unit?: Unit;
     unitId?: number;
     unitNumber?: string;
-    ownerId: number;
     owner: Owner;
+    ownerId: number;
     invoiceType: string;
-    status: string;
     amount: number;
+    status: 'paid' | 'unpaid' | 'sent';
     vatAmount?: number;
     totalAmount?: number;
     description?: string;
@@ -23,4 +24,7 @@ export declare class Invoice {
     sendImmediately: boolean;
     dueDate?: Date;
     createdAt: Date;
+    payments: Payment[];
+    month?: number;
+    year?: number;
 }

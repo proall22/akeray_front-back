@@ -100,6 +100,9 @@ let OwnerPropertiesService = class OwnerPropertiesService {
         if (userRole === role_enum_1.Role.OWNER) {
             propertyData.owner = user;
         }
+        else if (userRole === role_enum_1.Role.ADMIN) {
+            propertyData.owner = undefined;
+        }
         const property = this.propertyRepository.create(propertyData);
         return this.propertyRepository.save(property);
     }
@@ -227,10 +230,11 @@ let OwnerPropertiesService = class OwnerPropertiesService {
         if (tenant.property) {
             propertiesSet.set(tenant.property.id, tenant.property);
         }
-        if (tenant.leases && tenant.leases.length > 0) {
+        if (tenant.leases?.length) {
             for (const lease of tenant.leases) {
-                if (lease.unit && lease.unit.property) {
-                    propertiesSet.set(lease.unit.property.id, lease.unit.property);
+                const leaseProperty = lease.unit?.property;
+                if (leaseProperty) {
+                    propertiesSet.set(leaseProperty.id, leaseProperty);
                 }
             }
         }
@@ -238,7 +242,14 @@ let OwnerPropertiesService = class OwnerPropertiesService {
         if (properties.length === 0) {
             throw new common_1.NotFoundException('No properties found for this tenant');
         }
-        return properties;
+        const propertyIds = properties.map(p => p.id);
+        const propertiesWithOwners = await this.propertyRepository.find({
+            where: {
+                id: (0, typeorm_2.In)(propertyIds),
+            },
+            relations: ['owner'],
+        });
+        return propertiesWithOwners;
     }
     async countPaidActiveTenants(ownerId) {
         const qb = this.tenantRepository.createQueryBuilder('tenant')

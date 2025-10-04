@@ -19,6 +19,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
 import { format } from "date-fns";
 import { UserIcon } from "@heroicons/react/24/solid";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +35,8 @@ import DashboardLayout from "@/components/dashboard-layout";
 import { useParams } from "next/navigation";
 import api from "@/lib/api";
  import Link from "next/link";
+ import { jsPDF } from "jspdf";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const leaseTerms = [
   "Monthly rent payment due on the 1st of each month",
@@ -84,18 +93,20 @@ type Owner = {
   lastname: string;
   email: string;
   phone: string;
+  profileImage:string
 };
 type LeaseStatus = "active" | "pending" | "terminated" | "expired" | "expiring";
 export default function TenantLeasePage() {
-    const [searchTerm, setSearchTerm] = useState("")
-  const [filterStatus, setFilterStatus] = useState("all")
+ const [searchTerm, setSearchTerm] = useState("");
+  const [filterStatus, setFilterStatus] = useState("all");
   const { tenantId } = useParams();
   const [leaseData, setLeaseData] = useState<Lease | null>(null);
+  const [tenantLeases, setTenantLeases] = useState<Lease[]>([]);
+  const [selectedLeaseId, setSelectedLeaseId] = useState<string | undefined>(undefined);
   const [ownerData, setOwnerData] = useState<Owner | null>(null);
-const [error, setError] = useState<string | null>(null)
-const [loading, setLoading] = useState(true)
-const today = new Date();
-
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const today = new Date();
 
   useEffect(() => {
     async function fetchLeaseAndOwner() {
@@ -115,6 +126,9 @@ const today = new Date();
 
         const lease = leaseRes.data[0];
         setLeaseData(lease);
+        setTenantLeases(leaseRes.data);
+        setSelectedLeaseId(lease.id);
+
         const ownerId = lease.property.ownerId;
 
         if (!ownerId) {
@@ -125,9 +139,7 @@ const today = new Date();
         }
 
         const ownerRes = await api.get<Owner>(`/owners/${ownerId}`);
-
         setOwnerData(ownerRes.data);
-        setError(null);
       } catch (err: unknown) {
         let message = "Failed to fetch data.";
         if (err instanceof Error) message = err.message;
@@ -141,13 +153,209 @@ const today = new Date();
 
     fetchLeaseAndOwner();
   }, []);
-
+	const selectedLease =
+		tenantLeases.find((lease) => lease.id === selectedLeaseId) ||
+		tenantLeases[0];
+	
   const daysUntilExpiry =
     leaseData && leaseData.endDate
       ? Math.ceil(
           (new Date(leaseData.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
         )
       : null;
+
+  const handleDownloadPDF = async () => {
+    if (!selectedLease) return;
+    const doc = new jsPDF();
+    await generateLeasePDF(selectedLease, doc, 20);
+    doc.save(`lease-${selectedLease.id}.pdf`);
+  };
+
+  const handleDownloadAllPDFs = async () => {
+    const doc = new jsPDF();
+    let yOffset = 20;
+
+    for (const lease of tenantLeases) {
+      yOffset = await generateLeasePDF(lease, doc, yOffset);
+      if (lease !== tenantLeases[tenantLeases.length - 1]) {
+        doc.addPage();
+        yOffset = 20;
+      }
+    }
+
+    doc.save("all-leases.pdf");
+  };
+
+  const handleNavigateLease = (direction: "prev" | "next") => {
+    const currentIndex = tenantLeases.findIndex(
+      (lease) => lease.id === selectedLeaseId
+    );
+    let newIndex;
+    if (direction === "prev") {
+      newIndex = currentIndex > 0 ? currentIndex - 1 : tenantLeases.length - 1;
+    } else {
+      newIndex = currentIndex < tenantLeases.length - 1 ? currentIndex + 1 : 0;
+    }
+    setSelectedLeaseId(tenantLeases[newIndex].id);
+  };
+
+
+const generateLeasePDF = async (
+  lease: (typeof tenantLeases)[0],
+  doc: jsPDF,
+  yOffset: number,
+  ownerData?: {
+    firstname?: string;
+    phone?: string;
+    email?: string;
+  }
+) => {
+  const logoUrl = "https://via.placeholder.com/150x50.png?text=Koket+Logo"; // Replace with actual logo URL
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const logoWidth = 50;
+  const logoHeight = 15;
+
+  // Add logo
+  try {
+    doc.addImage(
+      logoUrl,
+      "PNG",
+      (pageWidth - logoWidth) / 2,
+      yOffset,
+      logoWidth,
+      logoHeight
+    );
+    yOffset += logoHeight + 10;
+  } catch (error) {
+    console.error("Error adding logo:", error);
+  }
+
+  // Title
+  doc.setFontSize(24);
+  doc.setFont("helvetica", "bold");
+  doc.text("Koket Investment", pageWidth / 2, yOffset, { align: "center" });
+  yOffset += 15;
+
+  // Lease title
+  doc.setFontSize(18);
+  doc.setFont("helvetica", "normal");
+  doc.text(`Lease Agreement: ${lease.id}`, 20, yOffset);
+  yOffset += 10;
+
+  // Lease details
+  doc.setFontSize(12);
+  doc.text(`Property: ${lease.property?.name ?? "N/A"}`, 20, yOffset);
+  yOffset += 8;
+
+  doc.text(`Address: ${lease.property?.address ?? "N/A"}`, 20, yOffset);
+  yOffset += 8;
+
+  if (lease.unit) {
+    doc.text(`Unit: ${lease.unit.unitNumber}`, 20, yOffset);
+    yOffset += 8;
+  }
+
+  doc.text(`Tenant: ${lease.tenant}`, 20, yOffset);
+  yOffset += 8;
+
+  doc.text(`Landlord: ${ownerData?.firstname ?? "N/A"}`, 20, yOffset);
+  yOffset += 8;
+
+  doc.text(
+    `Lease Period: ${new Date(lease.startDate).toLocaleDateString()} to ${new Date(lease.endDate).toLocaleDateString()}`,
+    20,
+    yOffset
+  );
+  yOffset += 8;
+
+  // Handle rent and deposit conditionally
+  const monthlyRent =
+    lease.unit?.monthlyRent ?? lease.property?.monthlyRent ?? 0;
+  const deposit = lease.unit?.deposit ?? lease.property?.deposit ?? 0;
+
+  doc.text(`Monthly Rent: ${monthlyRent.toLocaleString()} ETB`, 20, yOffset);
+  yOffset += 8;
+
+  doc.text(`Deposit: ${deposit.toLocaleString()} ETB`, 20, yOffset);
+  yOffset += 8;
+
+  doc.text(`Status: ${lease.status}`, 20, yOffset);
+  yOffset += 8;
+
+  doc.text(`Notice Period: ${lease.noticePeriod} days`, 20, yOffset);
+  yOffset += 10;
+
+  // Lease Terms
+  doc.setFontSize(14);
+  doc.text("Lease Terms & Conditions", 20, yOffset);
+  yOffset += 8;
+  doc.setFontSize(12);
+
+  leaseTerms.forEach((term, index) => {
+    if (yOffset > 250) {
+      doc.addPage();
+      yOffset = 20;
+    }
+
+    doc.text(`${index + 1}. ${term}`, 20, yOffset, {
+      maxWidth: pageWidth - 40,
+    });
+
+    yOffset +=
+      8 *
+        Math.ceil(
+          doc.getTextWidth(`${index + 1}. ${term}`) / (pageWidth - 40)
+        ) +
+      2;
+  });
+
+  // Landlord Information
+  yOffset += 10;
+  if (yOffset > 250) {
+    doc.addPage();
+    yOffset = 20;
+  }
+
+  doc.setFontSize(14);
+  doc.text("Landlord Information", 20, yOffset);
+  yOffset += 8;
+
+  doc.setFontSize(12);
+  doc.text(`Name: ${ownerData?.firstname ?? "N/A"}`, 20, yOffset);
+  yOffset += 8;
+  doc.text(`Phone: ${ownerData?.phone ?? "N/A"}`, 20, yOffset);
+  yOffset += 8;
+  doc.text(`Email: ${ownerData?.email ?? "N/A"}`, 20, yOffset);
+  yOffset += 8;
+  doc.text("Emergency Contact: +251-911-654321 (24/7)", 20, yOffset);
+  yOffset += 10;
+
+  // Important Dates
+  doc.setFontSize(14);
+  doc.text("Important Dates", 20, yOffset);
+  yOffset += 8;
+
+  doc.setFontSize(12);
+  doc.text(
+    `Lease Start: ${new Date(lease.startDate).toLocaleDateString()}`,
+    20,
+    yOffset
+  );
+  yOffset += 8;
+
+  doc.text(
+    `Lease End: ${new Date(lease.endDate).toLocaleDateString()}`,
+    20,
+    yOffset
+  );
+  yOffset += 8;
+
+  doc.text(`Notice Period: ${lease.noticePeriod} days`, 20, yOffset);
+
+  return yOffset;
+};
+
+
 
   const handleDownload = () => {
     const fileUrl = "http://localhost:5000/uploads/Linux.pdf";
@@ -221,30 +429,71 @@ function getStatusColor(status: LeaseStatus): string {
                   <h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
                     My Lease Agreement
                   </h1>
-                  <p className="text-lg text-gray-600">
-                    View your current lease details and terms
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Download lease documents and track important dates
-                  </p>
+                 <p className="text-base sm:text-lg text-gray-600">
+										View and manage all your lease agreements
+									</p>
+                <p className="text-sm text-gray-500">
+										Select a lease to view details and download documents
+									</p>
                 </div>
-                <div className="flex space-x-3">
-                  <Button
-                    variant="outline"
-                    className="border-emerald-300 hover:bg-emerald-50 bg-transparent"
-                    onClick={handleDownload}
-                  >
-                    <Download className="h-4 w-4 mr-2" />
-                    Download PDF
-                  </Button>
-                  <Button className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300">
-                   <Link href={`/dashboard/tenant/lease/${leaseData?.id}`}>
-                         <FileText className="h-4 w-4 mr-2" />
-                             Request Renewal
-                                </Link>
-                  </Button>
-                </div>
+               <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+									<Button
+										variant="outline"
+										onClick={handleDownloadAllPDFs}
+										className="!border-emerald-300 hover:bg-emerald-50 bg-transparent"
+									>
+										<Download className="h-4 w-4 mr-2" />
+										All PDFs
+									</Button>
+									<Button
+										onClick={handleDownloadPDF}
+										className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700"
+									>
+										<Download className="h-4 w-4 mr-2" />
+										Current PDF
+									</Button>
+								</div>
               </div>
+                 <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
+								<div className="flex-1">
+									<Select
+										value={selectedLeaseId}
+										onValueChange={setSelectedLeaseId}
+									>
+										<SelectTrigger className="w-full h-12 text-left">
+											<SelectValue placeholder="Select a lease" />
+										</SelectTrigger>
+										<SelectContent className="max-h-96 overflow-y-auto">
+											{tenantLeases.map((lease) => (
+												<SelectItem key={lease.id} value={lease.id}>
+													{lease.property.name}
+													{lease.unit
+														? ` - ${lease.unit.unitNumber}`
+														: " (Entire Property)"}
+												</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
+								</div>
+								<div className="flex items-center gap-2">
+									<Button
+										variant="outline"
+										size="icon"
+										onClick={() => handleNavigateLease("prev")}
+										className="border-gray-300 hover:bg-gray-50"
+									>
+										<ChevronLeft className="h-5 w-5" />
+									</Button>
+									<Button
+										variant="outline"
+										size="icon"
+										onClick={() => handleNavigateLease("next")}
+										className="border-gray-300 hover:bg-gray-50"
+									>
+										<ChevronRight className="h-5 w-5" />
+									</Button>
+								</div>
+							</div>
             </div>
 
             {/* Lease Overview */}
@@ -264,39 +513,44 @@ function getStatusColor(status: LeaseStatus): string {
                     <div className="space-y-2">
                       <p className="text-sm font-medium text-gray-500">Property</p>
                       <p className="text-lg font-semibold text-gray-900">
-                        {leaseData.property.name || "N/A"}
+                       {selectedLease.property.name}
                       </p>
                      <p className="text-sm text-gray-600 flex items-center">
   <MapPin className="h-4 w-4 mr-1" />
-  {leaseData?.property?.totalUnits === 0
+  {selectedLease?.property?.totalUnits === 0
     ? "Standalone Home"
-    : leaseData?.unit?.unitNumber ?? "N/A"}
+    : selectedLease?.unit?.unitNumber ?? "N/A"}
 </p>
 
                     </div>
                     <div className="space-y-2">
                       <p className="text-sm font-medium text-gray-500">Lease Period</p>
-                      <p className="text-sm font-semibold text-gray-900">
-                        {leaseData.startDate
-                          ? new Date(leaseData.startDate).toLocaleDateString()
-                          : "N/A"}
-                      </p>
-                      <p className="text-sm text-gray-600">
-                        to{" "}
-                        {leaseData.endDate
-                          ? new Date(leaseData.endDate).toLocaleDateString()
-                          : "N/A"}
-                      </p>
+                     <p className="text-sm font-semibold text-gray-900">
+    {new Date(selectedLease.startDate).toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    })}
+  </p>
+
+  <p className="text-sm text-gray-600">
+    to{" "}
+    {new Date(selectedLease.endDate).toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    })}
+  </p>
                     </div>
                     <div className="space-y-2">
                       <p className="text-sm font-medium text-gray-500">Monthly Rent</p>
    <p className="text-lg font-bold text-emerald-600">
-  {leaseData?.property?.totalUnits === 0
-    ? leaseData?.property?.monthlyRent
-      ? Number(leaseData.property.monthlyRent).toLocaleString()
+  {selectedLease?.property?.totalUnits === 0
+    ? selectedLease?.property?.monthlyRent
+      ? Number(selectedLease.property.monthlyRent).toLocaleString()
       : "0"
-    : leaseData?.unit?.monthlyRent
-      ? Number(leaseData.unit.monthlyRent).toLocaleString()
+    : selectedLease?.unit?.monthlyRent
+      ? Number(selectedLease.unit.monthlyRent).toLocaleString()
       : "0"}{" "}
   ETB
 </p>
@@ -304,9 +558,9 @@ function getStatusColor(status: LeaseStatus): string {
 
                   <p className="text-sm text-gray-600">
   Deposit:{" "}
-  {leaseData?.property?.totalUnits === 0
-    ? leaseData?.property?.deposit?.toLocaleString() ?? "0"
-    : leaseData?.unit?.deposit?.toLocaleString() ?? "0"}{" "}
+  {selectedLease?.property?.totalUnits === 0
+    ? selectedLease?.property?.deposit?.toLocaleString() ?? "0"
+    : selectedLease?.unit?.deposit?.toLocaleString() ?? "0"}{" "}
   ETB
 </p>
 
@@ -314,9 +568,9 @@ function getStatusColor(status: LeaseStatus): string {
                     <div className="space-y-2">
                       <p className="text-sm font-medium text-gray-500">Status</p>
                       <Badge className="bg-emerald-100 text-emerald-800 font-semibold">
-                        {leaseData.status || "N/A"}
+                        {selectedLease.status || "N/A"}
                       </Badge>
-                      <p className="text-sm text-gray-600">
+                      <p className="text-sm text-yellow-600">
                         {daysUntilExpiry !== null
                           ? `${daysUntilExpiry} days remaining`
                           : "N/A"}
@@ -382,13 +636,23 @@ function getStatusColor(status: LeaseStatus): string {
                     <CardContent>
                       <div className="space-y-6">
                         <div className="flex items-center space-x-4 p-4 rounded-2xl bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-100">
-                          <Avatar className="h-16 w-16 ring-4 ring-purple-200">
-                            <AvatarImage src="https://images.pexels.com/photos/1681010/pexels-photo-1681010.jpeg?auto=compress&cs=tinysrgb&w=10" />
-                            <AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-500 text-white font-bold text-lg">
-                              {ownerData.firstname.charAt(0)}
-                              {ownerData.lastname.charAt(0)}
-                            </AvatarFallback>
-                          </Avatar>
+                         <Avatar className="h-16 w-16 ring-4 ring-purple-200">
+  <AvatarImage
+    src={
+      ownerData.profileImage
+        ? ownerData.profileImage.startsWith('http')
+          ? ownerData.profileImage
+          : `http://localhost:5000${ownerData.profileImage}`
+        : undefined
+    }
+    alt={`${ownerData.firstname ?? ''} ${ownerData.lastname ?? ''}`}
+  />
+  <AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-500 text-white font-bold text-lg">
+    {ownerData.firstname?.charAt(0) ?? ''}
+    {ownerData.lastname?.charAt(0) ?? ''}
+  </AvatarFallback>
+</Avatar>
+
                           <div className="flex-1">
                             <p className="font-semibold text-md text-gray-900">
                               {ownerData.firstname} {ownerData.lastname}{" "}
@@ -403,7 +667,7 @@ function getStatusColor(status: LeaseStatus): string {
                                   }
                                 }}
                               >
-                                Landlord Owner ID: {ownerData.id}
+                                
                               </span>
                             </p>
 
@@ -438,6 +702,26 @@ function getStatusColor(status: LeaseStatus): string {
                             </div>
                           </div>
                         </div>
+                        <Separator />
+
+										<div className="space-y-3">
+											<h4 className="font-semibold text-gray-900">
+												Emergency Contact
+											</h4>
+											<div className="flex items-center space-x-3 p-3 rounded-xl bg-red-50 border border-red-100">
+												<div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
+													<span className="text-red-600 font-bold">🚨</span>
+												</div>
+												<div>
+													<p className="text-sm font-medium text-gray-900">
+														+251-911-654321
+													</p>
+													<p className="text-xs text-gray-500">
+														24/7 Emergency Line
+													</p>
+												</div>
+											</div>
+										</div>
                       </div>
                     </CardContent>
                   </Card>
@@ -657,7 +941,48 @@ function getStatusColor(status: LeaseStatus): string {
     <p className="text-gray-500 italic"></p>
   </Card>
 )}
-
+	{/* Lease Actions */}
+					<div
+						className="animate-in fade-in slide-in-from-bottom-4 duration-700"
+						style={{ animationFillMode: "forwards" }}
+					>
+						<Card className="shadow-lg border-0 bg-white/90 backdrop-blur-sm">
+							<CardHeader>
+								<CardTitle className="text-xl">Lease Actions</CardTitle>
+								<CardDescription>Manage your lease agreement</CardDescription>
+							</CardHeader>
+							<CardContent>
+								<div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+									<Button
+										asChild
+										className="h-20 flex-col space-y-2 bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700"
+									>
+										<Link
+											href={`/dashboard/tenant/lease/${leaseData?.id}`}
+										>
+											<FileText className="h-6 w-6" />
+											<span className="text-sm">Request Renewal</span>
+										</Link>
+									</Button>
+									<Button
+										variant="outline"
+										onClick={handleDownloadPDF}
+										className="h-20 flex-col space-y-2 bg-transparent border-blue-200 hover:bg-blue-50"
+									>
+										<Download className="h-6 w-6 text-blue-600" />
+										<span className="text-sm">Download PDF</span>
+									</Button>
+									<Button
+										variant="outline"
+										className="h-20 flex-col space-y-2 bg-transparent border-purple-200 hover:bg-purple-50"
+									>
+										<User className="h-6 w-6 text-purple-600" />
+										<span className="text-sm">Contact Landlord</span>
+									</Button>
+								</div>
+							</CardContent>
+						</Card>
+					</div>
       </div>
 
     </DashboardLayout>

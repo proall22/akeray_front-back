@@ -39,4 +39,6 @@ export class SignupDto {
   @IsOptional()
   @IsString()
   ean?: string;
+
+  
 }

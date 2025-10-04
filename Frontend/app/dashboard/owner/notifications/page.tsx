@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import axios from "axios";
-import { Bell, CheckCircle, Clock, AlertCircle, Mail, MessageSquare, Search, Filter, Eye } from "lucide-react";
+import { Bell, CheckCircle, Clock, AlertCircle, Mail, MessageSquare, Search, Filter, Eye, Link } from "lucide-react";
 import { useParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import api from "../../../../lib/api";
+import api from "@/lib/api";
 
 import { Badge } from "@/components/ui/badge";
 
@@ -52,24 +52,109 @@ export default function OwnerNotificationsPage() {
 
 
 useEffect(() => {
-  const fetchNotifications = async () => {
-    setLoading(true);
-    try {
-      const res = await api.get<Notification[]>('/owner/notifications/maintenance');
-      setNotifications(res.data);
+    async function fetchNotifications() {
+      setLoading(true);
       setError(null);
-    } catch (err: any) {
-      console.error("Fetch error full:", err);
-      console.error("Response data:", err.response?.data);
-      setError(err.response?.data?.message || "Failed to load notifications");
-    } finally {
-      setLoading(false);
+
+      try {
+        const [paymentsRes, leasesRes, maintenanceRes] = await Promise.all([
+          api.get<any[]>("/owner/payments"),
+          api.get<any[]>("/owner/leases"),
+          api.get<any[]>("/owner/maintenance"),
+        ]);
+
+        let invoices: Notification[] = [];
+        try {
+          const invoicesRes = await api.get<any[]>("/owner/invoices");
+          invoices = invoicesRes.data.map((inv) => ({
+            id: `INV-${inv.id}`,
+            title: `Invoice ${inv.status === "paid" ? "Paid" : "Sent"}`,
+            message: `Invoice of ${inv.amount.toLocaleString()} ETB for tenant ID ${inv.tenantId} has been ${inv.status}.`,
+            type: "invoice",
+            status: inv.status === "paid" ? "read" : "unread",
+            date: inv.createdAt || new Date().toISOString(),
+            priority: inv.status === "paid" ? "normal" : "high",
+            recipient: `tenant-${inv.tenantId}`,
+            method: "system",
+            sentDate: inv.createdAt || new Date().toISOString(),
+          }));
+        } catch (invErr: any) {
+          if (invErr.response?.status !== 404) {
+            throw invErr; 
+          }
+          console.warn("No invoices found — continuing without invoices.");
+        }
+
+        const payments: Notification[] = paymentsRes.data.map((p) => ({
+          id: `PAY-${p.id}`,
+          title: `Payment ${p.status === "paid" ? "Received" : "Pending"}`,
+          message:
+            p.status === "paid"
+              ? `You received a payment of ${p.amount.toLocaleString()} ETB from tenant ${p.tenantId}.`
+              : `Payment of ${p.amount.toLocaleString()} ETB from tenant ${p.tenantId} is pending.`,
+          type: "payment",
+          status: p.status === "paid" ? "read" : "unread",
+          date: p.createdAt || new Date().toISOString(),
+          priority: p.status === "paid" ? "normal" : "high",
+          recipient: `owner-${p.ownerId}`,
+          method: "system",
+          sentDate: p.createdAt || new Date().toISOString(),
+        }));
+
+        const leases: Notification[] = leasesRes.data.map((l) => ({
+          id: `LSE-${l.id}`,
+          title: `Lease Agreement`,
+          message: `Tenant ${l.tenantId} lease is active until ${new Date(
+            l.endDate
+          ).toLocaleDateString()}.`,
+          type: "lease",
+          status: "unread",
+          date: l.updatedAt || new Date().toISOString(),
+          priority: "normal",
+          recipient: `owner-${l.ownerId}`,
+          method: "system",
+          sentDate: l.updatedAt || new Date().toISOString(),
+        }));
+
+        const maintenance: Notification[] = maintenanceRes.data.map((m) => ({
+          id: `MTN-${m.id}`,
+          title: `Maintenance Request - ${m.status}`,
+          message:
+            m.status === "completed"
+              ? `Maintenance '${m.title}' for unit ${m.unitId || m.propertyId} has been completed.`
+              : `New maintenance request '${m.title}' from tenant ${m.tenant?.id || m.tenantId}.`,
+          type: "maintenance",
+          status: m.status === "completed" ? "read" : "unread",
+          date: m.updatedAt || m.createdAt || new Date().toISOString(),
+          priority: m.priority || "normal",
+          recipient: `owner-${m.ownerId || m.property?.owner?.id}`,
+          method: "system",
+          sentDate: m.updatedAt || m.createdAt || new Date().toISOString(),
+        }));
+
+        const all: Notification[] = [
+          ...payments,
+          ...leases,
+          ...maintenance,
+          ...invoices,
+        ].sort(
+          (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+        );
+
+        setNotifications(all);
+      } catch (err: any) {
+        console.error("Owner notification fetch error:", err);
+        setError(
+          err.response?.data?.message ||
+            "Failed to load owner notifications."
+        );
+      } finally {
+        setLoading(false);
+      }
     }
-  };
 
-  fetchNotifications();
-}, []);
-
+    fetchNotifications();
+  }, []);
 
   const filteredNotifications = notifications.filter((notification) => {
     const matchesSearch =
@@ -294,46 +379,87 @@ useEffect(() => {
         </div>
 
         {/* Notifications List */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {filteredNotifications.length === 0 ? (
-            <p className="text-center text-gray-500 col-span-full">No notifications found.</p>
-          ) : (
-            filteredNotifications.map((notification) => {
-              const TypeIcon = getTypeIcon(notification.type);
-              return (
-                <Card
-                  key={notification.id}
-                  className="hover:shadow-xl transition-all duration-500 border-l-4 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm"
-                  style={{ borderColor: getTypeColor(notification.type).split(" ")[1] }} // gets border color from badge class
-                >
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <TypeIcon
-                        className={`h-6 w-6 ${getTypeColor(notification.type).split(" ")[1]}`}
-                      />
-                      {notification.title}
-                    </CardTitle>
-                    <CardDescription className="line-clamp-2">
-                      {notification.message}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex justify-between items-center">
-                    <Badge className={getStatusColor(notification.status)}>
-                      {notification.status.charAt(0).toUpperCase() + notification.status.slice(1)}
-                    </Badge>
-                    <Badge className={getPriorityColor(notification.priority)}>
-                      {notification.priority.charAt(0).toUpperCase() + notification.priority.slice(1)}
-                    </Badge>
-                    <span className="text-xs text-gray-500">{new Date(notification.date).toLocaleDateString()}</span>
-                    <Button variant="ghost" size="sm" aria-label="View Notification">
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                  </CardContent>
-                </Card>
-              );
-            })
-          )}
+         {/* Notifications List */}
+        <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1100" style={{ animationFillMode: "forwards" }}>
+          <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle className="text-xl">Your Notifications</CardTitle>
+              <CardDescription>
+                All notifications and alerts related to your tenancy
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {filteredNotifications.map((notification, index) => {
+                  const TypeIcon = getTypeIcon(notification.type)
+                  return (
+                    <div
+                      key={notification.id}
+                      className={`flex items-start space-x-4 p-6 rounded-2xl transition-all duration-300 border group hover:shadow-lg ${
+                        notification.status === "unread" 
+                          ? "bg-gradient-to-r from-blue-50 to-emerald-50 border-blue-200" 
+                          : "bg-white border-gray-100 hover:bg-gradient-to-r hover:from-gray-50 hover:to-blue-50"
+                      }`}
+                    >
+                      <div className="flex-shrink-0 mt-1">
+                        <div className={`p-3 rounded-2xl ${notification.status === "unread" ? "bg-blue-100" : "bg-gray-100"} group-hover:scale-110 transition-transform duration-300`}>
+                          <TypeIcon className={`h-6 w-6 ${notification.status === "unread" ? "text-blue-600" : "text-gray-600"}`} />
+                        </div>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between mb-2">
+                          <h3 className={`text-lg font-semibold ${notification.status === "unread" ? "text-gray-900" : "text-gray-700"}`}>
+                            {notification.title}
+                          </h3>
+                          <div className="flex items-center space-x-2 ml-4">
+                            <Badge className={getTypeColor(notification.type)}>
+                              {notification.type}
+                            </Badge>
+                            <Badge className={getPriorityColor(notification.priority)}>
+                              {notification.priority}
+                            </Badge>
+                            <Badge className={getStatusColor(notification.status)}>
+                              {notification.status}
+                            </Badge>
+                          </div>
+                        </div>
+                        <p className="text-gray-600 mb-3 leading-relaxed">
+                          {notification.message}
+                        </p>
+                        <div className="flex items-center justify-between">
+                          <p className="text-sm text-gray-500">
+                            {new Date(notification.date).toLocaleString()}
+                          </p>
+                         <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-700 flex items-center">
+  <Link href={`/dashboard/tenant/payments`} className="flex items-center">
+    <Eye className="h-4 w-4 mr-1" />
+    View Details
+  </Link>
+</Button>
+
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </CardContent>
+          </Card>
         </div>
+            {/* Empty State */}
+                {filteredNotifications.length === 0 && (
+                  <Card className="text-center py-12">
+                    <CardContent>
+                      <Bell className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">No notifications found</h3>
+                      <p className="text-gray-600 mb-4">
+                        {searchTerm || filterType !== "all" || filterStatus !== "all"
+                          ? "Try adjusting your search or filter criteria."
+                          : "You're all caught up! No new notifications."}
+                      </p>
+                    </CardContent>
+                  </Card>
+                )}
       </div>
     </DashboardLayout>
   );

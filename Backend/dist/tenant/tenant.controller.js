@@ -109,10 +109,28 @@ let TenantController = class TenantController {
             firstname: profile.firstname,
             lastname: profile.lastname,
             email: profile.email,
-            role: 'tenant',
+            phone: profile.phone,
+            idNumber: profile.idNumber,
+            occupation: profile.occupation,
+            city: profile.city,
+            emergencyContactName: profile.emergencyContactName,
+            emergencyContactPhone: profile.emergencyContactPhone,
+            emergencyContactRelation: profile.emergencyContactRelation,
+            bio: profile.bio,
+            role: profile.role,
             profileImage: profile.profileImage
                 ? `http://localhost:5000${profile.profileImage}`
                 : null,
+            verified: profile.verified,
+            leaseStart: profile.leaseStart,
+            leaseEnd: profile.leaseEnd,
+            unit: profile.unit,
+            status: profile.status,
+            rejectionReason: profile.rejectionReason,
+            monthlyRent: profile.monthlyRent,
+            deposit: profile.deposit,
+            createdAt: profile.createdAt,
+            updatedAt: profile.updatedAt,
         };
     }
     async getTenantPayments(req) {
@@ -144,6 +162,20 @@ let TenantController = class TenantController {
     async updateProfile(req, updateData) {
         const tenantId = req.user.id;
         return this.tenantService.updateTenant(tenantId, updateData);
+    }
+    async markNotificationsAsRead(req, body) {
+        const tenantId = req.user.id;
+        if (!body.notificationIds || !Array.isArray(body.notificationIds)) {
+            throw new common_1.BadRequestException('notificationIds must be an array');
+        }
+        const notificationIds = body.notificationIds
+            .map(id => Number(id))
+            .filter(id => !isNaN(id));
+        if (notificationIds.length === 0) {
+            throw new common_1.BadRequestException('No valid notification IDs provided');
+        }
+        await this.tenantService.markNotificationsAsRead(tenantId, notificationIds);
+        return { message: 'Notifications marked as read' };
     }
 };
 exports.TenantController = TenantController;
@@ -225,7 +257,7 @@ __decorate([
 ], TenantController.prototype, "resendOtp", null);
 __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
-    (0, common_1.Post)('tenant/upload-profile-image'),
+    (0, common_1.Post)('upload-profile-image'),
     (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('profileImage', {
         storage: (0, multer_1.diskStorage)({
             destination: './uploads/tenant-profile-images',
@@ -306,6 +338,15 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", Promise)
 ], TenantController.prototype, "updateProfile", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.Patch)('tenant/notifications/mark-read'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], TenantController.prototype, "markNotificationsAsRead", null);
 exports.TenantController = TenantController = __decorate([
     (0, common_1.Controller)(),
     __metadata("design:paramtypes", [tenant_service_1.TenantService,

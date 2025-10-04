@@ -53,8 +53,9 @@ let LeaseController = class LeaseController {
         const unit = await this.unitService.findById(unitId);
         if (!unit)
             throw new common_1.NotFoundException('Unit not found');
-        if (unit.status === 'occupied')
+        if (unit.status === 'occupied') {
             throw new common_1.BadRequestException('Unit is already occupied');
+        }
         if (signLeaseDto.paymentMethod !== undefined)
             lease.paymentMethod = signLeaseDto.paymentMethod;
         if (signLeaseDto.digitalSignature !== undefined)
@@ -67,7 +68,7 @@ let LeaseController = class LeaseController {
         });
         await this.unitService.updateUnitStatus(unitId, 'occupied');
         return {
-            message: 'Lease signed successfully. Unit marked as occupied.',
+            message: 'Lease signed successfully. Unit marked as occupied, invoice and payment created.',
             leaseId: lease.id,
             unitId,
             unitStatus: 'occupied',
@@ -102,6 +103,7 @@ let LeaseController = class LeaseController {
             digitalSignature: lease.digitalSignature,
             status: lease.status,
         });
+        await this.leaseService.updateAvailability(propertyId, 'occupied');
         return {
             message: 'Lease signed successfully.',
             leaseId: lease.id,

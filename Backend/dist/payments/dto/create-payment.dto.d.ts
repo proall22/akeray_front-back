@@ -1,9 +1,17 @@
+export declare enum PaymentStatus {
+    UNPAID = "unpaid",
+    PAID = "paid",
+    REJECTED = "rejected",
+    PENDING = "pending",
+    OVERDUE = "overdue"
+}
 export declare class CreatePaymentDto {
-    tenantId: number;
+    id?: string;
+    tenantId?: number;
     leaseId?: string;
     amount: number;
     paymentMethod: string;
-    status: 'paid' | 'unpaid';
+    status?: PaymentStatus;
     referenceNumber?: string;
     notes?: string;
     dueDate?: string;
@@ -12,4 +20,5 @@ export declare class CreatePaymentDto {
     date: string;
     propertyId: number;
     unitId?: number;
+    rejectionReason?: string;
 }

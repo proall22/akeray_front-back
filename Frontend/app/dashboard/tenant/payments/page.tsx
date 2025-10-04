@@ -1,14 +1,15 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { CreditCard, Plus, Search, Filter, Eye, CheckCircle, Clock, AlertCircle, DollarSign, Calendar } from "lucide-react"
+import { CreditCard, Plus, Search, Filter, Eye, CheckCircle,Home, Clock, AlertCircle, DollarSign, Calendar } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import axios from 'axios';
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import api from "../../../../lib/api";
+import api from "@/lib/api";
+import { calculateDaysUntil } from '@/lib/date'; 
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,11 +22,6 @@ import DashboardLayout from "@/components/dashboard-layout"
 import Link from "next/link"  
 import { useRouter, useParams } from "next/navigation"; 
 
-interface Unit {
-  id: string;
-  unitNumber: string;
-  monthlyRent: number;
-}
 
 interface Payment {
   id: string;
@@ -35,16 +31,29 @@ interface Payment {
   referenceNumber:string;
   paidDate: string | null;
    endDate: string | null;
-  status: 'paid' | 'due' | 'overdue' | 'partial';
+   dueDate: string | null;
+  status: 'paid' | 'due' | 'overdue' | 'unpaid'| 'rejected' | 'pending';
   paymentMethod: string | null;
-  property: string;
-  unit: Unit;
+  lease: Lease;
   notes:string;
 }
 
+interface Lease {
+  id: number;
+  tenant: { id: string; avatar?: string; firstname?: string; lastname?: string };
+  property: { id: number; name: string ,address:string,deposit:number,totalUnits: number;};
+  unit: { id: number; unitNumber: string ,deposit:number};
+  propertyId: number;
+  unitId: number;
+  startDate: string;
+  endDate: string;
+  rentAmount: number;
+  monthlyRent?: number;
+}
 
 export default function TenantPaymentsPage() {
   const [payments, setPayments] = useState<Payment[]>([])
+  const router = useRouter();
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState("")
@@ -112,6 +121,31 @@ useEffect(() => {
     fetchPayments();
   }, []);
 
+const eligiblePayments = payments.filter(p =>
+  ["due", "unpaid", "rejected"].includes(p.status)
+);
+
+const latestPayment = eligiblePayments.sort(
+  (a, b) => new Date(b.dueDate || '').getTime() - new Date(a.dueDate || '').getTime()
+)[0];
+
+const isButtonDisabled = eligiblePayments.length === 0;
+
+
+const handleMakePaymentClick = () => {
+   if (isButtonDisabled) return; 
+  const targetPayment = [...payments]
+    .filter((p) => ["due", "unpaid", "rejected"].includes(p.status))
+    .sort((a, b) => new Date(b.dueDate || '').getTime() - new Date(a.dueDate || '').getTime())[0];
+
+  if (targetPayment) {
+    router.push(`/dashboard/tenant/payments/new?id=${targetPayment.id}`);
+  } else {
+    router.push(`/dashboard/tenant/payments/new`);
+  }
+  router.push(`/dashboard/tenant/payments/new?id=${latestPayment.id}`);
+  
+};
 
 
 if (loading) {
@@ -132,10 +166,11 @@ const filteredPayments = payments.filter((payment) => {
   const searchLower = searchTerm.toLowerCase();
 
   const month = payment.month ? payment.month.toLowerCase() : "";
-  const id = payment.id ? payment.id.toLowerCase() : "";
-  const property = payment.property ? payment.property.toLowerCase() : "";
-  const unit = payment.unit?.unitNumber ? payment.unit.unitNumber.toLowerCase() : "";
-const monthlyRent = payment.unit?.monthlyRent ?? 0;  
+const id = payment.id?.toLowerCase() ?? "";
+const property = payment.lease?.property?.name?.toLowerCase() ?? "";
+const unit = payment.lease?.unit?.unitNumber?.toLowerCase() ?? "";
+
+
 
 
   const matchesSearch =
@@ -149,19 +184,31 @@ const monthlyRent = payment.unit?.monthlyRent ?? 0;
   return matchesSearch && matchesStatus;
 });
 
-function renderMonthlyRent(payment: Payment) {
-  return payment.unit?.monthlyRent || payment.amount || 0;
-}
 
 const totalPaid = filteredPayments
   .filter((p) => p.status === "paid")
   .reduce((sum, p) => sum + Number(p.amount), 0);
 
+  
 
   const dueAmount = filteredPayments
     .filter((p) => p.status === "due")
     .reduce((sum, p) => sum + p.amount, 0)
-  const paidCount = filteredPayments.filter((p) => p.status === "paid").length
+const unpaidCount = filteredPayments.filter(
+  (r) => r.status === "unpaid"
+).length;
+
+const paidCount = filteredPayments.filter(
+  (r) => r.status === "paid"
+).length;
+
+const rejectedCount = filteredPayments.filter(
+  (r) => r.status === "rejected"
+).length;
+
+const pendingCount = filteredPayments.filter(
+  (r) => r.status === "pending"
+).length;
 
   return (
     <DashboardLayout >
@@ -176,81 +223,138 @@ const totalPaid = filteredPayments
               <p className="text-lg text-gray-600">Track your rental payments and payment history</p>
               <p className="text-sm text-gray-500">View due dates, payment records, and make new payments</p>
             </div>
-            <Button
-              asChild
-              className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
-            >
-              <Link href={`/dashboard/tenant/payments/new`}>
-                <Plus className="h-4 w-4 mr-2" />
-                Make Payment
-              </Link>
-            </Button>
+<Button
+  onClick={handleMakePaymentClick}
+  disabled={isButtonDisabled}
+  className={`bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300 ${
+    isButtonDisabled ? "opacity-50 cursor-not-allowed hover:from-emerald-600 hover:to-blue-600 transform-none" : ""
+  }`}
+>
+  <Plus className="h-4 w-4 mr-2" />
+  Make Payment
+</Button>
+
+
           </div>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300" style={{ animationFillMode: "forwards" }}>
-            <Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-emerald-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-3">
-                    <p className="text-sm font-semibold text-gray-600">Total Paid</p>
-                    <p className="text-3xl font-bold text-gray-900">{(totalPaid).toFixed(0)} ETB</p>
-                    <p className="text-sm text-emerald-600 font-medium">{paidCount} payments made</p>
-                  </div>
-                  <div className="p-4 rounded-3xl bg-emerald-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
-                    <CheckCircle className="h-8 w-8 text-emerald-600" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-450" style={{ animationFillMode: "forwards" }}>
-            <Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-yellow-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-3">
-                    <p className="text-sm font-semibold text-gray-600">Amount Due</p>
-                    <p className="text-3xl font-bold text-gray-900">{(dueAmount / 1000).toFixed(0)} ETB</p>
-{filteredPayments.length > 0 && filteredPayments[0].endDate && (
-  <p className="text-sm text-yellow-600 font-medium">
-    Due {new Date(filteredPayments[0].endDate).toLocaleDateString()}
-  </p>
-)}
+      	{/* Stats Cards */}
+				<div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+					<div
+						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300"
+						style={{ animationFillMode: "forwards" }}
+					>
+						<Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-yellow-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
+							<CardContent className="p-6">
+								<div className="flex items-center justify-between">
+									<div className="space-y-3">
+										<p className="text-sm font-semibold text-gray-600">
+											 Pending Requests
+										</p>
+										<p className="text-3xl font-bold text-gray-900">
+											{pendingCount}
+										</p>
+									</div>
+									<div className="p-4 rounded-3xl bg-yellow-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
+										<Clock className="h-8 w-8 text-yellow-600" />
+									</div>
+								</div>
+							</CardContent>
+						</Card>
+					</div>
+					<div
+						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-450"
+						style={{ animationFillMode: "forwards" }}
+					>
+						<Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-emerald-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
+							<CardContent className="p-6">
+								<div className="flex items-center justify-between">
+									<div className="space-y-3">
+										<p className="text-sm font-semibold text-gray-600">
+										 Approved Requests
+										</p>
+										<p className="text-3xl font-bold text-gray-900">
+											{paidCount}
+										</p>
+									</div>
+									<div className="p-4 rounded-3xl bg-emerald-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
+										<CheckCircle className="h-8 w-8 text-emerald-600" />
+									</div>
+								</div>
+							</CardContent>
+						</Card>
+					</div>
 
-
-                  </div>
-                  <div className="p-4 rounded-3xl bg-yellow-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
-                    <Clock className="h-8 w-8 text-yellow-600" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-600" style={{ animationFillMode: "forwards" }}>
-            <Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-blue-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-3">
-                    <p className="text-sm font-semibold text-gray-600">Payment referenceNumber</p>
-                  <p className="text-xl font-bold text-gray-900">
-<p className="text-xl font-bold text-gray-900 truncate max-w-xs">
-  {payments[0]?.referenceNumber ?? 'No payment ID found'}
+          	<div
+						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-450"
+						style={{ animationFillMode: "forwards" }}
+					>
+						<Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-emerald-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
+							<CardContent className="p-6">
+								<div className="flex items-center justify-between">
+									<div className="space-y-3">
+										<p className="text-sm font-semibold text-gray-600">
+										 Unpaid Requests
+										</p>
+										<p className="text-3xl font-bold text-gray-900">
+											{unpaidCount}
+										</p>
+									</div>
+									<div className="p-4 rounded-3xl bg-emerald-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
+										<CheckCircle className="h-8 w-8 text-emerald-600" />
+									</div>
+								</div>
+							</CardContent>
+						</Card>
+					</div>
+					<div
+						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-600"
+						style={{ animationFillMode: "forwards" }}
+					>
+						<Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-blue-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
+							<CardContent className="p-6">
+								<div className="flex items-center justify-between">
+									<div className="space-y-3">
+										<p className="text-sm font-semibold text-gray-600">
+											Rejected Requests
+										</p>
+										<p className="text-3xl font-bold text-gray-900">
+											{rejectedCount}
+										</p>
+									</div>
+									<div className="p-4 rounded-3xl bg-blue-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
+										<Home className="h-8 w-8 text-blue-600" />
+									</div>
+								</div>
+							</CardContent>
+						</Card>
+					</div>
+					<div
+						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-750"
+						style={{ animationFillMode: "forwards" }}
+					>
+						<Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-purple-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
+							<CardContent className="p-6">
+								<div className="flex items-center justify-between">
+									<div className="space-y-3">
+										<p className="text-sm font-semibold text-gray-600">
+											Total Amount
+										</p>
+<p className="text-3xl font-bold text-gray-900">
+  {(
+    payments.reduce((sum, r) => sum + (Number(r.amount) || 0), 0)
+  ).toFixed(1)} ETB
 </p>
 
-</p>
-
-<p className="text-sm text-blue-600 font-medium">{propertyName}</p>
-                  </div>
-                  <div className="p-4 rounded-3xl bg-blue-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
-                    <DollarSign className="h-8 w-8 text-blue-600" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+									</div>
+									<div className="p-4 rounded-3xl bg-purple-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
+										<DollarSign className="h-8 w-8 text-purple-600" />
+									</div>
+								</div>
+							</CardContent>
+						</Card>
+					</div>
+				</div>
 
         {/* Search and Filter */}
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-750" style={{ animationFillMode: "forwards" }}>
@@ -276,6 +380,7 @@ const totalPaid = filteredPayments
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => setFilterStatus("all")}>All Status</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setFilterStatus("paid")}>Paid</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setFilterStatus("unpaid")}>Unpiad</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setFilterStatus("due")}>Due</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setFilterStatus("overdue")}>Overdue</DropdownMenuItem>
               </DropdownMenuContent>
@@ -293,79 +398,144 @@ const totalPaid = filteredPayments
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Payment ID</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Amount</TableHead>
-                    {/* <TableHead>Due Date</TableHead> */}
-                    <TableHead>Paid Date</TableHead>
-                    <TableHead>Payment Method</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredPayments.map((payment) => {
-                    const StatusIcon = getStatusIcon(payment.status)
-                    return (
-                      <TableRow key={payment.id} className="hover:bg-gray-50">
-                        <TableCell>
-                          <span className="font-mono text-sm font-medium">PAY-{payment.id}</span>
-                        </TableCell>
-                        <TableCell>
-                          <span className="font-medium">{payment.notes}</span>
-                        </TableCell>
-                        <TableCell>
-                          <span className="font-semibold">{payment.amount.toLocaleString()} ETB</span>
-                        </TableCell>
-                        {/* <TableCell>
-                          <div className="flex items-center space-x-2">
-                           
-                            <span className="text-sm">{payment.unit?.id }</span>
-                          </div>
-                        </TableCell> */}
-                        <TableCell>
-                          {payment.paidDate ? (
-                            <div className="flex items-center space-x-2">
-                              <CheckCircle className="h-4 w-4 text-emerald-500" />
-                              <span className="text-sm">{new Date(payment.paidDate).toLocaleDateString()}</span>
-                            </div>
-                          ) : (
-                            <span className="text-sm text-gray-400">Not paid</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <span className="text-sm">{getMethodLabel(payment.paymentMethod)}</span>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center space-x-2">
-                            <StatusIcon className="h-4 w-4" />
-                            <Badge className={getStatusColor(payment.status)}>{payment.status}</Badge>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end space-x-2">
-                            <Button variant="ghost" size="sm" asChild>
-                              <Link href={`/dashboard/tenant/payments/${payment.id}`}>
-                                <Eye className="h-4 w-4" />
-                              </Link>
-                            </Button>
-                            {payment.status === "due" && (
-                              <Button variant="ghost" size="sm" className="text-emerald-600" asChild>
-                                <Link href="/dashboard/tenant/payments/new">
-                                  <CreditCard className="h-4 w-4" />
-                                </Link>
-                              </Button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
+            <Table>
+  <TableHeader>
+    <TableRow>
+      <TableHead>Payment ID</TableHead>
+      {/* <TableHead>Property & Unit</TableHead> */}
+      <TableHead>Amount</TableHead>
+      <TableHead>Due Date</TableHead>
+      <TableHead>Paid Date</TableHead>
+      <TableHead>Payment Method</TableHead>
+      <TableHead>Status</TableHead>
+      <TableHead className="text-right">Actions</TableHead>
+    </TableRow>
+  </TableHeader>
+
+  <TableBody>
+    {filteredPayments.map((payment) => {
+      const StatusIcon = getStatusIcon(payment.status);
+      const isPaid = payment.status === "paid";
+
+      const dueDate = payment.dueDate ? new Date(payment.dueDate) : null;
+
+      const daysUntilDue =
+        dueDate !== null
+          ? Math.ceil(
+              (dueDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
+            )
+          : null;
+
+      return (
+        <TableRow key={payment.id} className="hover:bg-gray-50">
+          <TableCell>
+            <span className="font-mono text-sm font-medium">PAY-{payment.id}</span>
+          </TableCell>
+{/* <TableCell>
+  <div>
+    <p className="font-medium text-sm">
+      {payment.lease?.property?.name ?? "Unknown Property"}
+    </p>
+    <p className="text-xs text-gray-500">
+      Unit {payment.lease?.unit?.unitNumber ?? "N/A"}
+    </p>
+  </div>
+</TableCell> */}
+
+
+          <TableCell>
+            <span className="font-semibold">{payment.amount.toLocaleString()} ETB</span>
+          </TableCell>
+          <TableCell>
+            <div className="text-sm space-y-1">
+              {isPaid ? (
+                <div className="text-gray-400">No Due Date</div>
+              ) : (
+                <>
+                  <div>{dueDate ? dueDate.toLocaleDateString() : "—"}</div>
+
+                  {daysUntilDue !== null && (
+                    <p
+                      className={`text-xs font-medium ${
+                        daysUntilDue < 0
+                          ? "text-red-600"
+                          : daysUntilDue === 0
+                          ? "text-orange-600"
+                          : "text-yellow-600"
+                      }`}
+                    >
+                      {daysUntilDue < 0
+                        ? `Overdue by ${Math.abs(daysUntilDue)} day${Math.abs(daysUntilDue) !== 1 ? "s" : ""}`
+                        : daysUntilDue === 0
+                        ? "Due today"
+                        : `${daysUntilDue} day${daysUntilDue !== 1 ? "s" : ""} left`}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          </TableCell>
+
+          {/* Paid Date */}
+          <TableCell>
+            {payment.paidDate ? (
+              <div className="flex items-center space-x-2">
+                <CheckCircle className="h-4 w-4 text-emerald-500" />
+                <span className="text-sm">
+                  {new Date(payment.paidDate).toLocaleDateString()}
+                </span>
+              </div>
+            ) : (
+              <span className="text-sm text-gray-400">Not paid</span>
+            )}
+          </TableCell>
+
+          {/* Payment Method */}
+          <TableCell>
+            <span className="text-sm">
+              {getMethodLabel(payment.paymentMethod)}
+            </span>
+          </TableCell>
+
+          {/* Status */}
+          <TableCell>
+            <div className="flex items-center space-x-2">
+              <StatusIcon className="h-4 w-4" />
+              <Badge className={getStatusColor(payment.status)}>
+                {payment.status.charAt(0).toUpperCase() + payment.status.slice(1)}
+              </Badge>
+            </div>
+          </TableCell>
+
+          {/* Actions */}
+          <TableCell className="text-right">
+            <div className="flex items-center justify-end space-x-2">
+              <Button variant="ghost" size="sm" asChild>
+                <Link href={`/dashboard/tenant/payments/${payment.id}`}>
+                  <Eye className="h-4 w-4" />
+                </Link>
+              </Button>
+
+              {["due", "unpaid", "rejected"].includes(payment.status) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-emerald-600"
+                  asChild
+                >
+                  <Link href={`/dashboard/tenant/payments/new?id=${payment.id}`}>
+                    <CreditCard className="h-4 w-4" />
+                  </Link>
+                </Button>
+              )}
+            </div>
+          </TableCell>
+        </TableRow>
+      );
+    })}
+  </TableBody>
+</Table>
+
             </CardContent>
           </Card>
         </div>

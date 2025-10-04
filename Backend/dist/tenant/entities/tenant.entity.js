@@ -16,6 +16,8 @@ const property_entity_1 = require("../../properties/entities/property.entity");
 const payment_entity_1 = require("../../payments/payment.entity");
 const maintenance_entity_1 = require("../maintenance/maintenance.entity");
 const lease_entity_1 = require("../../leases/lease.entity");
+const typeorm_2 = require("typeorm");
+const notification_entity_1 = require("../../notifications/notification.entity");
 const sales_entity_1 = require("../../sales/sales.entity");
 let Tenant = class Tenant {
     id;
@@ -43,11 +45,18 @@ let Tenant = class Tenant {
     status;
     property;
     propertyId;
+    notifications;
     payments;
     maintenanceRequests;
     leases;
     sales;
+    createdAt;
+    updatedAt;
     profileImage;
+    bio;
+    emergencyContactName;
+    emergencyContactPhone;
+    emergencyContactRelation;
 };
 exports.Tenant = Tenant;
 __decorate([
@@ -155,6 +164,10 @@ __decorate([
     __metadata("design:type", Object)
 ], Tenant.prototype, "propertyId", void 0);
 __decorate([
+    (0, typeorm_1.OneToMany)(() => notification_entity_1.Notification, notification => notification.tenant),
+    __metadata("design:type", Array)
+], Tenant.prototype, "notifications", void 0);
+__decorate([
     (0, typeorm_1.OneToMany)(() => payment_entity_1.Payment, (payment) => payment.tenant),
     __metadata("design:type", Array)
 ], Tenant.prototype, "payments", void 0);
@@ -171,9 +184,33 @@ __decorate([
     __metadata("design:type", Array)
 ], Tenant.prototype, "sales", void 0);
 __decorate([
+    (0, typeorm_2.CreateDateColumn)({ type: 'timestamp' }),
+    __metadata("design:type", Date)
+], Tenant.prototype, "createdAt", void 0);
+__decorate([
+    (0, typeorm_2.UpdateDateColumn)({ type: 'timestamp' }),
+    __metadata("design:type", Date)
+], Tenant.prototype, "updatedAt", void 0);
+__decorate([
     (0, typeorm_1.Column)({ type: 'varchar', nullable: true }),
     __metadata("design:type", Object)
 ], Tenant.prototype, "profileImage", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'text', nullable: true }),
+    __metadata("design:type", Object)
+], Tenant.prototype, "bio", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'varchar', nullable: true }),
+    __metadata("design:type", Object)
+], Tenant.prototype, "emergencyContactName", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'varchar', nullable: true }),
+    __metadata("design:type", Object)
+], Tenant.prototype, "emergencyContactPhone", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'varchar', nullable: true }),
+    __metadata("design:type", Object)
+], Tenant.prototype, "emergencyContactRelation", void 0);
 exports.Tenant = Tenant = __decorate([
     (0, typeorm_1.Entity)()
 ], Tenant);

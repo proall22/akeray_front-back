@@ -1,8 +1,12 @@
 export declare class CreatePurchasePaymentDto {
     saleId: string;
     amount: number;
-    paymentMethod: 'bank_transfer' | 'certified_check' | 'cash_deposit';
+    totalCost?: number;
+    paymentMethod: 'bank_transfer' | 'certified_check' | 'cash_deposit' | 'mobile_money' | 'cash';
     referenceNumber: string;
     notes?: string;
-    status?: 'pending' | 'approved' | 'rejected';
+    status?: 'unpaid' | 'paid' | 'rejected' | 'pending';
+    rejectionReason?: string;
+    tenantId?: string;
+    date?: string;
 }

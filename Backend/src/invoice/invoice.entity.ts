@@ -1,14 +1,26 @@
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn ,CreateDateColumn} from 'typeorm';
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  ManyToOne,
+  JoinColumn,
+  OneToMany,
+  CreateDateColumn,
+  Index,
+} from 'typeorm';
 import { Tenant } from '../tenant/entities/tenant.entity';
 import { Property } from '../properties/entities/property.entity';
 import { Unit } from '../units/entities/unit.entity';
-import { Owner } from '../owner/entities/owner.entity'; 
-
+import { Owner } from '../owner/entities/owner.entity';
+import { Payment } from '../payments/payment.entity';
 
 @Entity()
+@Index(['tenantId', 'propertyId', 'unitId', 'invoiceType', 'month', 'year'], {
+  unique: true,
+}) 
 export class Invoice {
-   @PrimaryGeneratedColumn('uuid') 
-   id: string;
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
 
   @ManyToOne(() => Tenant)
   @JoinColumn({ name: 'tenantId' })
@@ -34,22 +46,21 @@ export class Invoice {
   @Column({ nullable: true })
   unitNumber?: string;
 
+  @ManyToOne(() => Owner, (owner) => owner.invoices)
+  @JoinColumn({ name: 'ownerId' })
+  owner: Owner;
+
   @Column()
   ownerId: number;
-
-   @ManyToOne(() => Owner, (owner) => owner.invoices)
-   @JoinColumn({ name: 'ownerId' })
-   owner: Owner;
 
   @Column()
   invoiceType: string;
 
-@Column({ type: 'varchar', length: 50, nullable: true })
-status: string;
-
-
   @Column('decimal')
   amount: number;
+
+  @Column({ type: 'varchar', default: 'sent' })
+  status: 'paid' | 'unpaid' | 'sent';
 
   @Column('decimal', { nullable: true })
   vatAmount?: number;
@@ -69,6 +80,15 @@ status: string;
   @Column({ type: 'date', nullable: true })
   dueDate?: Date;
 
-    @CreateDateColumn({ type: 'timestamp' })
+  @CreateDateColumn({ type: 'timestamp' })
   createdAt: Date;
+
+  @OneToMany(() => Payment, (payment) => payment.invoice)
+  payments: Payment[];
+
+  @Column({ type: 'int', nullable: true })
+  month?: number;
+
+  @Column({ type: 'int', nullable: true })
+  year?: number;
 }

@@ -8,15 +8,21 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
 var MailService_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MailService = void 0;
 const common_1 = require("@nestjs/common");
 const nodemailer = require("nodemailer");
+const auth_service_1 = require("../auth.service");
 let MailService = MailService_1 = class MailService {
+    authService;
     transporter;
     logger = new common_1.Logger(MailService_1.name);
-    constructor() {
+    constructor(authService) {
+        this.authService = authService;
         this.transporter = nodemailer.createTransport({
             service: 'gmail',
             auth: {
@@ -223,10 +229,56 @@ let MailService = MailService_1 = class MailService {
             throw error;
         }
     }
+    async forgotPasswordEmail(to, role) {
+        const resetToken = await this.authService.generateResetToken(to, role);
+        const resetLink = `http://localhost:3000/reset-password?token=${encodeURIComponent(resetToken)}&email=${encodeURIComponent(to)}`;
+        const year = new Date().getFullYear();
+        const mailOptions = {
+            from: `"Akeray Property Management System" <${process.env.GMAIL_USER}>`,
+            to,
+            subject: 'Password Reset Request - Akeray Property Management System',
+            text: `You requested to reset your password. Click the link to reset it: ${resetLink}`,
+            html: `
+        <div style="font-family: 'Segoe UI', sans-serif; max-width: 700px; margin: auto; border: 1px solid #e0e0e0; border-radius: 8px;">
+          <div style="background: linear-gradient(to right, #007cf0, #00dfd8); color: white; padding: 30px; text-align: center;">
+            <h2>Akeray Property Management System</h2>
+          </div>
+
+          <div style="padding: 30px; background-color: #fff;">
+            <p>Hello,</p>
+            <p>We received a request to reset your password. Click the button below to proceed:</p>
+
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${resetLink}" style="background: #112c46ff; color: white; padding: 12px 24px; border-radius: 5px; text-decoration: none; font-weight: bold;">
+                Reset Password
+              </a>
+            </div>
+
+            <p>If you did not request a password reset, please ignore this email.</p>
+
+            <p>Thank you,<br/>The Akeray Team</p>
+          </div>
+
+          <div style="background: linear-gradient(to right, #007cf0, #00dfd8); color: white; text-align: center; padding: 12px; font-size: 12px;">
+            &copy; ${year} Akeray Property Management System
+          </div>
+        </div>
+      `,
+        };
+        try {
+            await this.transporter.sendMail(mailOptions);
+            this.logger.log(`Forgot password email sent to ${to}`);
+        }
+        catch (error) {
+            this.logger.error(`Failed to send forgot password email to ${to}`, error);
+            throw error;
+        }
+    }
 };
 exports.MailService = MailService;
 exports.MailService = MailService = MailService_1 = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [])
+    __param(0, (0, common_1.Inject)((0, common_1.forwardRef)(() => auth_service_1.AuthService))),
+    __metadata("design:paramtypes", [auth_service_1.AuthService])
 ], MailService);
 //# sourceMappingURL=mail.service.js.map

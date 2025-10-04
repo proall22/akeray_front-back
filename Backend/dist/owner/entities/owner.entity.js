@@ -15,6 +15,7 @@ const account_status_enum_1 = require("../../iam/users/enums/account-status.enum
 const property_entity_1 = require("../../properties/entities/property.entity");
 const user_entity_1 = require("../../iam/users/entities/user.entity");
 const unit_entity_1 = require("../../units/entities/unit.entity");
+const typeorm_2 = require("typeorm");
 const invoice_entity_1 = require("../../invoice/invoice.entity");
 let Owner = class Owner {
     id;
@@ -41,6 +42,9 @@ let Owner = class Owner {
     user;
     userId;
     units;
+    createdAt;
+    updatedAt;
+    profileImage;
 };
 exports.Owner = Owner;
 __decorate([
@@ -144,6 +148,18 @@ __decorate([
     (0, typeorm_1.OneToMany)(() => unit_entity_1.Unit, (unit) => unit.owner),
     __metadata("design:type", Array)
 ], Owner.prototype, "units", void 0);
+__decorate([
+    (0, typeorm_2.CreateDateColumn)({ type: 'timestamp' }),
+    __metadata("design:type", Date)
+], Owner.prototype, "createdAt", void 0);
+__decorate([
+    (0, typeorm_2.UpdateDateColumn)({ type: 'timestamp' }),
+    __metadata("design:type", Date)
+], Owner.prototype, "updatedAt", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'varchar', nullable: true }),
+    __metadata("design:type", Object)
+], Owner.prototype, "profileImage", void 0);
 exports.Owner = Owner = __decorate([
     (0, typeorm_1.Entity)('owners')
 ], Owner);

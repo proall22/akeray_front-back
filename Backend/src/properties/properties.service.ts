@@ -56,7 +56,6 @@ async createProperty(
   if (!user) {
     throw new NotFoundException(`${userRole} not found`);
   }
-
   if (userRole === Role.OWNER) {
     const owner = user as Owner;
     if (owner.status !== AccountStatus.APPROVED || !owner.verified) {
@@ -108,18 +107,19 @@ async createProperty(
     role: userRole,
     units,
     listingType: dto.listingType,
-     monthlyRent: dto.monthlyRent,  
-  salePrice: dto.salePrice, 
+    monthlyRent: dto.monthlyRent,
+    salePrice: dto.salePrice,
   };
 
   if (userRole === Role.OWNER) {
     propertyData.owner = user as Owner;
+  } else if (userRole === Role.ADMIN) {
+     propertyData.owner = undefined;
   }
 
   const property = this.propertyRepository.create(propertyData);
   return this.propertyRepository.save(property);
 }
-
 
 async updateProperty(
   propertyId: number,
@@ -288,38 +288,49 @@ async getUnitsByPropertyId(propertyId: number): Promise<Unit[]> {
     return occupancyRate;
   }
 
- async getPropertiesByTenant(tenantId: number): Promise<Property[]> {
-    const tenant = await this.tenantRepository.findOne({
-      where: { id: tenantId },
-      relations: ['property', 'leases', 'leases.unit', 'leases.unit.property'],
-    });
+async getPropertiesByTenant(tenantId: number): Promise<Property[]> {
+  const tenant = await this.tenantRepository.findOne({
+    where: { id: tenantId },
+    relations: ['property', 'leases', 'leases.unit', 'leases.unit.property'],
+  });
 
-    if (!tenant) {
-      throw new NotFoundException('Tenant not found');
-    }
+  if (!tenant) {
+    throw new NotFoundException('Tenant not found');
+  }
 
-    const propertiesSet = new Map<number, Property>();
+  const propertiesSet = new Map<number, Property>();
 
-    if (tenant.property) {
-      propertiesSet.set(tenant.property.id, tenant.property);
-    }
+  if (tenant.property) {
+    propertiesSet.set(tenant.property.id, tenant.property);
+  }
 
-    if (tenant.leases && tenant.leases.length > 0) {
-      for (const lease of tenant.leases) {
-        if (lease.unit && lease.unit.property) {
-          propertiesSet.set(lease.unit.property.id, lease.unit.property);
-        }
+  if (tenant.leases?.length) {
+    for (const lease of tenant.leases) {
+      const leaseProperty = lease.unit?.property;
+      if (leaseProperty) {
+        propertiesSet.set(leaseProperty.id, leaseProperty);
       }
     }
-
-    const properties = Array.from(propertiesSet.values());
-
-    if (properties.length === 0) {
-      throw new NotFoundException('No properties found for this tenant');
-    }
-
-    return properties;
   }
+
+  const properties = Array.from(propertiesSet.values());
+
+  if (properties.length === 0) {
+    throw new NotFoundException('No properties found for this tenant');
+  }
+  const propertyIds = properties.map(p => p.id);
+
+const propertiesWithOwners = await this.propertyRepository.find({
+  where: {
+    id: In(propertyIds),
+  },
+  relations: ['owner'],
+});
+
+
+  return propertiesWithOwners;
+}
+
 
 async countPaidActiveTenants(ownerId: number): Promise<number> {
   const qb = this.tenantRepository.createQueryBuilder('tenant')

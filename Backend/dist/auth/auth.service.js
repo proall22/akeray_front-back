@@ -24,16 +24,24 @@ let AuthService = AuthService_1 = class AuthService {
     ownerService;
     tenantService;
     logger = new common_1.Logger(AuthService_1.name);
+    resetPasswordSecret;
+    resetPasswordExpiresIn;
+    jwtSecret;
+    jwtRefreshSecret;
+    jwtExpiresIn;
+    jwtRefreshExpiresIn;
     constructor(jwtService, adminService, ownerService, tenantService) {
         this.jwtService = jwtService;
         this.adminService = adminService;
         this.ownerService = ownerService;
         this.tenantService = tenantService;
+        this.resetPasswordSecret = process.env.RESET_PASSWORD_SECRET || 'resetSecret';
+        this.resetPasswordExpiresIn = process.env.RESET_PASSWORD_EXPIRES_IN || '15m';
+        this.jwtSecret = process.env.JWT_SECRET || 'secret';
+        this.jwtRefreshSecret = process.env.JWT_REFRESH_SECRET || 'refreshSecret';
+        this.jwtExpiresIn = process.env.JWT_EXPIRES_IN || '15m';
+        this.jwtRefreshExpiresIn = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
     }
-    jwtSecret = process.env.JWT_SECRET || 'secret';
-    jwtRefreshSecret = process.env.JWT_REFRESH_SECRET || 'refreshSecret';
-    jwtExpiresIn = '15m';
-    jwtRefreshExpiresIn = '7d';
     async getTokens(id, email, role) {
         try {
             const [accessToken, refreshToken] = await Promise.all([
@@ -202,6 +210,43 @@ let AuthService = AuthService_1 = class AuthService {
                 throw error;
             throw new common_1.InternalServerErrorException('Owner login failed');
         }
+    }
+    async generateResetToken(email, role) {
+        return this.jwtService.signAsync({ email, role }, {
+            secret: this.resetPasswordSecret,
+            expiresIn: this.resetPasswordExpiresIn,
+        });
+    }
+    async verifyResetToken(token) {
+        try {
+            const decoded = await this.jwtService.verifyAsync(token, {
+                secret: this.resetPasswordSecret,
+            });
+            return { email: decoded.email };
+        }
+        catch (err) {
+            this.logger.error('Failed to verify reset token', err);
+            throw new common_1.ForbiddenException('Invalid or expired reset token');
+        }
+    }
+    async updateUserPassword(email, newPassword) {
+        const hashed = await bcrypt.hash(newPassword, 10);
+        const admin = await this.adminService.findByEmail(email);
+        if (admin) {
+            await this.adminService.updatePassword(email, hashed);
+            return;
+        }
+        const owner = await this.ownerService.findByEmail(email);
+        if (owner) {
+            await this.ownerService.updatePassword(email, hashed);
+            return;
+        }
+        const tenant = await this.tenantService.findByEmail(email);
+        if (tenant) {
+            await this.tenantService.updatePassword(email, hashed);
+            return;
+        }
+        throw new common_1.BadRequestException('User not found');
     }
 };
 exports.AuthService = AuthService;

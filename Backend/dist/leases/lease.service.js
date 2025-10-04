@@ -20,16 +20,30 @@ const lease_entity_1 = require("./lease.entity");
 const tenant_entity_1 = require("../tenant/entities/tenant.entity");
 const property_entity_1 = require("../properties/entities/property.entity");
 const unit_entity_1 = require("../units/entities/unit.entity");
+const payments_service_1 = require("../payments/payments.service");
+const invoice_service_1 = require("../invoice/invoice.service");
+const invoice_status_enum_1 = require("../shared/enums/invoice-status.enum");
+const payment_status_enum_1 = require("../shared/enums/payment-status.enum");
+const invoice_entity_1 = require("../invoice/invoice.entity");
+const payment_entity_1 = require("../payments/payment.entity");
 let LeaseService = class LeaseService {
     leaseRepository;
     tenantRepository;
     propertyRepository;
     unitRepository;
-    constructor(leaseRepository, tenantRepository, propertyRepository, unitRepository) {
+    invoiceRepository;
+    paymentRepository;
+    paymentsService;
+    invoiceService;
+    constructor(leaseRepository, tenantRepository, propertyRepository, unitRepository, invoiceRepository, paymentRepository, paymentsService, invoiceService) {
         this.leaseRepository = leaseRepository;
         this.tenantRepository = tenantRepository;
         this.propertyRepository = propertyRepository;
         this.unitRepository = unitRepository;
+        this.invoiceRepository = invoiceRepository;
+        this.paymentRepository = paymentRepository;
+        this.paymentsService = paymentsService;
+        this.invoiceService = invoiceService;
     }
     async createLease(leaseData, user) {
         const tenantId = user.id;
@@ -41,7 +55,7 @@ let LeaseService = class LeaseService {
             throw new common_1.BadRequestException('Property not found.');
         }
         if (property.units.length > 0 && !leaseData.unitId) {
-            throw new common_1.BadRequestException('unitId is required for multi-unit properties');
+            throw new common_1.BadRequestException('unitId is required for multi-unit properties.');
         }
         let lease = await this.leaseRepository.findOne({
             where: {
@@ -51,16 +65,18 @@ let LeaseService = class LeaseService {
             },
         });
         if (!lease) {
-            if (!leaseData.startDate || !leaseData.endDate) {
-                throw new common_1.BadRequestException('Start and end dates are required.');
+            const startDate = leaseData.startDate ? new Date(leaseData.startDate) : new Date();
+            if (!leaseData.endDate) {
+                throw new common_1.BadRequestException('End date is required.');
             }
+            const endDate = new Date(leaseData.endDate);
             lease = this.leaseRepository.create({
                 tenantId,
                 propertyId: leaseData.propertyId,
                 unitId: leaseData.unitId ?? undefined,
                 digitalSignature: leaseData.digitalSignature,
-                startDate: new Date(leaseData.startDate),
-                endDate: new Date(leaseData.endDate),
+                startDate,
+                endDate,
                 rentAmount: leaseData.rentAmount,
                 status: leaseData.status || 'pending',
             });
@@ -83,7 +99,9 @@ let LeaseService = class LeaseService {
             }
         }
         try {
-            return await this.leaseRepository.save(lease);
+            const savedLease = await this.leaseRepository.save(lease);
+            await this.generateInvoiceAndPaymentForLease(savedLease);
+            return savedLease;
         }
         catch (error) {
             if (error.code === '23503' && error.detail?.includes('tenantId')) {
@@ -91,6 +109,86 @@ let LeaseService = class LeaseService {
             }
             throw error;
         }
+    }
+    async generateInvoiceAndPaymentForLease(lease) {
+        const leaseWithRelations = await this.leaseRepository.findOne({
+            where: { id: lease.id },
+            relations: ['property', 'property.owner'],
+        });
+        if (!leaseWithRelations) {
+            throw new common_1.BadRequestException('Lease not found');
+        }
+        const ownerId = leaseWithRelations.property?.owner?.id;
+        if (!ownerId) {
+            throw new common_1.BadRequestException('Owner ID not found on lease property');
+        }
+        if (!lease.tenantId || !lease.rentAmount) {
+            throw new common_1.BadRequestException('Incomplete lease data for invoice and payment creation');
+        }
+        const now = new Date();
+        const dueDate = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000);
+        const currentMonth = now.getMonth() + 1;
+        const currentYear = now.getFullYear();
+        const amount = lease.rentAmount;
+        const vatAmount = amount * 0.15;
+        const invoiceWhere = {
+            tenant: { id: lease.tenantId },
+            property: { id: lease.propertyId },
+            invoiceType: 'rent',
+            description: `Rent invoice for lease ID ${lease.id}`,
+            month: currentMonth,
+            year: currentYear,
+        };
+        if (lease.unitId) {
+            invoiceWhere.unit = { id: lease.unitId };
+        }
+        const existingInvoice = await this.invoiceRepository.findOne({
+            where: invoiceWhere,
+        });
+        if (!existingInvoice) {
+            const invoiceDto = {
+                tenantId: lease.tenantId,
+                propertyId: lease.propertyId,
+                unitId: lease.unitId ?? undefined,
+                invoiceType: 'rent',
+                status: invoice_status_enum_1.InvoiceStatus.SENT,
+                amount: amount,
+                vatAmount: vatAmount,
+                description: `Rent invoice for lease ID ${lease.id}`,
+                dueDate: dueDate,
+                month: currentMonth,
+                year: currentYear,
+            };
+            await this.invoiceService.createInvoice(ownerId, invoiceDto);
+        }
+        const existingPayment = await this.paymentRepository.findOne({
+            where: {
+                tenant: { id: lease.tenantId },
+                lease: { id: lease.id },
+                status: (0, typeorm_2.In)([payment_status_enum_1.PaymentStatus.UNPAID, payment_status_enum_1.PaymentStatus.OVERDUE, payment_status_enum_1.PaymentStatus.REJECTED]),
+            },
+        });
+        if (!existingPayment) {
+            const paymentDto = {
+                tenantId: lease.tenantId,
+                leaseId: lease.id,
+                propertyId: lease.propertyId,
+                amount: lease.rentAmount,
+                paymentMethod: 'bank_transfer',
+                status: payment_status_enum_1.PaymentStatus.UNPAID,
+                notes: 'Please pay your payment.',
+                dueDate: dueDate.toISOString(),
+                date: now.toISOString(),
+            };
+            await this.paymentsService.createPayment(paymentDto);
+        }
+    }
+    async updateAvailability(propertyId, status) {
+        const property = await this.propertyRepository.findOne({ where: { id: propertyId } });
+        if (!property)
+            throw new common_1.NotFoundException('Property not found');
+        property.availability = status;
+        return await this.propertyRepository.save(property);
     }
     async findByProperty(propertyId) {
         const lease = await this.leaseRepository.findOne({
@@ -199,9 +297,15 @@ exports.LeaseService = LeaseService = __decorate([
     __param(1, (0, typeorm_1.InjectRepository)(tenant_entity_1.Tenant)),
     __param(2, (0, typeorm_1.InjectRepository)(property_entity_1.Property)),
     __param(3, (0, typeorm_1.InjectRepository)(unit_entity_1.Unit)),
+    __param(4, (0, typeorm_1.InjectRepository)(invoice_entity_1.Invoice)),
+    __param(5, (0, typeorm_1.InjectRepository)(payment_entity_1.Payment)),
     __metadata("design:paramtypes", [typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,
-        typeorm_2.Repository])
+        typeorm_2.Repository,
+        typeorm_2.Repository,
+        typeorm_2.Repository,
+        payments_service_1.PaymentsService,
+        invoice_service_1.InvoiceService])
 ], LeaseService);
 //# sourceMappingURL=lease.service.js.map

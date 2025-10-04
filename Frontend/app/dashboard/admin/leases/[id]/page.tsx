@@ -147,7 +147,6 @@ export default function LeaseDetailsPage() {
 	  setError(null);
 
 	  try {
-		// Fetch lease data for the logged-in tenant
 		const leaseRes = await api.get<Lease[]>("/admin/leases");
 
 		if (!leaseRes.data || leaseRes.data.length === 0) {
@@ -169,7 +168,6 @@ export default function LeaseDetailsPage() {
 		  return;
 		}
 
-		// Fetch owner data
 		const ownerRes = await api.get<Owner>(`/owners/${ownerId}`);
 
 		setOwnerData(ownerRes.data);
@@ -287,7 +285,7 @@ function formatDate(dateString?: string) {
 							asChild
 							className="border-emerald-300 hover:bg-emerald-50"
 						>
-							<Link href="/dashboard/owner/leases">
+							<Link href="/dashboard/admin/leases">
 								<ArrowLeft className="h-4 w-4 mr-2" />
 								Back to Leases
 							</Link>
@@ -318,7 +316,7 @@ function formatDate(dateString?: string) {
 								asChild
 								className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
 							>
-								<Link href={`/dashboard/owner/leases/${params.id}`}>
+								<Link href={`/dashboard/admin/leases/${params.id}`}>
 									<Edit className="h-4 w-4 mr-2" />
 									Edit Lease
 								</Link>

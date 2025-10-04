@@ -68,45 +68,34 @@ export default function RentRequestPage() {
 
   const [moveInDate, setMoveInDate] = useState<Date | undefined>(undefined);
 
-  // Extended formData to include lease signing fields
   const [formData, setFormData] = useState({
-    // Personal Information
     fullName: "",
     phone: "",
     email: "",
     occupation: "",
     monthlyIncome: "",
-
-    // Rental Preferences
     leaseDuration: "12",
     preferredMoveInDate: "",
     numberOfOccupants: "1",
     hasChildren: false,
     hasPets: false,
-
-    // Emergency Contact
     emergencyContactName: "",
     emergencyContactPhone: "",
     emergencyContactRelation: "",
-
-    // References
     previousLandlordName: "",
     previousLandlordPhone: "",
     employerName: "",
     employerPhone: "",
 
-    // Additional Information
     additionalRequests: "",
     agreeToTerms: false,
     agreeToBackgroundCheck: false,
 
-    // Lease Type
-    leaseType: "online", // online or in-person
+    leaseType: "online", 
 
-    // Lease Signing specific
     leaseStartDate: "",
     leaseEndDate: "",
-    rentAmount: "",       // will default to unit monthlyRent
+    rentAmount: "",       
     paymentMethod: "",
     digitalSignature: "",
   });
@@ -130,15 +119,12 @@ useEffect(() => {
     };
 
     try {
-      // ✅ `unitRes` is declared and used here inside fetchData
+      // Fetch property info
       const propertyRes = await axios.get<{
         id: number;
         name: string;
         address: string;
-      }>(
-        `http://localhost:5000/tenant/properties/${params.id}`,
-        config
-      );
+      }>(`http://localhost:5000/tenant/properties/${params.id}`, config);
 
       const unitRes = await axios.get<{
         id: string;
@@ -146,53 +132,64 @@ useEffect(() => {
         monthlyRent: number;
         deposit: number;
         availableFrom: string;
-      }>(
-        `http://localhost:5000/properties/${params.id}/units/${params.unitId}`,
-        config
-      );
+      }>(`http://localhost:5000/properties/${params.id}/units/${params.unitId}`, config);
 
-      // ✅ Setting external state with data
+      const tenantRes = await axios.get<{
+        firstname: string;
+        lastname: string;
+        phone?: string;
+        email: string;
+        occupation?: string;
+        emergencyContactName?: string;
+        emergencyContactPhone?: string;
+        emergencyContactRelation?: string;
+      }>(`http://localhost:5000/tenant/me`, config);
+
       setProperty(propertyRes.data);
       setUnit(unitRes.data);
-
-      // ✅ Also using unitRes inside here
       setFormData((f) => {
         const start = new Date(unitRes.data.availableFrom);
-
         if (isNaN(start.getTime())) {
-          console.error(
-            "Invalid availableFrom date:",
-            unitRes.data.availableFrom
-          );
+          console.error("Invalid availableFrom date:", unitRes.data.availableFrom);
           return {
             ...f,
             rentAmount: unitRes.data.monthlyRent.toString(),
             leaseStartDate: "",
             leaseEndDate: "",
+            fullName: `${tenantRes.data.firstname} ${tenantRes.data.lastname}`.trim(),
+            phone: tenantRes.data.phone || "",
+            email: tenantRes.data.email,
+            occupation: tenantRes.data.occupation || "",
+            emergencyContactName: tenantRes.data.emergencyContactName || "",
+            emergencyContactPhone: tenantRes.data.emergencyContactPhone || "",
+            emergencyContactRelation: tenantRes.data.emergencyContactRelation || "",
           };
         }
 
-        start.setMonth(
-          start.getMonth() + parseInt(f.leaseDuration, 10)
-        );
+        start.setMonth(start.getMonth() + parseInt(f.leaseDuration, 10));
 
         return {
           ...f,
           rentAmount: unitRes.data.monthlyRent.toString(),
           leaseStartDate: unitRes.data.availableFrom,
           leaseEndDate: format(start, "yyyy-MM-dd"),
+          fullName: `${tenantRes.data.firstname} ${tenantRes.data.lastname}`.trim(),
+          phone: tenantRes.data.phone || "",
+          email: tenantRes.data.email,
+          occupation: tenantRes.data.occupation || "",
+          emergencyContactName: tenantRes.data.emergencyContactName || "",
+          emergencyContactPhone: tenantRes.data.emergencyContactPhone || "",
+          emergencyContactRelation: tenantRes.data.emergencyContactRelation || "",
         };
       });
+
+      setError("");
     } catch (err: any) {
       console.error("Fetch error:", err);
-      setError(
-        err.response?.data?.message ||
-          "Failed to load property or unit data."
-      );
+      setError(err.response?.data?.message || "Failed to load data.");
     }
   }
 
-  // ✅ Call the function inside the useEffect
   fetchData();
 }, [params.id, params.unitId]);
 
@@ -313,7 +310,7 @@ const handleSubmit = async (e: React.FormEvent) => {
 						<Button
 							variant="outline"
 							asChild
-							className="border-emerald-300 hover:bg-emerald-50"
+							className="!border-emerald-300 hover:bg-emerald-50"
 						>
 							<Link
 								href={`/dashboard/tenant/properties/${params.id}/units`}

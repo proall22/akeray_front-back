@@ -87,7 +87,7 @@ export default function CompletePaymentPage() {
     paymentMethod: "",
     referenceNumber: "",
     notes: "",
-    amount: 0, // total amount for property rent/deposit
+    amount: 0, 
   });
 
   const [error, setError] = useState("");
@@ -172,7 +172,7 @@ export default function CompletePaymentPage() {
         propertyId: Number(params.id),
         amount: Number(formData.amount),
         paymentMethod: formData.paymentMethod,
-        status: "paid",
+        status: "pending",
         referenceNumber: formData.referenceNumber,
         notes: formData.notes,
         date: new Date().toISOString(),
@@ -237,7 +237,7 @@ export default function CompletePaymentPage() {
 				{/* Header */}
 				<div className="animate-in fade-in duration-1000">
 					<div className="flex items-center space-x-4 mb-6">
-						<Button
+						{/* <Button
 							variant="outline"
 							asChild
 							className="border-emerald-300 hover:bg-emerald-50"
@@ -248,7 +248,7 @@ export default function CompletePaymentPage() {
 								<ArrowLeft className="h-4 w-4 mr-2" />
 								Back to Lease Agreement
 							</Link>
-						</Button>
+						</Button> */}
 					</div>
 					<div>
 						<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
@@ -536,7 +536,7 @@ export default function CompletePaymentPage() {
 						style={{ animationFillMode: "forwards" }}
 					>
 						<div className="flex justify-end space-x-4 mt-8">
-							<Button
+							{/* <Button
 								type="button"
 								variant="outline"
 								asChild
@@ -547,7 +547,7 @@ export default function CompletePaymentPage() {
 								>
 									Back to Lease
 								</Link>
-							</Button>
+							</Button> */}
 							<Button
 								type="submit"
 								className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"

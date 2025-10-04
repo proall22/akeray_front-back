@@ -197,11 +197,11 @@ const handleSubmit = async (e: React.FormEvent, status: 'pending' | 'approved' =
     paymentMethod: formData.paymentMethod,
     referenceNumber: formData.referenceNumber,
     notes: formData.notes || "",
-     status: "approved",
+     status: "pending",
   };
 
   try {
-    const response = await api.post("/user/purchase-payments", payload);
+    const response = await api.post("/purchase-payments", payload);
 
     toast({
       title: "Purchase Payment Submitted Successfully!",
@@ -231,7 +231,7 @@ const handleSubmit = async (e: React.FormEvent, status: 'pending' | 'approved' =
 				{/* Header */}
 				<div className="animate-in fade-in duration-1000">
 					<div className="flex items-center space-x-4 mb-6">
-						<Button
+						{/* <Button
 							variant="outline"
 							asChild
 							className="border-emerald-300 hover:bg-emerald-50"
@@ -242,7 +242,7 @@ const handleSubmit = async (e: React.FormEvent, status: 'pending' | 'approved' =
 								<ArrowLeft className="h-4 w-4 mr-2" />
 								Back to Sale Agreement
 							</Link>
-						</Button>
+						</Button> */}
 					</div>
 					<div>
 						<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
@@ -607,7 +607,7 @@ const handleSubmit = async (e: React.FormEvent, status: 'pending' | 'approved' =
 						style={{ animationFillMode: "forwards" }}
 					>
 						<div className="flex justify-end space-x-4 mt-8">
-							<Button
+							{/* <Button
 								type="button"
 								variant="outline"
 								asChild
@@ -618,7 +618,7 @@ const handleSubmit = async (e: React.FormEvent, status: 'pending' | 'approved' =
 								>
 									Back to Agreement
 								</Link>
-							</Button>
+							</Button> */}
 							<Button
 								type="submit"
 								className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"

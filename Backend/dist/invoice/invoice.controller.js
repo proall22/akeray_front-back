@@ -33,6 +33,16 @@ let InvoiceController = class InvoiceController {
         const ownerId = req.user.id;
         return this.invoiceService.createInvoice(ownerId, dto);
     }
+    async getAllInvoicesForAdmin() {
+        return this.invoiceService.getAllInvoices();
+    }
+    async getAdminInvoiceById(invoiceId) {
+        const invoice = await this.invoiceService.getInvoiceById(invoiceId);
+        if (!invoice) {
+            throw new common_1.NotFoundException(`Invoice with ID ${invoiceId} not found`);
+        }
+        return invoice;
+    }
     async getOwnerInvoiceById(req, invoiceId) {
         const ownerId = req.user.id;
         const invoice = await this.invoiceService.getInvoiceById(invoiceId);
@@ -81,6 +91,21 @@ __decorate([
     __metadata("design:paramtypes", [Object, create_invoice_dto_1.CreateInvoiceDto]),
     __metadata("design:returntype", Promise)
 ], InvoiceController.prototype, "createInvoice", null);
+__decorate([
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN),
+    (0, common_1.Get)('admin/invoices'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], InvoiceController.prototype, "getAllInvoicesForAdmin", null);
+__decorate([
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN),
+    (0, common_1.Get)('admin/invoices/:id'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], InvoiceController.prototype, "getAdminInvoiceById", null);
 __decorate([
     (0, roles_decorator_1.Roles)(role_enum_1.Role.OWNER, role_enum_1.Role.ADMIN),
     (0, common_1.Get)('owner/invoices/:id'),

@@ -30,20 +30,16 @@ let BusinessSetupController = class BusinessSetupController {
         return this.businessService.createOrUpdate(ownerId, dto);
     }
     async getSetup(req) {
-        const user = req.user;
-        let ownerId;
-        if (user.role === role_enum_1.Role.TENANT) {
-            const tenantId = user.id;
-            const owner = await this.businessService.findOwnerByTenantId(tenantId);
-            if (!owner) {
-                throw new common_1.NotFoundException(`Owner not found for tenant ${tenantId}`);
-            }
-            ownerId = owner.id;
-        }
-        else {
-            ownerId = user.id;
-        }
+        const ownerId = req.user.id;
         return this.businessService.getByOwner(ownerId);
+    }
+    async getSetupForTenant(req) {
+        const tenantId = req.user.id;
+        const result = await this.businessService.getBusinessSetupWithTenants(tenantId);
+        if (!result?.businessSetup) {
+            throw new common_1.NotFoundException(`Business setup not found for tenant ${tenantId}`);
+        }
+        return result.businessSetup;
     }
 };
 exports.BusinessSetupController = BusinessSetupController;
@@ -57,14 +53,21 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], BusinessSetupController.prototype, "createOrUpdate", null);
 __decorate([
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
-    (0, roles_decorator_1.Roles)(role_enum_1.Role.OWNER, role_enum_1.Role.ADMIN, role_enum_1.Role.TENANT),
     (0, common_1.Get)('owner/business-setup'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.OWNER, role_enum_1.Role.ADMIN),
     __param(0, (0, common_1.Req)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], BusinessSetupController.prototype, "getSetup", null);
+__decorate([
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.TENANT),
+    (0, common_1.Get)('tenant/business-setup'),
+    __param(0, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], BusinessSetupController.prototype, "getSetupForTenant", null);
 exports.BusinessSetupController = BusinessSetupController = __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)(),

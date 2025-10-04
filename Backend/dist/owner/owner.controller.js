@@ -19,8 +19,11 @@ const roles_decorator_1 = require("../shared/decorators/roles.decorator");
 const jwt_auth_guard_1 = require("../auth/guards/jwt-auth.guard");
 const roles_guard_1 = require("../auth/guards/roles.guard");
 const role_enum_1 = require("../shared/enums/role.enum");
+const platform_express_1 = require("@nestjs/platform-express");
+const multer_1 = require("multer");
 const path_1 = require("path");
 const create_owner_dto_1 = require("./dto/create-owner.dto");
+const UpdateOwnerDto_dto_1 = require("./dto/UpdateOwnerDto.dto");
 const account_status_enum_1 = require("../iam/users/enums/account-status.enum");
 const create_property_dto_1 = require("../properties/dto/create-property.dto");
 const mail_service_1 = require("../auth/email/mail.service");
@@ -118,7 +121,6 @@ let OwnerController = class OwnerController {
         return this.ownerService.getMaintenanceNotifications(ownerId);
     }
     getPropertyActivities(req) {
-        console.log('JWT user payload:', req.user);
         const ownerId = req.user?.id;
         if (!ownerId) {
             throw new common_1.UnauthorizedException('Owner ID not found in token');
@@ -132,12 +134,29 @@ let OwnerController = class OwnerController {
         }
         return this.ownerService.getPropertyPerformance(ownerId);
     }
-    async updateOwner(id, updateData) {
-        const owner = await this.ownerService.findById(id);
+    async updateOwnerProfile(req, updateData) {
+        const ownerId = req.user?.id;
+        if (!ownerId)
+            throw new common_1.UnauthorizedException('Owner ID not found in token');
+        const owner = await this.ownerService.findById(ownerId);
         if (!owner)
             throw new common_1.NotFoundException('Owner not found');
-        const updated = await this.ownerService.updateOwner(id, updateData);
-        return { message: 'Owner updated successfully', updated };
+        const updated = await this.ownerService.updateOwner(ownerId, updateData);
+        return { message: 'Profile updated successfully', updated };
+    }
+    async uploadProfileImage(file, req) {
+        if (!file)
+            throw new common_1.BadRequestException('No file uploaded');
+        const ownerId = req.user.id;
+        const imagePath = `/uploads/owner-profile-images/${file.filename}`;
+        const updatedOwner = await this.ownerService.updateOwner(ownerId, {
+            profileImage: imagePath,
+        });
+        return {
+            message: 'Profile image uploaded successfully',
+            profileImageUrl: `http://localhost:5000${imagePath}`,
+            owner: updatedOwner,
+        };
     }
     async getOwnerProfile(req) {
         const ownerId = req.user?.id;
@@ -146,7 +165,12 @@ let OwnerController = class OwnerController {
         const owner = await this.ownerService.findById(ownerId);
         if (!owner)
             throw new common_1.NotFoundException('Owner not found');
-        return owner;
+        return {
+            ...owner,
+            profileImage: owner.profileImage
+                ? `http://localhost:5000${owner.profileImage}`
+                : null,
+        };
     }
     async getOwnerById(id) {
         return this.ownerService.findById(id);
@@ -248,15 +272,41 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], OwnerController.prototype, "getPropertyPerformance", null);
 __decorate([
+    (0, common_1.Patch)('owners/profile'),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
-    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN),
-    (0, common_1.Patch)('profile/owners/:id'),
-    __param(0, (0, common_1.Param)('id', common_1.ParseIntPipe)),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.OWNER),
+    __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Number, Object]),
+    __metadata("design:paramtypes", [Object, UpdateOwnerDto_dto_1.UpdateOwnerDto]),
     __metadata("design:returntype", Promise)
-], OwnerController.prototype, "updateOwner", null);
+], OwnerController.prototype, "updateOwnerProfile", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.Post)('owners/upload-profile-image'),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('profileImage', {
+        storage: (0, multer_1.diskStorage)({
+            destination: './uploads/owner-profile-images',
+            filename: (req, file, cb) => {
+                const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+                const ext = (0, path_1.extname)(file.originalname);
+                cb(null, `profileImage-${uniqueSuffix}${ext}`);
+            },
+        }),
+        fileFilter: (req, file, cb) => {
+            if (!file.mimetype.startsWith('image/')) {
+                return cb(new common_1.BadRequestException('Only image files are allowed'), false);
+            }
+            cb(null, true);
+        },
+        limits: { fileSize: 5 * 1024 * 1024 },
+    })),
+    __param(0, (0, common_1.UploadedFile)()),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], OwnerController.prototype, "uploadProfileImage", null);
 __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.OWNER, role_enum_1.Role.TENANT),

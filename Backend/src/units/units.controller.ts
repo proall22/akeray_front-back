@@ -30,17 +30,13 @@ import { Request } from 'express';
 export class UnitsController {
   constructor(private readonly unitsService: UnitsService) {}
 
-  /**
-   * Create a new unit (with optional images)
-   */
   @Post()
   @UseInterceptors(
     FileFieldsInterceptor([{ name: 'unitImages', maxCount: 10 }], {
       storage: diskStorage({
-        destination: './uploads',
+        destination: './uploads/units',
         filename: (req, file, cb) => {
-          const uniqueSuffix =
-            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
           cb(null, `${uniqueSuffix}${extname(file.originalname)}`);
         },
       }),
@@ -50,7 +46,7 @@ export class UnitsController {
         }
         cb(null, true);
       },
-      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
     }),
   )
   async createUnit(
@@ -59,10 +55,9 @@ export class UnitsController {
     @UploadedFiles() files: { unitImages?: Express.Multer.File[] },
     @Req() req: Request & { user: any },
   ) {
-    if (files.unitImages) {
-      dto.images = files.unitImages.map(
-        (file) => `/uploads/${file.filename}`,
-      );
+    const images = files?.unitImages ?? [];
+    if (images.length) {
+      dto.images = images.map(file => `/uploads/units/${file.filename}`);
     }
 
     console.log('Authenticated User:', req.user);
@@ -71,17 +66,13 @@ export class UnitsController {
     return { message: 'Unit created successfully', unit };
   }
 
-  /**
-   * Upload images separately (if needed)
-   */
   @Post('upload')
   @UseInterceptors(
     FileFieldsInterceptor([{ name: 'files', maxCount: 5 }], {
       storage: diskStorage({
-        destination: './uploads',
+        destination: './uploads/units',
         filename: (req, file, cb) => {
-          const uniqueSuffix =
-            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
           cb(null, `${uniqueSuffix}${extname(file.originalname)}`);
         },
       }),
@@ -94,29 +85,24 @@ export class UnitsController {
       limits: { fileSize: 5 * 1024 * 1024 },
     }),
   )
+  @Roles(Role.ADMIN, Role.OWNER)
   async uploadUnitImages(
     @Param('propertyId', ParseIntPipe) propertyId: number,
     @UploadedFiles() files: { files?: Express.Multer.File[] },
   ) {
     return (
-      files.files?.map((file) => ({
+      files.files?.map(file => ({
         filename: file.filename,
-        url: `/uploads/${file.filename}`,
+        url: `/uploads/units/${file.filename}`,
       })) || []
     );
   }
 
-  /**
-   * Get all units for a property
-   */
   @Get()
   async getUnits(@Param('propertyId', ParseIntPipe) propertyId: number) {
     return this.unitsService.getUnitsByProperty(propertyId);
   }
 
-  /**
-   * Get single unit by ID
-   */
   @Get(':id')
   async getUnit(
     @Param('propertyId', ParseIntPipe) propertyId: number,
@@ -125,9 +111,6 @@ export class UnitsController {
     return this.unitsService.getUnitById(id);
   }
 
-  /**
-   * Update a unit
-   */
   @Put(':id')
   async updateUnit(
     @Param('id', ParseIntPipe) id: number,
@@ -136,18 +119,12 @@ export class UnitsController {
     return this.unitsService.updateUnit(id, dto);
   }
 
-  /**
-   * Delete a unit
-   */
   @Delete(':id')
   async deleteUnit(@Param('id', ParseIntPipe) id: number) {
     await this.unitsService.deleteUnit(id);
     return { message: 'Unit deleted successfully' };
   }
 
-  /**
-   * Get owner of a unit
-   */
   @Get(':id/owner')
   async getOwner(
     @Param('propertyId', ParseIntPipe) propertyId: number,

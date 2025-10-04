@@ -12,6 +12,7 @@ import {
 	Calendar,
 	Building,
 	DollarSign,
+	XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,18 @@ import {
 	TableRow,
 } from "@/components/ui/table";
 import api from "@/lib/api"; 
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogTrigger,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { useRouter } from 'next/navigation';
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -98,13 +111,17 @@ export default function PurchaseRequestsPage() {
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
+   const router = useRouter(); 
+    const [openRejectDialogId, setOpenRejectDialogId] = useState<string | null>(null);
+   const [rejectionReason, setRejectionReason] = useState<string>("");
+   
 
   useEffect(() => {
     async function fetchPurchaseRequests() {
       setLoading(true);
       setError(null);
       try {
-        const res = await api.get<PurchaseRequest[]>("/user/purchase-payments");
+        const res = await api.get<PurchaseRequest[]>("/admin/purchase-payments");
         setPurchaseRequests(res.data);
       } catch (err: any) {
         setError(err.response?.data?.message || "Failed to load purchase requests");
@@ -115,6 +132,38 @@ export default function PurchaseRequestsPage() {
     fetchPurchaseRequests();
   }, []);
 
+  const handleStatusUpdate = async (
+	purchaseId: string,
+	newStatus: "verified" | "rejected",
+	reason?: string
+  ) => {
+	try {
+	  const response = await api.patch(`/purchase-payments/${purchaseId}/verify`, {
+		status: newStatus,
+		rejectionReason: reason,  
+	  });
+  
+	  if (response.status !== 200) {
+		throw new Error("Failed to update payment status");
+	  }
+  
+	  setPurchaseRequests((prev) =>
+		prev.map((request) =>
+		  request.id === purchaseId
+			? { ...request, status: newStatus === "verified" ? "paid" : "rejected" }
+			: request
+		)
+	  );
+  
+	  toast.success(
+		`Payment ${newStatus === "verified" ? "paid" : "rejected"} successfully`
+	  );
+	} catch (err: any) {
+	  console.error("Status update failed", err);
+	  toast.error(err?.message || "Could not update status");
+	}
+  };
+  
 const filteredRequests = purchaseRequests.filter((request) => {
   const matchesSearch =
     (request.sale.property?.name || "")
@@ -161,17 +210,26 @@ const filteredRequests = purchaseRequests.filter((request) => {
 		}
 	};
 
-const pendingCount = filteredRequests.filter(
-  (r) => r.status === "pending"
+const unpiadCount = filteredRequests.filter(
+  (r) => r.status === "unpaid"
 ).length;
 
-const approvedCount = filteredRequests.filter(
-  (r) => r.status === "approved"
+const piadCount = filteredRequests.filter(
+  (r) => r.status === "paid"
 ).length;
 
-const completedCount = filteredRequests.filter(
-  (r) => r.status === "completed"
+const rejectedCount = filteredRequests.filter(
+  (r) => r.status === "rejected"
 ).length;
+
+const tenantCount = new Set(
+  purchaseRequests.map((req) => req.sale.tenant?.id)
+).size;
+
+const totalAmount = purchaseRequests.reduce(
+  (sum, r) => sum + r.sale.salePrice,
+  0
+);
 
 	return (
 		<DashboardLayout>
@@ -204,10 +262,10 @@ const completedCount = filteredRequests.filter(
 								<div className="flex items-center justify-between">
 									<div className="space-y-3">
 										<p className="text-sm font-semibold text-gray-600">
-											Pending Requests
+											Unpiad Pending Requests
 										</p>
 										<p className="text-3xl font-bold text-gray-900">
-											{pendingCount}
+											{unpiadCount}
 										</p>
 									</div>
 									<div className="p-4 rounded-3xl bg-yellow-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
@@ -226,10 +284,10 @@ const completedCount = filteredRequests.filter(
 								<div className="flex items-center justify-between">
 									<div className="space-y-3">
 										<p className="text-sm font-semibold text-gray-600">
-											Approved
+											Paid Approved Requests
 										</p>
 										<p className="text-3xl font-bold text-gray-900">
-											{approvedCount}
+											{piadCount}
 										</p>
 									</div>
 									<div className="p-4 rounded-3xl bg-emerald-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
@@ -239,6 +297,7 @@ const completedCount = filteredRequests.filter(
 							</CardContent>
 						</Card>
 					</div>
+					
 					<div
 						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-600"
 						style={{ animationFillMode: "forwards" }}
@@ -248,10 +307,10 @@ const completedCount = filteredRequests.filter(
 								<div className="flex items-center justify-between">
 									<div className="space-y-3">
 										<p className="text-sm font-semibold text-gray-600">
-											Completed
+											Total Customer
 										</p>
 										<p className="text-3xl font-bold text-gray-900">
-											{completedCount}
+											{tenantCount}
 										</p>
 									</div>
 									<div className="p-4 rounded-3xl bg-blue-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
@@ -270,14 +329,11 @@ const completedCount = filteredRequests.filter(
 								<div className="flex items-center justify-between">
 									<div className="space-y-3">
 										<p className="text-sm font-semibold text-gray-600">
-											Total Value
+											Total Sale Price Amount
 										</p>
 									<p className="text-3xl font-bold text-gray-900">
-  {(
-    purchaseRequests.reduce((sum, r) => sum + r.sale.salePrice, 0) / 1000000
-  ).toFixed(1)}
-  M ETB
-</p>
+                                     {(totalAmount / 1000).toFixed(0)}K ETB
+                            </p>
 
 									</div>
 									<div className="p-4 rounded-3xl bg-purple-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
@@ -305,35 +361,32 @@ const completedCount = filteredRequests.filter(
 							/>
 						</div>
 						<DropdownMenu>
-							<DropdownMenuTrigger asChild>
-								<Button
-									variant="outline"
-									className="border-emerald-300 hover:bg-emerald-50 bg-transparent"
-								>
-									<Filter className="h-4 w-4 mr-2" />
-									Status: {filterStatus === "all" ? "All" : filterStatus}
-								</Button>
-							</DropdownMenuTrigger>
-							<DropdownMenuContent align="end">
-								<DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
-								<DropdownMenuSeparator />
-								<DropdownMenuItem onClick={() => setFilterStatus("all")}>
-									All Status
-								</DropdownMenuItem>
-								<DropdownMenuItem onClick={() => setFilterStatus("pending")}>
-									Pending
-								</DropdownMenuItem>
-								<DropdownMenuItem onClick={() => setFilterStatus("approved")}>
-									Approved
-								</DropdownMenuItem>
-								<DropdownMenuItem onClick={() => setFilterStatus("rejected")}>
-									Rejected
-								</DropdownMenuItem>
-								<DropdownMenuItem onClick={() => setFilterStatus("completed")}>
-									Completed
-								</DropdownMenuItem>
-							</DropdownMenuContent>
-						</DropdownMenu>
+								<DropdownMenuTrigger asChild>
+									<Button
+										variant="outline"
+										className="border-emerald-300 hover:bg-emerald-50 bg-transparent"
+									>
+										<Filter className="h-4 w-4 mr-2" />
+										Status: {filterStatus === "all" ? "All" : filterStatus}
+									</Button>
+								</DropdownMenuTrigger>
+								<DropdownMenuContent align="end">
+									<DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
+									<DropdownMenuSeparator />
+									<DropdownMenuItem onClick={() => setFilterStatus("all")}>
+										All Status
+									</DropdownMenuItem>
+									<DropdownMenuItem onClick={() => setFilterStatus("paid")}>
+										Paid
+									</DropdownMenuItem>
+									<DropdownMenuItem onClick={() => setFilterStatus("unpaid")}>
+										Pending
+									</DropdownMenuItem>
+									<DropdownMenuItem onClick={() => setFilterStatus("overdue")}>
+										Overdue
+									</DropdownMenuItem>
+								</DropdownMenuContent>
+							</DropdownMenu>
 					</div>
 				</div>
 
@@ -377,11 +430,23 @@ const completedCount = filteredRequests.filter(
         </TableCell>
          <TableCell>
   <div className="flex items-center space-x-3">
- <Avatar>
-  <AvatarImage src={request.sale.tenant?.profileImage || "/placeholder-user.jpg"} />
-  <AvatarFallback>
-    {request.sale.tenant?.firstname?.[0] || "?"}
-    {request.sale.tenant?.lastname?.[0] || "?"}
+										<Avatar className="h-16 w-16 ring-4 ring-blue-200">
+  <AvatarImage
+    src={
+      request.sale.tenant?.profileImage
+        ?  request.sale.tenant?.profileImage.startsWith("http")
+          ?  request.sale.tenant?.profileImage
+          : `http://localhost:5000${request.sale.tenant.profileImage}`
+        : undefined
+    }
+    alt={`${request?.sale.tenant?.firstname ?? ""} ${request?.sale.tenant?.lastname ?? ""}`.trim()}
+  />
+  <AvatarFallback className="bg-gradient-to-br from-blue-500 to-emerald-500 text-white font-bold text-lg">
+    {(request?.sale.tenant?.firstname ?? "U")
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()}
   </AvatarFallback>
 </Avatar>
 
@@ -438,11 +503,97 @@ const completedCount = filteredRequests.filter(
             </Badge>
           </div>
         </TableCell>
-        <TableCell className="text-right">
-          <Button variant="ghost" size="sm">
-            <Eye className="h-4 w-4" />
+<TableCell className="text-right">
+  {(request.status === 'unpaid'|| request.status === 'pending') ? (
+    <div className="flex justify-end items-center space-x-3">
+      {/* Approve */}
+      <Button
+        size="icon"
+        variant="ghost"
+        onClick={() => handleStatusUpdate(request.id, 'verified')}
+        title="Approve"
+      >
+        <CheckCircle className="h-5 w-5 text-green-600 hover:text-green-800" />
+      </Button>
+
+      {/* Reject Dialog */}
+      <Dialog
+        open={openRejectDialogId === request.id}
+        onOpenChange={(open) => {
+          if (!open) {
+            setOpenRejectDialogId(null);
+            setRejectionReason('');
+          }
+        }}
+      >
+        <DialogTrigger asChild>
+          <Button
+            size="icon"
+            variant="ghost"
+            title="Reject"
+            onClick={() => setOpenRejectDialogId(request.id)}
+          >
+            <XCircle className="h-5 w-5 text-red-600 hover:text-red-800" />
           </Button>
-        </TableCell>
+        </DialogTrigger>
+
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reject Payment</DialogTitle>
+            <DialogDescription>
+              Please provide a reason for rejecting this payment. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+
+          <Textarea
+            value={rejectionReason}
+            onChange={(e) => setRejectionReason(e.target.value)}
+            placeholder="Enter rejection reason"
+            rows={4}
+          />
+
+          <DialogFooter className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setOpenRejectDialogId(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={async () => {
+                await handleStatusUpdate(request.id, 'rejected', rejectionReason);
+                setOpenRejectDialogId(null);
+                setRejectionReason('');
+              }}
+              disabled={!rejectionReason.trim()}
+            >
+              Reject
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* View Button */}
+      <Button
+        variant="ghost"
+        size="icon"
+        title="View"
+        onClick={() => router.push(`/dashboard/admin/sales/${request.id}`)}
+      >
+        <Eye className="h-5 w-5" />
+      </Button>
+    </div>
+  ) : (
+    <div className="flex justify-end">
+      <Button
+        variant="ghost"
+        size="icon"
+        title="View"
+        onClick={() => router.push(`/dashboard/admin/sales/${request.id}`)}
+      >
+        <Eye className="h-5 w-5" />
+      </Button>
+    </div>
+  )}
+</TableCell>
       </TableRow>
     );
   })}

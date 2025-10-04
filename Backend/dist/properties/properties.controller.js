@@ -105,7 +105,6 @@ let PropertiesController = class PropertiesController {
             return { message: 'Property created successfully', property };
         }
         catch (error) {
-            console.error('Error in createProperty:', error);
             throw new common_1.HttpException('Invalid data format', common_1.HttpStatus.BAD_REQUEST);
         }
     }
@@ -215,9 +214,10 @@ let PropertiesController = class PropertiesController {
         return this.service.getUnitsByPropertyId(id);
     }
     async getPropertiesByTenant(req) {
-        const tenantId = req.user.id;
-        if (!tenantId)
+        const tenantId = req.user?.id;
+        if (!tenantId) {
             throw new common_1.NotFoundException('Tenant ID not found in token');
+        }
         return this.service.getPropertiesByTenant(tenantId);
     }
     async getPropertiesWithAvailableUnits() {

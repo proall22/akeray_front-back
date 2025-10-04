@@ -21,18 +21,21 @@ const tenant_entity_1 = require("../tenant/entities/tenant.entity");
 const property_entity_1 = require("../properties/entities/property.entity");
 const unit_entity_1 = require("../units/entities/unit.entity");
 const owner_entity_1 = require("../owner/entities/owner.entity");
+const lease_entity_1 = require("../leases/lease.entity");
 let InvoiceService = class InvoiceService {
     invoiceRepo;
     tenantRepo;
     ownerRepo;
     propertyRepo;
     unitRepo;
-    constructor(invoiceRepo, tenantRepo, ownerRepo, propertyRepo, unitRepo) {
+    leaseRepo;
+    constructor(invoiceRepo, tenantRepo, ownerRepo, propertyRepo, unitRepo, leaseRepo) {
         this.invoiceRepo = invoiceRepo;
         this.tenantRepo = tenantRepo;
         this.ownerRepo = ownerRepo;
         this.propertyRepo = propertyRepo;
         this.unitRepo = unitRepo;
+        this.leaseRepo = leaseRepo;
     }
     async getTenantsByOwner(ownerId) {
         const tenants = await this.tenantRepo.find({
@@ -59,16 +62,25 @@ let InvoiceService = class InvoiceService {
         }));
     }
     async createInvoice(ownerId, data) {
+        if (!ownerId) {
+            throw new Error('OwnerId must be provided');
+        }
         const tenant = await this.tenantRepo.findOne({ where: { id: data.tenantId } });
-        const property = await this.propertyRepo.findOne({ where: { id: data.propertyId } });
-        if (!tenant || !property) {
-            throw new common_1.NotFoundException('Tenant or Property not found');
+        if (!tenant) {
+            throw new common_1.NotFoundException(`Tenant with ID ${data.tenantId} not found`);
+        }
+        const property = await this.propertyRepo.findOne({ where: { id: data.propertyId }, relations: ['owner'] });
+        if (!property) {
+            throw new common_1.NotFoundException(`Property with ID ${data.propertyId} not found`);
+        }
+        if (!property.owner || property.owner.id !== ownerId) {
+            throw new Error('Owner ID does not match property owner');
         }
         let unit = null;
         if (data.unitId) {
             unit = await this.unitRepo.findOne({ where: { id: data.unitId } });
             if (!unit) {
-                throw new common_1.NotFoundException('Unit not found');
+                throw new common_1.NotFoundException(`Unit with ID ${data.unitId} not found`);
             }
         }
         const amount = Number(data.amount);
@@ -91,6 +103,28 @@ let InvoiceService = class InvoiceService {
             totalAmount,
         };
         return await this.invoiceRepo.save(this.invoiceRepo.create(invoice));
+    }
+    async getAllInvoices() {
+        return this.invoiceRepo.find({
+            relations: ['tenant', 'property', 'unit', 'owner'],
+            order: { createdAt: 'DESC' },
+        });
+    }
+    async findInvoiceByLease(leaseId) {
+        const lease = await this.leaseRepo.findOne({ where: { id: leaseId } });
+        if (!lease) {
+            throw new common_1.NotFoundException(`Lease with ID ${leaseId} not found`);
+        }
+        const whereCondition = {
+            tenantId: lease.tenantId,
+            propertyId: lease.propertyId,
+            unitId: lease.unitId === null ? (0, typeorm_2.IsNull)() : lease.unitId,
+        };
+        const invoice = await this.invoiceRepo.findOne({ where: whereCondition });
+        if (!invoice) {
+            throw new common_1.NotFoundException(`Invoice for lease ${leaseId} not found`);
+        }
+        return invoice;
     }
     async getInvoiceById(invoiceId) {
         const invoice = await this.invoiceRepo.findOne({
@@ -135,7 +169,9 @@ exports.InvoiceService = InvoiceService = __decorate([
     __param(2, (0, typeorm_1.InjectRepository)(owner_entity_1.Owner)),
     __param(3, (0, typeorm_1.InjectRepository)(property_entity_1.Property)),
     __param(4, (0, typeorm_1.InjectRepository)(unit_entity_1.Unit)),
+    __param(5, (0, typeorm_1.InjectRepository)(lease_entity_1.Lease)),
     __metadata("design:paramtypes", [typeorm_2.Repository,
+        typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,

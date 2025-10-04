@@ -241,7 +241,6 @@ setPaidTenantCount(paidTenantIds.size);
 }, []);
 
   const filteredPayments = payments.filter((payment) => {
-    // Get tenant name from payment.tenant if it's a string or has a name property
     let tenantName = '';
   
     if (typeof payment.tenant === 'string') {
@@ -249,7 +248,6 @@ setPaidTenantCount(paidTenantIds.size);
     } else if (payment.tenant && 'name' in payment.tenant && payment.tenant.name) {
       tenantName = payment.tenant.name;
     } else if (payment.lease?.tenant) {
-      // fallback to lease tenant's firstname + lastname if available
       const first = payment.lease.tenant.firstname ?? '';
       const last = payment.lease.tenant.lastname ?? '';
       tenantName = `${first} ${last}`.trim();
@@ -343,15 +341,12 @@ const filteredTenants: Tenant[] = payments
 	  unit?:number;
     };
 
-    // Unique key to avoid duplicates
     const key = `${tenant.id}-${lease.property?.id ?? "noprop"}-${lease.unit?.id ?? "nounit"}`;
 
-    // Skip if already added
     if (acc.some((t) => t.id === key)) return acc;
 
     const fullName = `${tenant.firstname ?? ""} ${tenant.lastname ?? ""}`.trim();
 
-    // Use phone/email from tenant if available, fallback to payment or default "N/A"
     const phone = tenant.phone ?? (payment as any).phone ?? "N/A";
     const email = tenant.email ?? (payment as any).email ?? "N/A";
 
@@ -367,7 +362,7 @@ const filteredTenants: Tenant[] = payments
       daysAsTenat: calculateDaysAsTenant(lease.startDate),
       monthlyRent: lease.rentAmount || 0,
       status: payment.status || "unknown",
-      count: paidTenantIds.size,  // Make sure this variable is in scope and defined as Set
+      count: paidTenantIds.size,  
       lease: {
         startDate: lease.startDate,
         endDate: lease.endDate,
@@ -729,15 +724,26 @@ const matchedProperty = properties.find(p => p.name === property.property);
 											key={tenant.id}
 											className="flex items-center space-x-4 p-4 rounded-xl hover:bg-gray-50 transition-colors border border-gray-100"
 										>
-											<Avatar className="h-12 w-12">
-												<AvatarImage src={tenant.profileImage} />
-												<AvatarFallback>
-													{tenant.name
-														.split(" ")
-														.map((n) => n[0])
-														.join("")}
-												</AvatarFallback>
-											</Avatar>
+									<Avatar className="h-12 w-12">
+  <AvatarImage
+    src={
+      tenant.profileImage
+        ? tenant.profileImage.startsWith("http")
+          ? tenant.profileImage
+          : `http://localhost:5000${tenant.profileImage}`
+        : undefined
+    }
+    alt={tenant.name ?? "Tenant Avatar"}
+  />
+  <AvatarFallback>
+    {(tenant.name ?? "U")
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()}
+  </AvatarFallback>
+</Avatar>
+
 											<div className="flex-1">
 												<p className="font-medium text-gray-900">
 													{tenant.name}
@@ -808,15 +814,26 @@ const matchedProperty = properties.find(p => p.name === property.property);
                   <TableRow key={tenant.id} className="hover:bg-gray-50">
                     <TableCell>
                       <div className="flex items-center space-x-3">
-                        <Avatar className="h-10 w-10">
-                          <AvatarImage src={tenant.profileImage} />
-                          <AvatarFallback>
-                            {tenant.name
-                              .split(" ")
-                              .map((n) => n[0])
-                              .join("")}
-                          </AvatarFallback>
-                        </Avatar>
+                      <Avatar className="h-12 w-12">
+  <AvatarImage
+    src={
+      tenant.profileImage
+        ? tenant.profileImage.startsWith("http")
+          ? tenant.profileImage
+          : `http://localhost:5000${tenant.profileImage}`
+        : undefined
+    }
+    alt={tenant.name ?? "Tenant Avatar"}
+  />
+  <AvatarFallback>
+    {(tenant.name ?? "U")
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()}
+  </AvatarFallback>
+</Avatar>
+
                         <div>
                           <p className="font-medium text-gray-900">{tenant.name}</p>
                           <p className="text-xs text-gray-500">

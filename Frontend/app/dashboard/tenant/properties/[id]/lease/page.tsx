@@ -54,7 +54,10 @@ type Property = {
     type: string;
     pricePerUnit: number;
 };
-
+interface Unit {
+  id: string;
+  status: string;
+}
 type Lease = {
   id: string;
   startDate: string;
@@ -79,6 +82,14 @@ const paymentMethods = [
     processingTime: "Instant",
   },
 ];
+interface Sale {
+  id: string;
+  status: string;
+  salePrice: number;
+  property: Property;
+  unit?: Unit;
+}
+
 
 export default function OnlineLeaseAgreementPage() {
   const params = useParams();
@@ -88,6 +99,7 @@ export default function OnlineLeaseAgreementPage() {
   const [fetchError, setFetchError] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [error, setError] = useState<string>("");
+  const [confirmedSales, setConfirmedSales] = useState<Sale[]>([]);
 
   const [property, setProperty] = useState<Property | null>(null);
   const [lease, setLease] = useState<Lease | null>(null);
@@ -101,39 +113,43 @@ export default function OnlineLeaseAgreementPage() {
     rentAmount: 0,
   });
 
-  useEffect(() => {
-    async function fetchLeaseData() {
-      if (!params.id) return;
+ useEffect(() => {
+  async function fetchTenantData() {
+    if (!params.id) return;
 
-      try {
-        setFetchError("");
-        console.log("Fetching property...");
+    try {
+      setFetchError("");
+      console.log("Fetching property and lease...");
 
-        const [propertyRes, leaseRes] = await Promise.all([
-          api.get<Property>(`/tenant/properties/${params.id}`),
-          api.get<Lease>(`/properties/${params.id}/lease`),
-        ]);
+      const [propertyRes, leaseRes, salesRes] = await Promise.all([
+        api.get<Property>(`/tenant/properties/${params.id}`),
+        api.get<Lease>(`/properties/${params.id}/lease`),
+        api.get<Sale[]>(`/user/sales?status=confirmed`), 
+      ]);
 
-        console.log("Property fetched", propertyRes.data);
-        console.log("Lease fetched", leaseRes.data);
+      console.log("Property fetched", propertyRes.data);
+      console.log("Lease fetched", leaseRes.data);
+      console.log("Sales fetched", salesRes.data);
 
-        setProperty(propertyRes.data);
-        setLease(leaseRes.data);
-      } catch (error: unknown) {
-        console.error(error);
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Failed to load lease information. Please try again.";
-        setFetchError(message);
-      }
+      setProperty(propertyRes.data);
+      setLease(leaseRes.data);
+      setConfirmedSales(salesRes.data);
+    } catch (error: unknown) {
+      console.error(error);
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Failed to load data. Please try again.";
+      setFetchError(message);
     }
+  }
 
-    fetchLeaseData();
-  }, [params.id]);
+  fetchTenantData();
+}, [params.id]);
+
 
 const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-  const target = e.target as HTMLInputElement; // cast here
+  const target = e.target as HTMLInputElement; 
   const { name, value, type, checked } = target;
   setFormData((prev) => ({
     ...prev,

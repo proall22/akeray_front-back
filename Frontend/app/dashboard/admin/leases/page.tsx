@@ -171,7 +171,7 @@ const totalMonthly = filteredLeases.reduce(
                 <Building className="h-8 w-8 text-blue-600" />
                 <div>
                   <p className="text-2xl font-bold">
-                     {totalMonthly.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ብር / ETB
+                {(totalMonthly / 1000).toFixed(0)}K ብር / ETB
 
                   </p>
                   <p className="text-sm text-gray-600">ጠቅላላ ወርሃዊ ክራይ / Total Monthly Rent</p>
@@ -306,9 +306,9 @@ const totalMonthly = filteredLeases.reduce(
                         <Edit className="h-4 w-4" />
                       </Link>
                     </Button>
-                    <Button variant="ghost" size="sm">
+                    {/* <Button variant="ghost" size="sm">
                       <Download className="h-4 w-4" />
-                    </Button>
+                    </Button> */}
                   </div>
                 </TableCell>
               </TableRow>

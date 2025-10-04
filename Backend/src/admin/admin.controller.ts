@@ -6,7 +6,10 @@ import {
   Body,
   UnauthorizedException,
   Query,
+   UseInterceptors,
+  UploadedFile,
   Post,
+  Patch,Delete, Param,ForbiddenException,NotFoundException
 } from '@nestjs/common';
   import * as bcrypt from 'bcrypt';
 import { AdminService } from './admin.services';
@@ -16,6 +19,10 @@ import { RolesGuard } from 'src/auth/guards/roles.guard';
 import { Roles } from 'src/shared/decorators/roles.decorator';
 import { Role } from 'src/shared/enums/role.enum';
 import { ConfigService } from '@nestjs/config';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { extname, join } from 'path';
+
 
 @Controller('admin')
 export class AdminController {
@@ -32,6 +39,41 @@ export class AdminController {
 
     return this.adminService.getProfile(user.id);
   }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('upload-profile-image')
+  @UseInterceptors(
+    FileInterceptor('profileImage', {
+      storage: diskStorage({
+        destination: './uploads/admins',
+        filename: (req, file, cb) => {
+          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const ext = extname(file.originalname);
+          cb(null, `admin-${uniqueSuffix}${ext}`);
+        },
+      }),
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (req, file, cb) => {
+        if (!file.mimetype.startsWith('image/')) {
+          cb(new Error('Only image files are allowed'), false);
+        } else {
+          cb(null, true);
+        }
+      },
+    }),
+  )
+  async uploadProfileImage(
+    @UploadedFile() file: Express.Multer.File,
+    @Req() req: Request,
+  ) {
+    const user = req.user as { id?: number };
+    if (!user?.id) throw new UnauthorizedException();
+
+    const filePath = `/uploads/admins/${file.filename}`;
+    await this.adminService.updateProfileImage(user.id, filePath);
+
+    return { profileImageUrl: filePath };
+  }
   
   @UseGuards(JwtAuthGuard)
   @Get('property-performance')
@@ -39,16 +81,14 @@ export class AdminController {
     @Req() req: Request & { user: any },
     @Query('startDate') startDateStr?: string,
     @Query('endDate') endDateStr?: string,
-    @Query('ownerId') ownerIdStr?: string, // optional for admin
+    @Query('ownerId') ownerIdStr?: string, 
   ) {
     const adminId = req.user?.id;
     if (!adminId) throw new UnauthorizedException('Admin ID not found in token');
 
-    // parse dates safely
     const startDate = startDateStr ? new Date(startDateStr) : undefined;
     const endDate = endDateStr ? new Date(endDateStr) : undefined;
 
-    // optional filtering by owner
     const ownerId = ownerIdStr ? parseInt(ownerIdStr, 10) : undefined;
 
     return this.adminService.getPropertyPerformance(startDate, endDate, ownerId);
@@ -124,5 +164,38 @@ async getOccupancyOverview(
   return this.adminService.getOccupancyOverview(ownerId);
 }
 
+
+@UseGuards(JwtAuthGuard)
+@Patch('profile')
+async updateProfile(@Req() req: Request, @Body() body: any) {
+  const user = req.user as { id?: number };
+  if (!user?.id) throw new UnauthorizedException();
+
+  return this.adminService.updateProfile(user.id, body);
+}
+
+// @UseGuards(JwtAuthGuard, RolesGuard)
+// @Roles(Role.ADMIN, Role.OWNER)  // allow only admin/owner to delete
+// @Delete('notifications/:id')
+// async deleteNotification(
+//   @Req() req: Request & { user: any },
+//   @Param('id') id: string,
+// ) {
+//   const user = req.user;
+//   const result = await this.adminService.deleteNotification(id, user.id, user.role);
+
+//   if (!result) {
+//     throw new NotFoundException('Notification not found');
+//   }
+
+//   return { message: 'Notification deleted successfully' };
+// }
+
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.ADMIN)
+@Get('/admin/activities')
+getAllPropertyActivities(@Req() req: Request & { user: any }) {
+  return this.adminService.getAllRecentActivities();
+}
 
 }

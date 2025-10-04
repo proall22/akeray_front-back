@@ -1,5 +1,6 @@
 import { OwnerService } from './owner.service';
 import { CreateOwnerDto } from './dto/create-owner.dto';
+import { UpdateOwnerDto } from './dto/UpdateOwnerDto.dto';
 import { AccountStatus } from 'src/iam/users/enums/account-status.enum';
 import { CreatePropertyDto } from '../properties/dto/create-property.dto';
 import { Owner } from 'src/owner/entities/owner.entity';
@@ -86,12 +87,51 @@ export declare class OwnerController {
             monthlyRent: number;
         }[];
     }[]>;
-    updateOwner(id: number, updateData: Partial<Owner>): Promise<{
+    updateOwnerProfile(req: Request & {
+        user: any;
+    }, updateData: UpdateOwnerDto): Promise<{
         message: string;
         updated: Owner;
     }>;
+    uploadProfileImage(file: Express.Multer.File, req: Request & {
+        user: {
+            id: number;
+        };
+    }): Promise<{
+        message: string;
+        profileImageUrl: string;
+        owner: Owner;
+    }>;
     getOwnerProfile(req: Request & {
         user: any;
-    }): Promise<Owner>;
+    }): Promise<{
+        profileImage: string | null;
+        id: number;
+        firstname: string;
+        lastname: string;
+        idNumber: string;
+        phone: string;
+        email: string;
+        password: string;
+        location: string;
+        city: string;
+        googleMapLink: string;
+        agreementsAccepted: boolean;
+        ownershipProofUrl?: string;
+        role: string;
+        invoices: import("../invoice/invoice.entity").Invoice[];
+        verified: boolean;
+        emergencyContact?: string;
+        emergencyPhone?: string;
+        rejectionReason?: string;
+        status: AccountStatus;
+        refreshToken?: string;
+        properties: import("../properties/entities/property.entity").Property[];
+        user?: import("../iam/users/entities/user.entity").User;
+        userId?: number;
+        units: import("../units/entities/unit.entity").Unit[];
+        createdAt: Date;
+        updatedAt: Date;
+    }>;
     getOwnerById(id: number): Promise<Owner>;
 }

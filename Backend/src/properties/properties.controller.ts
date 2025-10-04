@@ -145,7 +145,6 @@ async createProperty(
 
     return { message: 'Property created successfully', property };
   } catch (error) {
-    console.error('Error in createProperty:', error);
     throw new HttpException('Invalid data format', HttpStatus.BAD_REQUEST);
   }
 }
@@ -364,13 +363,16 @@ async createProperty(
     return this.service.getUnitsByPropertyId(id);
   }
 
-  @Get('tenant/my-properties')
-  async getPropertiesByTenant(@Req() req: Request & { user: any }) {
-    const tenantId = req.user.id;
-    if (!tenantId)
-      throw new NotFoundException('Tenant ID not found in token');
-    return this.service.getPropertiesByTenant(tenantId);
+@Get('tenant/my-properties')
+async getPropertiesByTenant(@Req() req: Request & { user: any }) {
+  const tenantId = req.user?.id;
+  if (!tenantId) {
+    throw new NotFoundException('Tenant ID not found in token');
   }
+  return this.service.getPropertiesByTenant(tenantId);
+}
+
+
 
   @Get('available-units')
   async getPropertiesWithAvailableUnits() {

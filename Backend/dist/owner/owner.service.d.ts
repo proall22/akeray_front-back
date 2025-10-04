@@ -76,4 +76,5 @@ export declare class OwnerService {
         }[];
     }[]>;
     updateOwner(id: number, data: Partial<Owner>): Promise<Owner>;
+    updatePassword(email: string, newHashedPassword: string): Promise<void>;
 }

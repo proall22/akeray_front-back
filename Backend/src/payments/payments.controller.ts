@@ -8,8 +8,10 @@ import {
   ParseIntPipe,
   UseGuards,
   BadRequestException,
+  UseInterceptors,
+  UploadedFiles,
   Request,
-  UnauthorizedException,NotFoundException
+  UnauthorizedException,NotFoundException, Patch, ParseUUIDPipe
 } from '@nestjs/common';
 
 import { PaymentsService } from './payments.service';
@@ -18,6 +20,7 @@ import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { RolesGuard } from 'src/auth/guards/roles.guard';
 import { Roles } from 'src/shared/decorators/roles.decorator';
 import { Role } from 'src/shared/enums/role.enum'
+import { FilesInterceptor } from '@nestjs/platform-express';
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller()
@@ -47,23 +50,46 @@ async createPayment(
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Post('properties/:propertyId/payment')
+@UseInterceptors(FilesInterceptor('uploadedDocuments', 5)) 
 async createStandalonePayment(
   @Param('propertyId', ParseIntPipe) propertyId: number,
+  @UploadedFiles() uploadedDocuments: Express.Multer.File[], 
   @Body() createPaymentDto: CreatePaymentDto,
-  @Request() req  
+  @Request() req,
 ) {
-  const tenantId = req.user?.id; 
+  const tenantId = req.user?.id;
 
   if (!tenantId) {
     throw new BadRequestException('Invalid tenant ID from token');
   }
 
-
-  createPaymentDto.tenantId = tenantId; 
+  createPaymentDto.tenantId = tenantId;
   createPaymentDto.propertyId = propertyId;
+  (createPaymentDto as any).uploadedDocuments = uploadedDocuments;
 
   return this.paymentsService.createPayment(createPaymentDto);
 }
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Patch('payments/:paymentId')
+@UseInterceptors(FilesInterceptor('uploadedDocuments', 5))
+async updatePayment(
+  @Param('paymentId') paymentId: string,
+  @UploadedFiles() uploadedDocuments: Express.Multer.File[],
+  @Body() updatePaymentDto: CreatePaymentDto, 
+  @Request() req,
+) {
+  const tenantId = req.user?.id;
+
+  if (!tenantId) {
+    throw new BadRequestException('Invalid tenant ID from token');
+  }
+
+  updatePaymentDto.tenantId = tenantId;
+  (updatePaymentDto as any).uploadedDocuments = uploadedDocuments;
+
+  return this.paymentsService.updatePayment(paymentId, updatePaymentDto);
+}
+
 
   @Get('admin/payments')
 async getAllPayments() {
@@ -107,6 +133,16 @@ async getTenantPaymentById(@Param('paymentId') paymentId: string) {
 
     return this.paymentsService.getPaymentsByTenant(tenantId);
   }
+
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.ADMIN, Role.OWNER)
+@Patch('payments/:id/verify')
+async verifyPaymentRequest(
+  @Param('id', new ParseUUIDPipe()) id: string,
+  @Body() body: { status: 'paid' | 'rejected'; rejectionReason?: string },
+) {
+  return this.paymentsService.verifyPaymentRequest(id, body.status, body.rejectionReason);
+}
 
  @UseGuards(JwtAuthGuard, RolesGuard)  
 @Roles(Role.OWNER, Role.ADMIN)
@@ -159,6 +195,22 @@ async getPaymentSummary(@Req() req: Request & { user: any }) {
     throw new UnauthorizedException('Owner ID not found in token');
   }
   return this.paymentsService.getPaymentSummaryByOwner(ownerId);
+}
+
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.TENANT)
+@Get('tenant/payments/lease/:leaseId')
+async getPaymentsByLeaseForTenant(
+  @Param('leaseId') leaseId: string,
+  @Req() req: Request & { user: any }
+) {
+  const tenantId = req.user?.id;
+
+  if (!tenantId) {
+    throw new UnauthorizedException('Tenant ID not found in token');
+  }
+
+  return this.paymentsService.getPaymentsByLeaseId(leaseId);
 }
 
 }

@@ -31,7 +31,6 @@ import DashboardLayout from "@/components/dashboard-layout";
 import api from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
-// Based on your Tenant entity from backend
 interface TenantProfile {
   id: number;
   email: string;
@@ -43,6 +42,8 @@ interface TenantProfile {
   city: string | null;
   emergencyContact: string | null;
   emergencyPhone: string | null;
+    createdAt:string
+   updatedAt:string
   verified: boolean;
   role: string | null;
   otp: string | null;
@@ -59,7 +60,6 @@ interface TenantProfile {
   propertyId?: number | null;
   profileImage: string | null;
   bio:string
-  employer:string
   emergencyContactName:string
   emergencyContactPhone:string
   emergencyContactRelation:string
@@ -69,14 +69,12 @@ interface TenantProfile {
 }
 
 interface Payment {
-  // Define fields if needed
   id: number;
   amount: number;
   date: string;
 }
 
 interface MaintenanceRequest {
-  // Define fields if needed
   id: number;
   description: string;
   status: string;
@@ -132,7 +130,7 @@ export default function TenantProfilePage() {
           maintenanceRes,
           rentalInfoRes,
         ] = await Promise.all([
-          api.get<TenantProfile>("/tenant/me"),
+          api.get<TenantProfile>("/auth/me"),
           api.get<Payment[]>("/tenant/payments"),
           api.get<MaintenanceRequest[]>("/tenant/maintenance"),
           api.get<RentalInfo>("/tenant/rental-info"),
@@ -175,12 +173,9 @@ useEffect(() => {
   }
   fetchLeases();
 }, []);
-// Image upload handler
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files?.[0]) return;
     const file = e.target.files[0];
-
-    // Validate file type
     if (!file.type.startsWith("image/")) {
       toast({
         title: "Invalid file type",
@@ -189,8 +184,6 @@ useEffect(() => {
       });
       return;
     }
-
-    // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
       toast({
         title: "File too large",
@@ -207,7 +200,7 @@ useEffect(() => {
       setIsLoading(true);
 
       const response = await api.post<{ profileImageUrl: string }>(
-        "/tenant/upload-profile-image",
+        "/upload-profile-image",
         formPayload,
         {
           headers: { "Content-Type": "multipart/form-data" },
@@ -242,17 +235,14 @@ useEffect(() => {
     }
   };
 
-  // File input click handler
   const handleButtonClick = () => {
     fileInputRef.current?.click();
   };
 
-  // On file input change
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     handleImageUpload(e);
   };
 
-  // Profile form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -275,7 +265,6 @@ useEffect(() => {
     }
   };
 
-  // Handle inputs changes for form
   const handleInputChange = (field: keyof TenantProfile, value: string) => {
     setFormData((prev) => (prev ? { ...prev, [field]: value } : prev));
   };
@@ -400,9 +389,10 @@ useEffect(() => {
 										<p className="text-sm font-semibold text-gray-600">
 											Member For
 										</p>
-										<p className="text-3xl font-bold text-gray-900">
-											{stats.membershipDuration}
-										</p>
+									<p className="text-3xl font-bold text-gray-900">
+  {new Date(formData.createdAt).toLocaleDateString()}
+</p>
+
 									</div>
 									<div className="p-4 rounded-3xl bg-orange-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
 										<Calendar className="h-8 w-8 text-orange-600" />
@@ -433,20 +423,28 @@ useEffect(() => {
 								<CardContent className="space-y-4">
 									<div className="flex justify-center mb-6">
 <div className="relative">
-  <Avatar className="h-24 w-24 ring-4 ring-emerald-200">
-  <AvatarImage
-  src={
-    formData?.profileImage && formData.profileImage.trim() !== ""
-      ? formData.profileImage
-      : "/placeholder-user.jpg"
-  }
-  alt="User profile image"
-/>
-
-    <AvatarFallback className="bg-gradient-to-br from-emerald-500 to-blue-500 text-white font-bold text-2xl">
-      {(formData?.firstname?.[0] ?? "") + (formData?.lastname?.[0] ?? "")}
-    </AvatarFallback>
-  </Avatar>
+  {formData?.profileImage ? (
+    <Avatar className="h-24 w-24 ring-4 ring-emerald-200">
+      <AvatarImage
+        src={formData.profileImage}
+        alt="User profile image"
+        onError={(e) => {
+          e.currentTarget.onerror = null;
+          e.currentTarget.src = "/placeholder-user.jpg";
+        }}
+      />
+      <AvatarFallback>
+        {(formData.firstname?.[0] ?? "") + (formData.lastname?.[0] ?? "")}
+      </AvatarFallback>
+    </Avatar>
+  ) : (
+    <Avatar className="h-24 w-24 ring-4 ring-emerald-200">
+      <AvatarImage src="/placeholder-user.jpg" alt="Placeholder" />
+      <AvatarFallback>
+        {(formData.firstname?.[0] ?? "") + (formData.lastname?.[0] ?? "")}
+      </AvatarFallback>
+    </Avatar>
+  )}
 
   {isEditing && (
     <>
@@ -468,6 +466,8 @@ useEffect(() => {
     </>
   )}
 </div>
+
+
 
 
 									</div>
@@ -527,22 +527,23 @@ useEffect(() => {
 
 								<div className="space-y-2">
   <Label htmlFor="phone">Phone Number</Label>
-  <div className="relative">
-    <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-    <Input
-      id="phone"
-      className={`pl-10 ${
-        isEditing
-          ? "border-emerald-300 focus:border-emerald-500"
-          : "bg-gray-50"
-      }`}
-      value={formData.phone ?? ""}
-      onChange={(e) =>
-        handleInputChange("phone", e.target.value)
-      }
-      disabled={!isEditing}
-    />
-  </div>
+<div className="relative">
+  <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+  <Input
+    id="phone"
+    className={`pl-10 ${
+      isEditing
+        ? "border-emerald-300 focus:border-emerald-500"
+        : "bg-gray-50"
+    }`}
+    value={formData.phone ?? ""} 
+    onChange={(e) =>
+      handleInputChange("phone", e.target.value)
+    }
+    disabled={!isEditing}
+  />
+</div>
+
 </div>
 
 
@@ -616,24 +617,7 @@ useEffect(() => {
 													: "bg-gray-50"
 											}
 										/>
-									</div>
-
-									<div className="space-y-2">
-										<Label htmlFor="employer">Employer</Label>
-										<Input
-											id="employer"
-											value={formData.employer}
-											onChange={(e) =>
-												handleInputChange("employer", e.target.value)
-											}
-											disabled={!isEditing}
-											className={
-												isEditing
-													? "border-emerald-300 focus:border-emerald-500"
-													: "bg-gray-50"
-											}
-										/>
-									</div>
+									</div>						
 
 									<Separator />
 
@@ -718,19 +702,19 @@ useEffect(() => {
 											<div className="flex justify-between">
 												<span className="text-gray-600">Member Since:</span>
 												<span className="font-medium">
-													{new Date(formData.joinDate).toLocaleDateString()}
+													{formData.createdAt}
 												</span>
 											</div>
 											<div className="flex justify-between">
 												<span className="text-gray-600">Last Login:</span>
 												<span className="font-medium">
-													{new Date(formData.lastLogin).toLocaleString()}
+													{new Date(formData.updatedAt).toLocaleString()}
 												</span>
 											</div>
 											<div className="flex justify-between">
 												<span className="text-gray-600">Account Status:</span>
 												<Badge className="bg-emerald-100 text-emerald-800">
-													Active
+														{formData.status}
 												</Badge>
 											</div>
 										</div>

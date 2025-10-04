@@ -2,242 +2,344 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  Home,
-  Users,
-  Building,
-  FileText,
-  CreditCard,
-  Wrench,
-  BarChart3,
-  TrendingUp,
-  Bell,
-  Settings,
-  LogOut,
-  Menu,
-  User,
-  ChevronDown,
-  Building2,
+	Home,
+	Users,
+	Building,
+	FileText,
+	CreditCard,
+	Wrench,
+	BarChart3,
+	TrendingUp,
+	Bell,
+	Settings,
+	LogOut,
+	Menu,
+	User,
+	ChevronDown,
+	Building2,
+	ShoppingCart,
+	LayoutDashboard,
+	ClipboardSignature,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import Link from "next/link";
 import { usePathname, useRouter, useParams } from "next/navigation";
-import { cn } from '@/lib/utils';
+import { cn } from "@/lib/utils";
 import NotificationDropdown from "@/components/notification-dropdown";
 
 type User = {
-  firstname: string;
-  lastname?: string;
-  email: string;
-  role: "admin" | "owner" | "tenant";
-  id?: string;
-  profileImage?: string | null;
+	firstname: string;
+	lastname?: string;
+	email: string;
+	role: "admin" | "owner" | "tenant";
+	id?: string;
+	profileImage?: string | null;
 };
 
 interface DashboardLayoutProps {
-  children: React.ReactNode;
+	children: React.ReactNode;
 }
 
 function getRoleColor(role: User["role"]) {
-  switch (role) {
-    case "admin":
-      return "bg-red-600 text-white";
-    case "owner":
-      return "bg-blue-600 text-white";
-    case "tenant":
-      return "bg-green-600 text-white";
-    default:
-      return "bg-gray-400 text-white";
-  }
+	switch (role) {
+		case "admin":
+			return "bg-red-600 text-white";
+		case "owner":
+			return "bg-blue-600 text-white";
+		case "tenant":
+			return "bg-green-600 text-white";
+		default:
+			return "bg-gray-400 text-white";
+	}
 }
 
 function getRoleLabel(role: User["role"]) {
-  switch (role) {
-    case "admin":
-      return "Administrator";
-    case "owner":
-      return "Owner";
-    case "tenant":
-      return "Tenant";
-    default:
-      return "User";
-  }
+	switch (role) {
+		case "admin":
+			return "Administrator";
+		case "owner":
+			return "Owner";
+		case "tenant":
+			return "Tenant";
+		default:
+			return "User";
+	}
 }
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [unauthorized, setUnauthorized] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+	const [sidebarOpen, setSidebarOpen] = useState(false);
+	const [unauthorized, setUnauthorized] = useState(false);
+	const [user, setUser] = useState<User | null>(null);
+	const [loading, setLoading] = useState(true);
 
-  const pathname = usePathname();
-  const router = useRouter();
-  const params = useParams();
+	const pathname = usePathname();
+	const router = useRouter();
+	const params = useParams();
 
-  const { role: routeRole, id: routeId } = params;
+	const { role: routeRole, id: routeId } = params;
 
-useEffect(() => {
-  const fetchUser = async () => {
-    try {
-      const token = localStorage.getItem("accessToken");
-      if (!token) throw new Error("No token found");
+	useEffect(() => {
+		const fetchUser = async () => {
+			try {
+				const token = localStorage.getItem("accessToken");
+				if (!token) throw new Error("No token found");
 
-      const res = await fetch("http://localhost:5000/auth/me", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+				const res = await fetch("http://localhost:5000/auth/me", {
+					headers: { Authorization: `Bearer ${token}` },
+				});
 
-      if (res.status === 401) {
-        localStorage.removeItem("accessToken");
-        router.push("/login");
-        return;
-      }
+				if (res.status === 401) {
+					localStorage.removeItem("accessToken");
+					router.push("/login");
+					return;
+				}
 
-      if (!res.ok) {
-        throw new Error("Failed to fetch user");
-      }
+				if (!res.ok) {
+					throw new Error("Failed to fetch user");
+				}
 
-      const userData: User = await res.json();
+				const userData: User = await res.json();
+				console.log("Fetched user data:", userData);
 
-      const profileImage = userData.profileImage || null;
+				const profileImage = userData.profileImage || null;
 
-      if (routeRole && routeId) {
-        if (
-          userData.role !== routeRole ||
-          userData.id?.toString() !== routeId?.toString()
-        ) {
-          localStorage.removeItem("accessToken");
-          router.push("/login");
-          return;
-        }
-      }
+				if (routeRole && routeId) {
+					if (
+						userData.role !== routeRole ||
+						userData.id?.toString() !== routeId?.toString()
+					) {
+						localStorage.removeItem("accessToken");
+						router.push("/login");
+						return;
+					}
+				}
 
-      setUser({ ...userData, profileImage });
-    } catch (err) {
-      console.error("Fetch user failed:", err);
-      localStorage.removeItem("accessToken");
-      router.push("/login");
-    } finally {
-      setLoading(false);
-    }
-  };
-  fetchUser();
-}, [router, routeRole, routeId]);
+				setUser({ ...userData, profileImage });
+			} catch (err) {
+				console.error("Fetch user failed:", err);
+				localStorage.removeItem("accessToken");
+				router.push("/login");
+			} finally {
+				setLoading(false);
+			}
+		};
+		fetchUser();
+	}, [router, routeRole, routeId]);
 
+	useEffect(() => {
+		setSidebarOpen(false);
+	}, [pathname]);
 
-  useEffect(() => {
-    setSidebarOpen(false); 
-  }, [pathname]);
+	const handleLogout = () => {
+		localStorage.removeItem("accessToken");
+		router.push("/login");
+	};
 
-  const handleLogout = () => {
-    localStorage.removeItem("accessToken");
-    router.push("/login");
-  };
+	if (loading) {
+		return (
+			<div className="flex flex-col justify-center items-center h-64 space-y-4">
+				<div className="w-7 h-7 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
+					<div className="w-full h-full bg-white rounded-full m-1"></div>
+				</div>
+				<p className="text-blue-600 text-sm font-medium animate-pulse">
+					<span className="animate-bounce">...</span>
+				</p>
+			</div>
+		);
+	}
 
-if (loading) {
-  return (
-    <div className="flex flex-col justify-center items-center h-64 space-y-4">
-      <div className="w-7 h-7 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
-        <div className="w-full h-full bg-white rounded-full m-1"></div>
-      </div>
-      <p className="text-blue-600 text-sm font-medium animate-pulse">
-        <span className="animate-bounce">...</span>
-      </p>
-    </div>
-  );
-}
+	if (!user) {
+		return (
+			<div className="flex items-center justify-center min-h-screen bg-gray-50 px-4">
+				<div className="bg-white shadow-xl rounded-lg p-6 sm:p-8 max-w-md w-full text-center space-y-6 border border-gray-200">
+					<div className="flex justify-center">
+						<div className="w-8 h-8 border-4 border-transparent border-t-[#28e3fc] rounded-full animate-spin"></div>
+					</div>
+					<div>
+						<h2 className="text-xl font-semibold text-gray-800 flex items-center justify-center gap-2">
+							🔒 Access Denied
+						</h2>
+						<p className="text-sm text-gray-600 mt-2">
+							You don’t have permission to view this page. If you believe this
+							is an error, please contact support.
+						</p>
+					</div>
 
-if (!user) {
-  return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50 px-4">
-      <div className="bg-white shadow-xl rounded-lg p-6 sm:p-8 max-w-md w-full text-center space-y-6 border border-gray-200">
-        <div className="flex justify-center">
-          <div className="w-8 h-8 border-4 border-transparent border-t-[#28e3fc] rounded-full animate-spin"></div>
-        </div>
-        <div>
-          <h2 className="text-xl font-semibold text-gray-800 flex items-center justify-center gap-2">
-            🔒 Access Denied
-          </h2>
-          <p className="text-sm text-gray-600 mt-2">
-            You don’t have permission to view this page. If you believe this is an error, please contact support.
-          </p>
-        </div>
+					{/* action button */}
+					<div>
+						<button
+							className="mt-4 px-4 py-2 bg-[#28e3fc] text-white text-sm font-medium rounded hover:bg-[#22c2d8] transition-colors"
+							onClick={() => window.location.reload()}
+						>
+							Retry
+						</button>
+					</div>
+				</div>
+			</div>
+		);
+	}
 
-        {/* action button */}
-        <div>
-          <button
-            className="mt-4 px-4 py-2 bg-[#28e3fc] text-white text-sm font-medium rounded hover:bg-[#22c2d8] transition-colors"
-            onClick={() => window.location.reload()}
-          >
-            Retry
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
+	const userId = user.id;
+	const displayName = `${user.firstname} ${user.lastname ?? ""}`;
+	const navigationItems = {
+		admin: [
+			{ name: "Dashboard", href: `/dashboard/admin`, icon: Home },
+			{ name: "Users", href: `/dashboard/admin/users`, icon: Users },
+			{ name: "Register", href: `/dashboard/admin/register`, icon: User },
+			{
+				name: "Properties",
+				href: `/dashboard/admin/properties`,
+				icon: Building,
+			},
+			{
+				name: "Track Rental Payments",
+				href: `/dashboard/admin/payments`,
+				icon: CreditCard,
+			},
+			{
+				name: "Sales and Purchase Request",
+				href: `/dashboard/admin/sales`,
+				icon: TrendingUp,
+			},
+			{
+				name: "Leases",
+				href: `/dashboard/admin/leases`,
+				icon: ClipboardSignature,
+			},
+			{ name: "Invoices", href: "/dashboard/admin/invoices", icon: FileText },
+			{
+				name: "Maintenance",
+				href: `/dashboard/admin/maintenance`,
+				icon: Wrench,
+			},
+			{ name: "Reports", href: `/dashboard/admin/reports`, icon: BarChart3 },
+			{
+				name: "Notifications",
+				href: `/dashboard/admin/notifications`,
+				icon: Bell,
+			},
+			{ name: "Settings", href: `/dashboard/admin/settings`, icon: Settings },
+		],
 
-  const userId = user.id;
-  const displayName = `${user.firstname} ${user.lastname ?? ""}`;
-  const navigationItems = {
-  admin: [
-      { name: "Dashboard", href: `/dashboard/admin`, icon: Home },
-      { name: "Users", href: `/dashboard/admin/users`, icon: Users },
-      { name: "Register", href: `/dashboard/admin/register`, icon: User },
-      { name: "Properties", href: `/dashboard/admin/properties`, icon: Building },
-      { name: "Leases", href: `/dashboard/admin/leases`, icon: FileText },
-      { name: "Payments", href: `/dashboard/admin/payments`, icon: CreditCard },
-      { name: "Maintenance", href: `/dashboard/admin/maintenance`, icon: Wrench },
-      { name: "Reports", href: `/dashboard/admin/reports`, icon: BarChart3 },
-      { name: "Sales and Purchase Request", href: `/dashboard/admin/sales`, icon: TrendingUp },
-      { name: "Notifications", href: `/dashboard/admin/notifications`, icon: Bell },
-      { name: "Settings", href: `/dashboard/admin/settings`, icon: Settings },
-    ],
+		owner: userId
+			? [
+					{
+						name: "Dashboard",
+						href: `/dashboard/owner`,
+						icon: LayoutDashboard,
+					},
+					{
+						name: "Properties",
+						href: `/dashboard/owner/properties`,
+						icon: Building,
+					},
+					{
+						name: "Leases",
+						href: `/dashboard/owner/leases`,
+						icon: ClipboardSignature,
+					},
+					{
+						name: "Track Rental Payments",
+						href: `/dashboard/owner/payments`,
+						icon: CreditCard,
+					},
+					{
+						name: "Sales and Purchase Request",
+						href: `/dashboard/owner/sales`,
+						icon: TrendingUp,
+					},
+					{
+						name: "Invoices",
+						href: "/dashboard/owner/invoices",
+						icon: FileText,
+					},
+					{
+						name: "Business Setup",
+						href: "/dashboard/owner/business-setup",
+						icon: Settings,
+					},
+					{
+						name: "Maintenance",
+						href: `/dashboard/owner/maintenance`,
+						icon: Wrench,
+					},
+					{
+						name: "Reports",
+						href: `/dashboard/owner/reports`,
+						icon: BarChart3,
+					},
+					{
+						name: "Notifications",
+						href: `/dashboard/owner/notifications`,
+						icon: Bell,
+					},
+			  ]
+			: [],
 
-    owner: userId
-      ? [
-          { name: "Dashboard", href: `/dashboard/owner`, icon: Home },
-          { name: "Properties", href: `/dashboard/owner/properties`, icon: Building },
-          { name: "Leases", href: `/dashboard/owner/leases`, icon: FileText },
-          { name: "Payments", href: `/dashboard/owner/payments`, icon: CreditCard },
-		  { name: "Invoices", href: "/dashboard/owner/invoices", icon: FileText },
-				{
-					name: "Business Setup",
-					href: "/dashboard/owner/business-setup",
-					icon: Settings,
-				}, 
-          { name: "Reports", href: `/dashboard/owner/reports`, icon: BarChart3 },
-          { name: "Notifications", href: `/dashboard/owner/notifications`, icon: Bell },
-        ]
-      : [],
+		tenant: userId
+			? [
+					{
+						name: "Dashboard",
+						href: `/dashboard/tenant`,
+						icon: LayoutDashboard,
+					},
+					{
+						name: "My Properties",
+						href: `/dashboard/tenant/my-properties`,
+						icon: Building,
+					},
+					{
+						name: "Find Your Home",
+						href: `/dashboard/tenant/properties`,
+						icon: Home,
+					},
+					{
+						name: "Track Rental Payments",
+						href: `/dashboard/tenant/payments`,
+						icon: CreditCard,
+					},
+					{
+						name: "Purchase Requests ",
+						href: `/dashboard/tenant/purchase-requests `,
+						icon: ShoppingCart,
+					},
+					{
+						name: "Lease",
+						href: `/dashboard/tenant/lease`,
+						icon: ClipboardSignature,
+					},
+					{
+						name: "Invoices",
+						href: "/dashboard/tenant/invoices",
+						icon: FileText,
+					},
+					{
+						name: "Maintenance",
+						href: `/dashboard/tenant/maintenance`,
+						icon: Wrench,
+					},
+					{
+						name: "Notifications",
+						href: `/dashboard/tenant/notifications`,
+						icon: Bell,
+					},
+			  ]
+			: [],
+	};
 
-    tenant: userId
-      ? [
-          { name: "Dashboard", href: `/dashboard/tenant`, icon: Home },
-          { name: "My Properties", href: `/dashboard/tenant/my-properties`, icon: Building },
-		   { name: "Find Your Home", href: `/dashboard/tenant/properties`, icon: Home },
-          { name: "Payments", href: `/dashboard/tenant/payments`, icon: CreditCard },
-		{ name: "Purchase Requests ", href: `/dashboard/tenant/purchase-requests `, icon: CreditCard },
-          { name: "Lease", href: `/dashboard/tenant/lease`, icon: FileText },
-		  	{ name: "Invoices", href: "/dashboard/tenant/invoices", icon: FileText },
-          { name: "Maintenance", href: `/dashboard/tenant/maintenance`, icon: Wrench },
-          { name: "Notifications", href: `/dashboard/tenant/notifications`, icon: Bell },
-        ]
-      : [],
-  };
-
-  const navigation = navigationItems[user.role] || [];
-  
+	const navigation = navigationItems[user.role] || [];
 
 	return (
 		<div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30">
@@ -316,24 +418,19 @@ if (!user) {
 									className="w-full justify-start p-4 h-auto hover:bg-emerald-600/30 rounded-2xl"
 								>
 									<div className="flex items-center space-x-3 w-full">
-<Avatar className="h-12 w-12 ring-2 ring-emerald-200/50">
-  <AvatarImage
-    src={user.profileImage || "/placeholder-user.jpg"}
-    alt="User Avatar"
-    onError={(e) => {
-      e.currentTarget.src = "/placeholder-user.jpg";
-    }}
-  />
-  <AvatarFallback className="bg-gradient-to-br from-emerald-500 to-blue-500 text-white font-bold">
-    {(user.firstname?.[0] ?? "") + (user.lastname?.[0] ?? "")}
-  </AvatarFallback>
-</Avatar>
-
-
-
-
-
-
+										<Avatar className="h-12 w-12 ring-2 ring-emerald-200/50">
+											<AvatarImage
+												src={user.profileImage || "/placeholder-user.jpg"}
+												alt="User Avatar"
+												onError={(e) => {
+													e.currentTarget.src = "/placeholder-user.jpg";
+												}}
+											/>
+											<AvatarFallback className="bg-gradient-to-br from-emerald-500 to-blue-500 text-white font-bold">
+												{(user.firstname?.[0] ?? "") +
+													(user.lastname?.[0] ?? "")}
+											</AvatarFallback>
+										</Avatar>
 
 										<div className="flex-1 text-left">
 											<p className="text-sm font-semibold text-white truncate">
@@ -364,7 +461,7 @@ if (!user) {
 										{user.email || `${user.role}@akeray.et`}
 									</div>
 								</DropdownMenuLabel>
-									<DropdownMenuSeparator />
+								<DropdownMenuSeparator />
 								<DropdownMenuItem className="cursor-pointer" asChild>
 									<Link href={`/dashboard/${user.role}/profile`}>
 										<User className="mr-2 h-4 w-4" />
@@ -485,17 +582,7 @@ if (!user) {
 							</div>
 						</div>
 						<div className="flex items-center gap-x-4 lg:gap-x-6">
-							<Button
-								variant="ghost"
-								size="sm"
-								className="relative hover:bg-emerald-50"
-							>
-								<Bell className="h-6 w-6" />
-								<Badge className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-xs text-white flex items-center justify-center animate-pulse">
-									3
-								</Badge>
-								<span className="sr-only">View notifications</span>
-							</Button>
+							<NotificationDropdown userRole={user.role} />
 
 							{/* Mobile Profile Dropdown */}
 							<div className="lg:hidden">

@@ -9,6 +9,7 @@ import {
 	Download,
 	Eye,
 	CheckCircle,
+	XCircle,
 	Clock,
 	AlertCircle,
 	DollarSign,
@@ -42,10 +43,22 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogTrigger,
+  DialogDescription
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { DatePickerWithRange } from "@/components/ui/date-range-picker";
 import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
 import api from "@/lib/api";
+import { useRouter } from 'next/navigation';
+import { toast } from "sonner";
 
 interface Payment {
   id: string;
@@ -85,8 +98,12 @@ export default function OwnerPaymentsPage() {
 	const [searchTerm, setSearchTerm] = useState("");
 	const [filterStatus, setFilterStatus] = useState("all");
 	const [dateRange, setDateRange] = useState<any>(null);
+	 const router = useRouter(); 
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null); 
+  const [openRejectDialogId, setOpenRejectDialogId] = useState<string | null>(null);
+const [rejectionReason, setRejectionReason] = useState<string>("");
+
 
 
 	
@@ -132,8 +149,50 @@ useEffect(() => {
   fetchLeases();
 }, []);
 
+
+const handleStatusUpdate = async (
+  paymentId: string,
+  newStatus: "paid" | "rejected",
+  reason?: string
+) => {
+  setPayments((prev) =>
+	prev.map((payment) =>
+	  payment.id === paymentId ? { ...payment, status: newStatus } : payment
+	)
+  );
+
+  try {
+	const response = await api.patch(`/payments/${paymentId}/verify`, {
+	  status: newStatus,
+	  rejectionReason: reason,
+	});
+
+	if (response.status !== 200) {
+	  throw new Error("Failed to update payment status");
+	}
+
+	const updatedPayment = response.data as Payment;
+
+	setPayments((prev) =>
+	  prev.map((payment) =>
+		payment.id === paymentId ? updatedPayment : payment
+	  )
+	);
+
+	toast.success(`Payment ${newStatus} successfully`);
+  } catch (err: any) {
+	console.error("Status update failed", err);
+	toast.error(err?.message || "Could not update payment status");
+
+	setPayments((prev) =>
+	  prev.map((payment) =>
+		payment.id === paymentId ? { ...payment, status: "unpaid" } : payment
+	  )
+	);
+  }
+};
+
 function getTenantInfo(payment: Payment) {
-  // payment.tenant can be string or object
   if (typeof payment.tenant === 'string' && payment.tenant.trim() !== '') {
     return { name: payment.tenant, id: null };
   }
@@ -156,8 +215,6 @@ function getTenantInfo(payment: Payment) {
       return { name: fullName, id: payment.lease.tenant.id ?? null };
     }
   }
-
-  // fallback unknown
   return { name: 'Unknown Tenant', id: null };
 }
 
@@ -233,8 +290,9 @@ const totalAmount = filteredPayments.reduce(
 const paidCount = filteredPayments.filter((p) => p.status === "paid").length;
 
 	const pendingAmount = filteredPayments
-		.filter((p) => p.status === "pending")
-		.reduce((sum, payment) => sum + (payment.amount || 0), 0);
+  .filter((p) => p.status === "pending")
+  .reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+
 	const overdueAmount = filteredPayments
 		.filter((p) => p.status === "overdue")
 		.reduce((sum, payment) => sum + (payment.amount || 0), 0);
@@ -282,7 +340,7 @@ const paidCount = filteredPayments.filter((p) => p.status === "paid").length;
 											Total Amount
 										</p>
 										<p className="text-3xl font-bold text-gray-900">
-											{(totalAmount).toFixed(0)} ETB
+											{(totalAmount / 1000).toFixed(0)}K
 										</p>
 									</div>
 									<div className="p-4 rounded-3xl bg-blue-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
@@ -324,7 +382,7 @@ const paidCount = filteredPayments.filter((p) => p.status === "paid").length;
 											Pending
 										</p>
 										<p className="text-3xl font-bold text-gray-900">
-											{(pendingAmount / 1000).toFixed(0)}ETB
+										{(pendingAmount / 1000).toFixed(0)}K
 										</p>
 									</div>
 									<div className="p-4 rounded-3xl bg-yellow-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
@@ -534,29 +592,106 @@ const paidCount = filteredPayments.filter((p) => p.status === "paid").length;
     </span>
   </TableCell>
 
-  {/* Status */}
-  <TableCell>
-    <div className="flex items-center space-x-2">
-      <StatusIcon className="h-4 w-4" />
-      <Badge className={getStatusColor(payment.status)}>
-        {payment.status}
-      </Badge>
-    </div>
-  </TableCell>
+ 												<TableCell>
+  <div className="flex items-center space-x-2">
+    {StatusIcon && <StatusIcon className="h-5 w-5" />}
+    <Badge className={getStatusColor(payment.status)}>
+      {payment.status || "N/A"}
+    </Badge>
+  </div>
+</TableCell>
 
-  {/* Actions */}
-  <TableCell className="text-right">
-    <div className="flex items-center justify-end space-x-2">
-      <Button variant="ghost" size="sm" asChild>
-        <Link href={`/dashboard/admin/payments/${payment.id}`}>
-          <Eye className="h-4 w-4" />
-        </Link>
+<TableCell className="text-right">
+  {(payment.status === 'unpaid'|| payment.status === 'pending') ? (
+    <div className="flex justify-end items-center space-x-3">
+      {/* Approve */}
+      <Button
+        size="icon"
+        variant="ghost"
+        onClick={() => handleStatusUpdate(payment.id, 'paid')}
+        title="Approve"
+      >
+        <CheckCircle className="h-5 w-5 text-green-600 hover:text-green-800" />
       </Button>
-      <Button variant="ghost" size="sm">
-        <Download className="h-4 w-4" />
+
+      {/* Reject Dialog */}
+      <Dialog
+        open={openRejectDialogId === payment.id}
+        onOpenChange={(open) => {
+          if (!open) {
+            setOpenRejectDialogId(null);
+            setRejectionReason('');
+          }
+        }}
+      >
+        <DialogTrigger asChild>
+          <Button
+            size="icon"
+            variant="ghost"
+            title="Reject"
+            onClick={() => setOpenRejectDialogId(payment.id)}
+          >
+            <XCircle className="h-5 w-5 text-red-600 hover:text-red-800" />
+          </Button>
+        </DialogTrigger>
+
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reject Payment</DialogTitle>
+            <DialogDescription>
+              Please provide a reason for rejecting this payment. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+
+          <Textarea
+            value={rejectionReason}
+            onChange={(e) => setRejectionReason(e.target.value)}
+            placeholder="Enter rejection reason"
+            rows={4}
+          />
+
+          <DialogFooter className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setOpenRejectDialogId(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={async () => {
+                await handleStatusUpdate(payment.id, 'rejected', rejectionReason);
+                setOpenRejectDialogId(null);
+                setRejectionReason('');
+              }}
+              disabled={!rejectionReason.trim()}
+            >
+              Reject
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* View Button */}
+      <Button
+        variant="ghost"
+        size="icon"
+        title="View"
+        onClick={() => router.push(`/dashboard/admin/payments/${payment.id}`)}
+      >
+        <Eye className="h-5 w-5" />
       </Button>
     </div>
-  </TableCell>
+  ) : (
+    <div className="flex justify-end">
+      <Button
+        variant="ghost"
+        size="icon"
+        title="View"
+        onClick={() => router.push(`/dashboard/admin/payments/${payment.id}`)}
+      >
+        <Eye className="h-5 w-5" />
+      </Button>
+    </div>
+  )}
+</TableCell>
 </TableRow>
 
 											

@@ -17,6 +17,7 @@ const landlord_entity_1 = require("../landlord/landlord.entity");
 const lease_entity_1 = require("../leases/lease.entity");
 const tenant_service_1 = require("./tenant.service");
 const tenant_controller_1 = require("./tenant.controller");
+const notification_entity_1 = require("../notifications/notification.entity");
 const mail_module_1 = require("../auth/email/mail.module");
 let TenantModule = class TenantModule {
 };
@@ -31,6 +32,7 @@ exports.TenantModule = TenantModule = __decorate([
                 maintenance_entity_1.MaintenanceRequest,
                 amenity_entity_1.Amenity,
                 landlord_entity_1.Landlord,
+                notification_entity_1.Notification,
             ]),
             mail_module_1.MailModule,
         ],

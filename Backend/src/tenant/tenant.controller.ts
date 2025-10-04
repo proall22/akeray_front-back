@@ -107,7 +107,6 @@ export class TenantController {
     return this.tenantService.deleteTenant(id);
   }
 
-  // Tenant signup and OTP verification
 
   @Post('tenant/signup')
   async registerTenant(@Body() dto: SignupDto) {
@@ -132,7 +131,7 @@ export class TenantController {
   }
 
 @UseGuards(JwtAuthGuard)
-@Post('tenant/upload-profile-image')
+@Post('upload-profile-image')
 @UseInterceptors(
   FileInterceptor('profileImage', {
     storage: diskStorage({
@@ -170,7 +169,6 @@ async uploadProfileImage(
   return { profileImageUrl: imagePath };
 }
 
-
 @UseGuards(JwtAuthGuard)
 @Get('tenant/me')
 async getProfile(@Req() req) {
@@ -184,10 +182,28 @@ async getProfile(@Req() req) {
     firstname: profile.firstname,
     lastname: profile.lastname,
     email: profile.email,
-    role: 'tenant',
+    phone: profile.phone,
+    idNumber: profile.idNumber,
+    occupation: profile.occupation,
+    city: profile.city,
+    emergencyContactName: profile.emergencyContactName,
+    emergencyContactPhone: profile.emergencyContactPhone,
+    emergencyContactRelation: profile.emergencyContactRelation,
+    bio: profile.bio,
+    role: profile.role,
     profileImage: profile.profileImage
       ? `http://localhost:5000${profile.profileImage}`
       : null,
+    verified: profile.verified,
+    leaseStart: profile.leaseStart,
+    leaseEnd: profile.leaseEnd,
+    unit: profile.unit,
+    status: profile.status,
+    rejectionReason: profile.rejectionReason,
+    monthlyRent: profile.monthlyRent,
+    deposit: profile.deposit,
+    createdAt: profile.createdAt,
+    updatedAt: profile.updatedAt,
   };
 }
 
@@ -239,6 +255,31 @@ async getRentalInfo(@Request() req) {
 async updateProfile(@Req() req, @Body() updateData: any) {
   const tenantId = req.user.id;
   return this.tenantService.updateTenant(tenantId, updateData);
+}
+
+@UseGuards(JwtAuthGuard)
+@Patch('tenant/notifications/mark-read')
+async markNotificationsAsRead(
+  @Req() req,
+  @Body() body: { notificationIds: string[] },
+) {
+  const tenantId = req.user.id;
+  
+  if (!body.notificationIds || !Array.isArray(body.notificationIds)) {
+    throw new BadRequestException('notificationIds must be an array');
+  }
+
+  const notificationIds = body.notificationIds
+    .map(id => Number(id))
+    .filter(id => !isNaN(id));
+
+  if (notificationIds.length === 0) {
+    throw new BadRequestException('No valid notification IDs provided');
+  }
+
+  await this.tenantService.markNotificationsAsRead(tenantId, notificationIds);
+
+  return { message: 'Notifications marked as read' };
 }
 
 

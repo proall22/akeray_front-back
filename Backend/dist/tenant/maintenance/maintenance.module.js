@@ -17,6 +17,7 @@ const property_entity_1 = require("../../properties/entities/property.entity");
 const landlord_entity_1 = require("../../landlord/landlord.entity");
 const user_entity_1 = require("../../iam/users/entities/user.entity");
 const unit_entity_1 = require("../../units/entities/unit.entity");
+const owner_entity_1 = require("../../owner/entities/owner.entity");
 const tenant_module_1 = require("../tenant.module");
 let MaintenanceModule = class MaintenanceModule {
 };
@@ -31,6 +32,7 @@ exports.MaintenanceModule = MaintenanceModule = __decorate([
                 tenant_entity_1.Tenant,
                 user_entity_1.User,
                 unit_entity_1.Unit,
+                owner_entity_1.Owner,
             ]),
             tenant_module_1.TenantModule,
         ],

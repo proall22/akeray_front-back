@@ -11,27 +11,39 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CreatePurchasePaymentDto = void 0;
 const class_validator_1 = require("class-validator");
+const class_transformer_1 = require("class-transformer");
 class CreatePurchasePaymentDto {
     saleId;
     amount;
+    totalCost;
     paymentMethod;
     referenceNumber;
     notes;
     status;
+    rejectionReason;
+    tenantId;
+    date;
 }
 exports.CreatePurchasePaymentDto = CreatePurchasePaymentDto;
 __decorate([
     (0, class_validator_1.IsNotEmpty)(),
+    (0, class_validator_1.IsUUID)(),
     __metadata("design:type", String)
 ], CreatePurchasePaymentDto.prototype, "saleId", void 0);
 __decorate([
     (0, class_validator_1.IsNotEmpty)(),
+    (0, class_transformer_1.Type)(() => Number),
     (0, class_validator_1.IsNumber)(),
     __metadata("design:type", Number)
 ], CreatePurchasePaymentDto.prototype, "amount", void 0);
 __decorate([
+    (0, class_validator_1.IsNumber)(),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Number)
+], CreatePurchasePaymentDto.prototype, "totalCost", void 0);
+__decorate([
     (0, class_validator_1.IsNotEmpty)(),
-    (0, class_validator_1.IsEnum)(['bank_transfer', 'certified_check', 'cash_deposit']),
+    (0, class_validator_1.IsEnum)(['bank_transfer', 'certified_check', 'cash_deposit', 'mobile_money', 'cash']),
     __metadata("design:type", String)
 ], CreatePurchasePaymentDto.prototype, "paymentMethod", void 0);
 __decorate([
@@ -46,7 +58,22 @@ __decorate([
 ], CreatePurchasePaymentDto.prototype, "notes", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsEnum)(['pending', 'approved', 'rejected']),
+    (0, class_validator_1.IsEnum)(['unpaid', 'paid', 'rejected', 'pending']),
     __metadata("design:type", String)
 ], CreatePurchasePaymentDto.prototype, "status", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreatePurchasePaymentDto.prototype, "rejectionReason", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsUUID)(),
+    __metadata("design:type", String)
+], CreatePurchasePaymentDto.prototype, "tenantId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsDateString)(),
+    __metadata("design:type", String)
+], CreatePurchasePaymentDto.prototype, "date", void 0);
 //# sourceMappingURL=create-purchase-payment.dto.js.map

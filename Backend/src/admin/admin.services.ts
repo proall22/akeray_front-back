@@ -17,6 +17,8 @@ import { Property } from '../properties/entities/property.entity';
 import { MaintenanceRequest } from '../tenant/maintenance/maintenance.entity';
 import { Lease } from '../leases/lease.entity'; 
 import { Payment } from '../payments/payment.entity';
+import { Role } from 'src/shared/enums/role.enum';
+
 
 @Injectable()
 export class AdminService implements OnModuleInit {
@@ -77,6 +79,13 @@ export class AdminService implements OnModuleInit {
     await this.adminRepository.save(admin);
   }
 
+async updateProfileImage(adminId: number, imagePath: string): Promise<void> {
+  const admin = await this.adminRepository.findOne({ where: { id: adminId } });
+  if (!admin) throw new NotFoundException('Admin not found');
+
+  admin.profileImage = imagePath;
+  await this.adminRepository.save(admin);
+}
 
   async onModuleInit(): Promise<void> {
     try {
@@ -108,6 +117,23 @@ export class AdminService implements OnModuleInit {
   const admin = await this.adminRepository.findOne({ where: { id: userId } });
   if (!admin) throw new ForbiddenException('Admin not found');
   return admin;
+}
+
+async updateProfile(adminId: number, updateData: Partial<Admin>) {
+  const admin = await this.adminRepository.findOne({ where: { id: adminId } });
+  if (!admin) throw new NotFoundException('Admin not found');
+
+  const allowedFields: (keyof Admin)[] = [
+    'firstname','lastname', 'email', 'phone', 'address', 'city', 'bio','department','employeeId',
+  ];
+
+  for (const key of allowedFields) {
+    if (updateData[key] !== undefined) {
+      (admin[key] as any) = updateData[key];
+    }
+  }
+
+  return this.adminRepository.save(admin);
 }
 
 async getRecentActivities(ownerId: number, limit = 10) {
@@ -162,6 +188,61 @@ async getRecentActivities(ownerId: number, limit = 10) {
   return combined.slice(0, limit);
 }
 
+async getAllRecentActivities(limit = 10) {
+  const properties = await this.propertyRepo.find();
+  const propertyIds = properties.map((p) => p.id);
+
+  if (propertyIds.length === 0) return [];
+
+  const payments = await this.paymentRepo
+    .createQueryBuilder('payment')
+    .innerJoinAndSelect('payment.lease', 'lease')
+    .innerJoinAndSelect('lease.tenant', 'tenant')
+    .innerJoin('lease.property', 'property')
+     .innerJoinAndSelect('lease.unit', 'unit')
+    .where('property.id IN (:...propertyIds)', { propertyIds })
+    .orderBy('payment.date', 'DESC')
+    .limit(limit)
+    .getMany();
+
+const paymentActivities = payments.map((p) => ({
+  id: p.id,
+  type: 'Payment Received',
+  message: `Payment of ${p.amount.toLocaleString()} ETB from ${p.lease.tenant?.firstname ?? 'Unknown'} ${p.lease.tenant?.lastname ?? ''} - Unit ${p.lease.unit?.unitNumber ?? 'Unknown'}`,
+  date: p.date.toISOString(),
+  status: p.status,
+  amount: `${p.amount.toLocaleString()} ETB`,
+  tenantId: p.lease.tenantId,
+  tenantName: `${p.lease.tenant?.firstname ?? ''} ${p.lease.tenant?.lastname ?? ''}`.trim(),
+  property: p.lease.property?.name ?? 'Unknown',
+  unitNumber: p.lease.unit?.unitNumber ?? 'Unknown',
+}));
+
+
+  const maintenanceRequests = await this.maintenanceRepo.find({
+    where: { property: { id: In(propertyIds) } },
+    relations: ['tenant', 'property'],
+    order: { createdAt: 'DESC' },
+    take: limit,
+  });
+
+  const maintenanceActivities = maintenanceRequests.map((req) => ({
+    id: req.id,
+    type: 'Maintenance Request',
+    message: req.description,
+    date: req.createdAt.toISOString(),
+    priority: req.priority,
+    status: req.status === 'completed' ? 'completed' : 'pending',
+    tenantName: `${req.tenant?.firstname ?? ''} ${req.tenant?.lastname ?? ''}`.trim(),
+    property: req.property?.name ?? 'Unknown',
+  }));
+
+  const combined = [...paymentActivities, ...maintenanceActivities].sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  );
+
+  return combined.slice(0, limit);
+}
 
 
 async getPropertyPerformance(startDate?: Date, endDate?: Date, ownerId?: number) {
@@ -267,6 +348,14 @@ const occupancyData = await this.leaseRepo
   });
 }
 
+async updatePassword(email: string, newHashedPassword: string): Promise<void> {
+  await this.adminRepository.update({ email }, { password: newHashedPassword });
+}
+
+// async deleteNotification(id: string): Promise<boolean> {
+//   await this.notificationRepo.delete(id);
+//   return true;
+// }
 
 
 }

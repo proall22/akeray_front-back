@@ -33,6 +33,7 @@ interface Payment {
   tenantId: number;
   amount: number;
   endDate: string;
+  rejectionReason:string
   lease?: Lease;
   notes:string;
   receiptNumber:string
@@ -446,32 +447,32 @@ const StatusIcon = getStatusIcon(paymentData?.status || "");
 					</div>
 				</div>
 
-				{/* Payment Notes */}
-				{paymentData?.notes && (
-					<div
-						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1200"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-							<CardHeader>
-								<CardTitle className="flex items-center space-x-3 text-xl">
-									<Receipt className="h-6 w-6 text-orange-600" />
-									<span>Payment Notes</span>
-								</CardTitle>
-								<CardDescription>
-									Additional information about this payment
-								</CardDescription>
-							</CardHeader>
-							<CardContent>
-								<div className="p-4 rounded-xl bg-orange-50 border border-orange-200">
-									<p className="text-gray-700 leading-relaxed">
-										{paymentData?.notes}
-									</p>
-								</div>
-							</CardContent>
-						</Card>
-					</div>
-				)}
+											{/* Payment Rejection */}
+			{paymentData?.status === 'rejected' && paymentData?.rejectionReason && (
+  <div
+    className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1200"
+    style={{ animationFillMode: "forwards" }}
+  >
+    <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
+      <CardHeader>
+        <CardTitle className="flex items-center space-x-3 text-xl">
+          <Receipt className="h-6 w-6 text-orange-600" />
+          <span>Rejection Reason Notes</span>
+        </CardTitle>
+        <CardDescription>
+          Additional information about this payment purchase Request
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="p-4 rounded-xl bg-orange-50 border border-orange-200">
+          <p className="text-gray-700 leading-relaxed">
+            {paymentData.rejectionReason}
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  </div>
+)}
 			</div>
 		</DashboardLayout>
 	);

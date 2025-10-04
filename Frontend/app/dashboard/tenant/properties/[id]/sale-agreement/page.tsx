@@ -38,18 +38,24 @@ interface Sale {
   phone: string;
   email: string;
   salePrice: number;
-  status: string; 
+  status: string;
   property: {
     id: number;
     name: string;
     address: string;
-	 salePrice?: number;
-        squareMeters?: number;
-		yearBuilt:number;
-		type:string;
-		pricePerUnit:number;
-		bathrooms:number;
-		bedrooms:number;
+    salePrice?: number;
+    squareMeters?: number;
+    yearBuilt: number;
+    type: string;
+    pricePerUnit: number;
+    bathrooms: number;
+    bedrooms: number;
+  };
+  unit?: {             
+    id: number;
+    name?: string;     
+    salePrice?: number; 
+   
   };
   agreement: {
     closingDate: string;
@@ -58,6 +64,7 @@ interface Sale {
     registrationFee: number;
   };
 }
+
 
 const saleTerms = [
   "Purchase price of 3,500,000 ETB for Unit 2B as specified in this agreement",
@@ -87,6 +94,7 @@ export default function SaleAgreementPage() {
     digitalSignature: "",
     confirmDetails: false,
     uploadedDocuments: [] as File[],
+	
   });
 
 useEffect(() => {
@@ -114,39 +122,144 @@ const sale = sales.find((s) => s.propertyId.toString() === params.id);
     });
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
+// const handleSubmit = async (e: React.FormEvent) => {
+//   e.preventDefault();
+//   setError("");
+//   setLoading(true);
 
-    if (!formData.agreeToTerms || !formData.digitalSignature || !formData.confirmDetails) {
-      setError("Please complete all required fields and agreements");
-      return;
-    }
+//   try {
+//     if (!formData.agreeToTerms || !formData.digitalSignature || !formData.confirmDetails) {
+//       setError("Please complete all required fields and agreements");
+//       setLoading(false);
+//       return;
+//     }
 
-    if (!sale) {
-      setError("Sale data not found for this property.");
-      return;
-    }
+//     if (!sale) {
+//       setError("Sale data not found for this property.");
+//       setLoading(false);
+//       return;
+//     }
 
-    if (sale.status !== "pending") {
-      setError("This property is already sold or occupied.");
-      return;
-    }
+//     if (sale.status === "confirmed") {
+//       setError("This sale has already been confirmed.");
+//       setLoading(false);
+//       return;
+//     }
 
-    try {
-      await api.post(`/user/sales/${sale.id}/confirm`, formData);
+//     if (sale.status !== "unpaid" && sale.status !== "pending") {
+//       setError("This sale is not available for confirmation.");
+//       setLoading(false);
+//       return;
+//     }
 
-      toast({
-        title: "Sale Agreement Signed Successfully!",
-        description: `Your purchase agreement for ${sale.property.name} has been created.`,
-      });
+//     const totalCost =
+//       sale.salePrice +
+//       sale.agreement.registrationFee +
+//       sale.agreement.legalFee +
+//       sale.agreement.titleTransferFee;
 
-      router.push(`/dashboard/tenant/properties/${sale.propertyId}/purchase-payment`);
-    } catch (err) {
-      console.error(err);
-      setError("Failed to submit the sale agreement.");
-    }
-  };
+//     const payload = new FormData();
+//     payload.append("agreeToTerms", formData.agreeToTerms.toString());
+//     payload.append("digitalSignature", formData.digitalSignature);
+//     payload.append("confirmDetails", formData.confirmDetails.toString());
+//     payload.append("totalCost", totalCost.toString());
+
+//     formData.uploadedDocuments.forEach((file) => {
+//       payload.append("uploadedDocuments", file, file.name);
+//     });
+
+//     await api.post(`/user/sales/${sale.id}/confirm`, payload, {
+//       headers: { "Content-Type": "multipart/form-data" },
+//     });
+
+//     toast({
+//       title: "Sale Agreement Signed Successfully!",
+//       description: `Your purchase agreement for ${sale.property.name} has been created.`,
+//     });
+
+//     router.push(`/dashboard/tenant/properties/${sale.propertyId}/purchase-payment`);
+//   } catch (err: any) {
+//     console.error("Sale confirmation error:", err);
+
+//     const message =
+//       err.response?.data?.message || "Failed to submit the sale agreement.";
+//     setError(Array.isArray(message) ? message.join(', ') : message);
+//   } finally {
+//     setLoading(false);
+//   }
+// };
+
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setError("");
+
+  if (
+    !formData.agreeToTerms ||
+    !formData.digitalSignature ||
+    !formData.confirmDetails
+  ) {
+    setError("Please complete all required fields and agreements");
+    return;
+  }
+
+  if (formData.uploadedDocuments.length === 0) {
+    setError("Please upload at least one required document.");
+    return;
+  }
+
+  if (!sale) {
+    setError("Sale data not found for this property.");
+    return;
+  }
+
+  if (sale.status === "confirmed") {
+    setError("This sale has already been confirmed.");
+    return;
+  }
+
+  if (sale.status !== "unpaid" && sale.status !== "pending") {
+    setError("This sale has already been occupied by others Customer.");
+    return;
+  }
+
+  try {
+    // Calculate totalCost safely (handle missing agreement or salePrice)
+    const totalCost = 
+      (sale.salePrice ?? 0) +
+      (sale.agreement?.registrationFee ?? 0) +
+      (sale.agreement?.legalFee ?? 0) +
+      (sale.agreement?.titleTransferFee ?? 0);
+
+    const data = new FormData();
+    data.append("agreeToTerms", String(formData.agreeToTerms));
+    data.append("digitalSignature", formData.digitalSignature);
+    data.append("confirmDetails", String(formData.confirmDetails));
+    data.append("totalCost", totalCost.toString()); // <-- Add totalCost here
+
+    formData.uploadedDocuments.forEach((file) =>
+      data.append("uploadedDocuments", file)
+    );
+
+    await api.patch(`/user/sales/${sale.id}/confirm`, data, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    toast({
+      title: "Sale Agreement Signed Successfully!",
+      description: `Your purchase agreement for ${sale.property.name} has been created.`,
+    });
+
+    router.push(`/dashboard/tenant/properties/${sale.propertyId}/purchase-payment`);
+  } catch (err: any) {
+    console.error(err);
+
+    const backendMessage =
+      err?.response?.data?.message || "Failed to submit the sale agreement.";
+
+    setError(backendMessage);
+  }
+};
+
 
   const totalCost = sale
     ? sale.salePrice + sale.agreement.registrationFee + sale.agreement.legalFee + sale.agreement.titleTransferFee
@@ -658,6 +771,7 @@ const sale = sales.find((s) => s.propertyId.toString() === params.id);
 
 						</div>
 					</div>
+			
 				</form>
 			</div>
 		</DashboardLayout>

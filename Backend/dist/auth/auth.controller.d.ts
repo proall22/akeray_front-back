@@ -5,6 +5,8 @@ import { TenantService } from '../tenant/tenant.service';
 import { MailService } from './email/mail.service';
 import { CreateOwnerDto } from '../owner/dto/create-owner.dto';
 import { Request } from 'express';
+import { ResetPasswordDto } from './dto/reset-password.dto';
+import { AccountStatus } from 'src/iam/users/enums/account-status.enum';
 export declare class AuthController {
     private readonly authService;
     private readonly adminService;
@@ -19,6 +21,63 @@ export declare class AuthController {
         lastname: any;
         id: number;
         profileImage: string | null;
+        phone?: undefined;
+        idNumber?: undefined;
+        occupation?: undefined;
+        city?: undefined;
+        emergencyContact?: undefined;
+        emergencyPhone?: undefined;
+        verified?: undefined;
+        createdAt?: undefined;
+        updatedAt?: undefined;
+        otp?: undefined;
+        otpExpiresAt?: undefined;
+        refreshToken?: undefined;
+        unit?: undefined;
+        leaseStart?: undefined;
+        leaseEnd?: undefined;
+        monthlyRent?: undefined;
+        deposit?: undefined;
+        rejectionReason?: undefined;
+        status?: undefined;
+        propertyId?: undefined;
+        address?: undefined;
+        bio?: undefined;
+        emergencyContactName?: undefined;
+        emergencyContactPhone?: undefined;
+        emergencyContactRelation?: undefined;
+    } | {
+        id: number;
+        email: string;
+        role: string;
+        firstname: string;
+        lastname: string;
+        phone: string;
+        idNumber: string;
+        occupation: string;
+        city: string;
+        emergencyContact: string;
+        emergencyPhone: string;
+        verified: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        otp: string | null;
+        otpExpiresAt: Date | null;
+        refreshToken: string | null;
+        unit: string | null;
+        leaseStart: Date | null;
+        leaseEnd: Date | null;
+        monthlyRent: number | null;
+        deposit: number | null;
+        rejectionReason: string | null;
+        status: AccountStatus;
+        propertyId: number | null;
+        address: string;
+        profileImage: string | null;
+        bio: any;
+        emergencyContactName: any;
+        emergencyContactPhone: any;
+        emergencyContactRelation: any;
     }>;
     signupAdmin(dto: {
         email: string;
@@ -100,6 +159,12 @@ export declare class AuthController {
         role: string;
         accessToken: string;
         refreshToken: string;
+        message: string;
+    }>;
+    forgotPassword(email: string): Promise<{
+        message: string;
+    }>;
+    resetPassword(dto: ResetPasswordDto): Promise<{
         message: string;
     }>;
 }

@@ -179,7 +179,6 @@ const handleSubmit = async (e: React.FormEvent) => {
     return;
   }
 
-  // Validation
   if (!formData.paymentMethod) {
     setError("Please select a payment method");
     setIsLoading(false);
@@ -192,8 +191,14 @@ const handleSubmit = async (e: React.FormEvent) => {
     return;
   }
 
+  const totalCost =
+    Number(sale.unit.salePrice) +
+    Number(sale.agreement.registrationFee) +
+    Number(sale.agreement.legalFee) +
+    Number(sale.agreement.titleTransferFee);
+
   try {
-    await api.post("/user/purchase-payments", {
+    await api.post("/purchase-payments", {
       saleId: sale.id,
       amount: totalCost,
       paymentMethod: formData.paymentMethod,
@@ -203,7 +208,7 @@ const handleSubmit = async (e: React.FormEvent) => {
 
     toast({
       title: "Purchase Payment Submitted Successfully!",
-      description: `Your payment of ${totalCost.toLocaleString()} ETB has been submitted for verification. You'll receive confirmation shortly.`,
+      description: `Your payment of ${totalCost.toLocaleString()} ETB has been submitted.`,
     });
 
     router.push(`/dashboard/tenant/purchase-requests`);
@@ -232,18 +237,19 @@ const handleSubmit = async (e: React.FormEvent) => {
 				{/* Header */}
 				<div className="animate-in fade-in duration-1000">
 					<div className="flex items-center space-x-4 mb-6">
-						<Button
+						{/* <Button
 							variant="outline"
 							asChild
 							className="border-emerald-300 hover:bg-emerald-50"
 						>
 							<Link
-								href={`/dashboard/tenant/properties/${params.id}/units/${params.unitId}/sale-agreement`}
-							>
+  href={`/dashboard/tenant/properties/${sale?.propertyId}/units/${sale?.unit.id}/sale-agreement`}
+>
+
 								<ArrowLeft className="h-4 w-4 mr-2" />
 								Back to Sale Agreement
 							</Link>
-						</Button>
+						</Button> */}
 					</div>
 					<div>
 						<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
@@ -605,7 +611,7 @@ const handleSubmit = async (e: React.FormEvent) => {
 						style={{ animationFillMode: "forwards" }}
 					>
 						<div className="flex justify-end space-x-4 mt-8">
-							<Button
+							{/* <Button
 								type="button"
 								variant="outline"
 								asChild
@@ -616,7 +622,7 @@ const handleSubmit = async (e: React.FormEvent) => {
 								>
 									Back to Agreement
 								</Link>
-							</Button>
+							</Button> */}
 							<Button
 								type="submit"
 								className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"

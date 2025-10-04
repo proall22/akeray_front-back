@@ -4,7 +4,8 @@ export declare class PaymentsController {
     private readonly paymentsService;
     constructor(paymentsService: PaymentsService);
     createPayment(propertyId: number, unitId: number, createPaymentDto: CreatePaymentDto, req: any): Promise<import("./payment.entity").Payment>;
-    createStandalonePayment(propertyId: number, createPaymentDto: CreatePaymentDto, req: any): Promise<import("./payment.entity").Payment>;
+    createStandalonePayment(propertyId: number, uploadedDocuments: Express.Multer.File[], createPaymentDto: CreatePaymentDto, req: any): Promise<import("./payment.entity").Payment>;
+    updatePayment(paymentId: string, uploadedDocuments: Express.Multer.File[], updatePaymentDto: CreatePaymentDto, req: any): Promise<import("./payment.entity").Payment>;
     getAllPayments(): Promise<import("./payment.entity").Payment[]>;
     getPaymentById(paymentId: string): Promise<import("./payment.entity").Payment>;
     getOwnerPaymentById(paymentId: string): Promise<import("./payment.entity").Payment>;
@@ -13,6 +14,10 @@ export declare class PaymentsController {
     getPaymentsByTenant(req: Request & {
         user: any;
     }): Promise<import("./payment.entity").Payment[]>;
+    verifyPaymentRequest(id: string, body: {
+        status: 'paid' | 'rejected';
+        rejectionReason?: string;
+    }): Promise<import("./payment.entity").Payment>;
     getPaymentsByOwner(req: Request & {
         user: any;
     }): Promise<import("./payment.entity").Payment[]>;
@@ -32,4 +37,7 @@ export declare class PaymentsController {
         expected: number;
         rate: number;
     }[]>;
+    getPaymentsByLeaseForTenant(leaseId: string, req: Request & {
+        user: any;
+    }): Promise<import("./payment.entity").Payment[]>;
 }

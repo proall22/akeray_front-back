@@ -184,6 +184,10 @@ const filteredInvoices = invoices.filter((invoice) => {
 		(i) => i.status === "overdue"
 	).length;
 	
+		const sentInvoices = filteredInvoices.filter(
+		(i) => i.status === "sent"
+	).length;
+	
 const totalAmount = filteredInvoices.reduce(
   (sum, invoice) => sum + Number(invoice.totalAmount || 0),
   0
@@ -437,16 +441,17 @@ const totalAmount = filteredInvoices.reduce(
 													{getTypeLabel(invoice.invoiceType)}
 												</Badge>
 											</TableCell>
-											<TableCell>
-												<div>
-													<p className="font-semibold">
-														{invoice.totalAmount.toLocaleString()} ETB
-													</p>
-													<p className="text-xs text-gray-500">
-														VAT: {invoice.vatAmount.toLocaleString()} ETB
-													</p>
-												</div>
-											</TableCell>
+									<TableCell>
+  <div>
+    <p className="font-semibold">
+      {invoice.totalAmount.toLocaleString()} ETB
+    </p>
+    <p className="text-xs text-gray-500">
+      VAT: {(invoice.amount * 0.15).toLocaleString()} ETB
+    </p>
+  </div>
+</TableCell>
+
 											<TableCell>
 												<div className="flex items-center space-x-2">
 													<Calendar className="h-4 w-4 text-gray-400" />

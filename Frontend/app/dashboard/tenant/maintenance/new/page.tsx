@@ -372,7 +372,7 @@ if (loading) {
 						<Button
 							variant="outline"
 							asChild
-							className="border-emerald-300 hover:bg-emerald-50"
+							className="!border-emerald-300 hover:bg-emerald-50"
 						>
 							<Link href="/dashboard/tenant/maintenance">
 								<ArrowLeft className="h-4 w-4 mr-2" />
@@ -444,52 +444,55 @@ if (loading) {
           </div>
 
           {/* Expandable unit list */}
-          {expandedProperties.includes(property.id) && (
-            property.units.length > 0 ? (
-              <div className="space-y-2 mt-3 ml-6">
-                {property.units.map((unit) => (
-                  <div
-                    key={unit.id}
-                    className="flex items-center space-x-3 p-3 rounded-lg border-2 border-gray-200 hover:border-emerald-300"
-                  >
-                    <Checkbox
-                      id={`unit-${property.id}-${unit.id}`}
-                      checked={formData.selectedProperties.some(
-                        (p) => p.propertyId === property.id && p.unitId === unit.id
-                      )}
-                     onCheckedChange={() =>
-  handlePropertySelection(Number(property.id), Number(unit.id))
-}
-
-                    />
-                    <Label
-                      htmlFor={`unit-${property.id}-${unit.id}`}
-                      className="flex-1 cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-3">
-                          <Home className="h-4 w-4 text-blue-600" />
-                          <div>
-                            <p className="font-medium text-gray-900">{unit.unitNumber}</p>
-
-                           <p className="text-sm text-gray-600">
-  {typeof unit.monthlyRent === "number" ? `${unit.monthlyRent.toLocaleString()} ETB/month` : "No rent info"}
-</p>
-
-                          </div>
-                        </div>
-                        <Badge className="bg-emerald-100 text-emerald-800">
-                          Rented
-                        </Badge>
-                      </div>
-                    </Label>
+{expandedProperties.includes(property.id) && (
+  property.units.filter((unit) => unit.status?.toLowerCase().trim() === "occupied").length > 0 ? (
+    <div className="space-y-2 mt-3 ml-6">
+      {property.units
+        .filter((unit) => unit.status?.toLowerCase().trim() === "occupied")
+        .map((unit) => (
+          <div
+            key={unit.id}
+            className="flex items-center space-x-3 p-3 rounded-lg border-2 border-gray-200 hover:border-emerald-300"
+          >
+            <Checkbox
+              id={`unit-${property.id}-${unit.id}`}
+              checked={formData.selectedProperties.some(
+                (p) => p.propertyId === property.id && p.unitId === unit.id
+              )}
+              onCheckedChange={() =>
+                handlePropertySelection(Number(property.id), Number(unit.id))
+              }
+            />
+            <Label
+              htmlFor={`unit-${property.id}-${unit.id}`}
+              className="flex-1 cursor-pointer"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <Home className="h-4 w-4 text-blue-600" />
+                  <div>
+                    <p className="font-medium text-gray-900">{unit.unitNumber}</p>
+                    <p className="text-sm text-gray-600">
+                      {typeof unit.monthlyRent === "number"
+                        ? `${unit.monthlyRent.toLocaleString()} ETB/month`
+                        : "No rent info"}
+                    </p>
                   </div>
-                ))}
+                </div>
+                <Badge className="bg-emerald-100 text-emerald-800">
+                  Rented
+                </Badge>
               </div>
-            ) : (
-              <p className="text-sm text-red-600 ml-6 mt-2">No units available</p>
-            )
-          )}
+            </Label>
+          </div>
+        ))}
+    </div>
+  ) : (
+    <p className="text-sm text-red-600 ml-6 mt-2">No units available</p>
+  )
+)}
+
+
         </div>
       ))}
 
@@ -825,7 +828,7 @@ if (loading) {
 													onClick={() =>
 														document.getElementById("images")?.click()
 													}
-													className="border-emerald-300 hover:bg-emerald-50"
+													className="!border-emerald-300 hover:bg-emerald-50"
 												>
 													<Upload className="h-4 w-4 mr-2" />
 													Choose Photos

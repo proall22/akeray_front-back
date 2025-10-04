@@ -21,6 +21,9 @@ const roles_guard_1 = require("../auth/guards/roles.guard");
 const roles_decorator_1 = require("../shared/decorators/roles.decorator");
 const role_enum_1 = require("../shared/enums/role.enum");
 const config_1 = require("@nestjs/config");
+const platform_express_1 = require("@nestjs/platform-express");
+const multer_1 = require("multer");
+const path_1 = require("path");
 let AdminController = class AdminController {
     adminService;
     configService;
@@ -33,6 +36,14 @@ let AdminController = class AdminController {
         if (!user?.id)
             throw new common_1.UnauthorizedException();
         return this.adminService.getProfile(user.id);
+    }
+    async uploadProfileImage(file, req) {
+        const user = req.user;
+        if (!user?.id)
+            throw new common_1.UnauthorizedException();
+        const filePath = `/uploads/admins/${file.filename}`;
+        await this.adminService.updateProfileImage(user.id, filePath);
+        return { profileImageUrl: filePath };
     }
     async getPropertyPerformanceAdmin(req, startDateStr, endDateStr, ownerIdStr) {
         const adminId = req.user?.id;
@@ -83,6 +94,15 @@ let AdminController = class AdminController {
         }
         return this.adminService.getOccupancyOverview(ownerId);
     }
+    async updateProfile(req, body) {
+        const user = req.user;
+        if (!user?.id)
+            throw new common_1.UnauthorizedException();
+        return this.adminService.updateProfile(user.id, body);
+    }
+    getAllPropertyActivities(req) {
+        return this.adminService.getAllRecentActivities();
+    }
 };
 exports.AdminController = AdminController;
 __decorate([
@@ -93,6 +113,34 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "getProfile", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.Post)('upload-profile-image'),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('profileImage', {
+        storage: (0, multer_1.diskStorage)({
+            destination: './uploads/admins',
+            filename: (req, file, cb) => {
+                const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+                const ext = (0, path_1.extname)(file.originalname);
+                cb(null, `admin-${uniqueSuffix}${ext}`);
+            },
+        }),
+        limits: { fileSize: 5 * 1024 * 1024 },
+        fileFilter: (req, file, cb) => {
+            if (!file.mimetype.startsWith('image/')) {
+                cb(new Error('Only image files are allowed'), false);
+            }
+            else {
+                cb(null, true);
+            }
+        },
+    })),
+    __param(0, (0, common_1.UploadedFile)()),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "uploadProfileImage", null);
 __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
     (0, common_1.Get)('property-performance'),
@@ -139,6 +187,24 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "getOccupancyOverview", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.Patch)('profile'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "updateProfile", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN),
+    (0, common_1.Get)('/admin/activities'),
+    __param(0, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], AdminController.prototype, "getAllPropertyActivities", null);
 exports.AdminController = AdminController = __decorate([
     (0, common_1.Controller)('admin'),
     __metadata("design:paramtypes", [admin_services_1.AdminService,

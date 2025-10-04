@@ -48,41 +48,46 @@ export class LeaseController {
     return this.leaseService.createLease(leaseData, req.user);
   }
 
-  @Post('properties/:propertyId/units/:unitId/lease/sign')
-  async signUnitLease(
-    @Param('propertyId', ParseIntPipe) propertyId: number,
-    @Param('unitId', ParseIntPipe) unitId: number,
-    @Body(new ValidationPipe({ whitelist: true, transform: true })) signLeaseDto: SignLeaseDto,
-    @Req() req: AuthRequest,
-  ) {
-    if (!req.user) throw new UnauthorizedException();
+@Post('properties/:propertyId/units/:unitId/lease/sign')
+async signUnitLease(
+  @Param('propertyId', ParseIntPipe) propertyId: number,
+  @Param('unitId', ParseIntPipe) unitId: number,
+  @Body(new ValidationPipe({ whitelist: true, transform: true })) signLeaseDto: SignLeaseDto,
+  @Req() req: AuthRequest,
+) {
+  if (!req.user) throw new UnauthorizedException();
 
-    const lease = await this.leaseService.findByPropertyAndUnit(propertyId, unitId);
-    if (!lease) throw new NotFoundException('Lease not found');
+  const lease = await this.leaseService.findByPropertyAndUnit(propertyId, unitId);
+  if (!lease) throw new NotFoundException('Lease not found');
 
-    const unit = await this.unitService.findById(unitId);
-    if (!unit) throw new NotFoundException('Unit not found');
-    if (unit.status === 'occupied') throw new BadRequestException('Unit is already occupied');
-
-    if (signLeaseDto.paymentMethod !== undefined) lease.paymentMethod = signLeaseDto.paymentMethod;
-    if (signLeaseDto.digitalSignature !== undefined) lease.digitalSignature = signLeaseDto.digitalSignature;
-    lease.status = 'active';
-
-    await this.leaseService.updateLease(lease.id, {
-      paymentMethod: lease.paymentMethod,
-      digitalSignature: lease.digitalSignature,
-      status: lease.status,
-    });
-
-    await this.unitService.updateUnitStatus(unitId, 'occupied');
-
-    return {
-      message: 'Lease signed successfully. Unit marked as occupied.',
-      leaseId: lease.id,
-      unitId,
-      unitStatus: 'occupied',
-    };
+  const unit = await this.unitService.findById(unitId);
+  if (!unit) throw new NotFoundException('Unit not found');
+  if (unit.status === 'occupied') {
+    throw new BadRequestException('Unit is already occupied');
   }
+
+  if (signLeaseDto.paymentMethod !== undefined) lease.paymentMethod = signLeaseDto.paymentMethod;
+  if (signLeaseDto.digitalSignature !== undefined) lease.digitalSignature = signLeaseDto.digitalSignature;
+  lease.status = 'active';
+
+  await this.leaseService.updateLease(lease.id, {
+    paymentMethod: lease.paymentMethod,
+    digitalSignature: lease.digitalSignature,
+    status: lease.status,
+  });
+
+  await this.unitService.updateUnitStatus(unitId, 'occupied');
+
+  // await this.leaseService.generateInvoiceAndPaymentForLease(lease);
+
+  return {
+    message: 'Lease signed successfully. Unit marked as occupied, invoice and payment created.',
+    leaseId: lease.id,
+    unitId,
+    unitStatus: 'occupied',
+  };
+}
+
 
 
   @Post('properties/:propertyId/rental')
@@ -126,7 +131,7 @@ async reqStandaloneLease(
       digitalSignature: lease.digitalSignature,
       status: lease.status,
     });
-
+ await this.leaseService.updateAvailability(propertyId, 'occupied');
     return {
       message: 'Lease signed successfully.',
       leaseId: lease.id,

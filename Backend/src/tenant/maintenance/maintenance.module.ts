@@ -10,7 +10,7 @@ import { Property } from '../../properties/entities/property.entity';
 import { Landlord } from '../../landlord/landlord.entity';
 import { User } from '../../iam/users/entities/user.entity';
 import { Unit } from '../../units/entities/unit.entity';  
-
+import { Owner } from '../../owner/entities/owner.entity';  
 import { TenantModule } from '../tenant.module';
 
 @Module({
@@ -22,6 +22,7 @@ import { TenantModule } from '../tenant.module';
       Tenant,
       User,
       Unit,
+      Owner, 
     ]),
     TenantModule,
   ],

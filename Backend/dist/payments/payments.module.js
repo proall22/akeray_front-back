@@ -15,16 +15,22 @@ const payment_entity_1 = require("./payment.entity");
 const property_entity_1 = require("../properties/entities/property.entity");
 const tenant_entity_1 = require("../tenant/entities/tenant.entity");
 const lease_entity_1 = require("../leases/lease.entity");
+const invoice_entity_1 = require("../invoice/invoice.entity");
+const invoice_module_1 = require("../invoice/invoice.module");
+const schedule_1 = require("@nestjs/schedule");
 let PaymentsModule = class PaymentsModule {
 };
 exports.PaymentsModule = PaymentsModule;
 exports.PaymentsModule = PaymentsModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            typeorm_1.TypeOrmModule.forFeature([payment_entity_1.Payment, tenant_entity_1.Tenant, lease_entity_1.Lease, property_entity_1.Property]),
+            typeorm_1.TypeOrmModule.forFeature([payment_entity_1.Payment, tenant_entity_1.Tenant, lease_entity_1.Lease, property_entity_1.Property, invoice_entity_1.Invoice]),
+            schedule_1.ScheduleModule,
+            (0, common_1.forwardRef)(() => invoice_module_1.InvoiceModule),
         ],
         controllers: [payments_controller_1.PaymentsController],
         providers: [payments_service_1.PaymentsService],
+        exports: [payments_service_1.PaymentsService, typeorm_1.TypeOrmModule,],
     })
 ], PaymentsModule);
 //# sourceMappingURL=payments.module.js.map

@@ -161,7 +161,7 @@ const [formData, setFormData] = useState<CreatePropertyDto>({
   totalUnits: "0",
   listingType: "rent",
   monthlyRent: "",
-   pricePerUnit: 0,
+   pricePerUnit: 1,
   deposit: "",
   minLeaseTerm: "",
   salePrice: "",
@@ -174,7 +174,7 @@ const [formData, setFormData] = useState<CreatePropertyDto>({
   status: "active",
   payForFeatured: false,
   featuredDuration: "30",
-  yearBuilt: "", 
+  yearBuilt: "1990", 
   role: "owner", 
   units: [],
 });
@@ -1111,41 +1111,50 @@ data.append("minLeaseTerm", formData.minLeaseTerm);
 														<Label className="text-sm font-semibold text-gray-700">
 															Unit Listing Type / የክፍል ዝርዝር አይነት *
 														</Label>
-														<RadioGroup
-															value={unit.listingType}
-															onValueChange={(value) =>
-																handleUnitChange(index, "listingType", value)
-															}
-															className="flex flex-col sm:flex-row gap-4"
-														>
-															<div className="flex items-center space-x-2">
-																<RadioGroupItem
-																	value="rent"
-																	id={`rent-${index}`}
-																/>
-																<Label htmlFor={`rent-${index}`}>
-																	For Rent / ለኪራይ
-																</Label>
-															</div>
-															<div className="flex items-center space-x-2">
-																<RadioGroupItem
-																	value="sell"
-																	id={`sell-${index}`}
-																/>
-																<Label htmlFor={`sell-${index}`}>
-																	For Sale / ለሽያጭ
-																</Label>
-															</div>
-															<div className="flex items-center space-x-2">
-																<RadioGroupItem
-																	value="both"
-																	id={`both-${index}`}
-																/>
-																<Label htmlFor={`both-${index}`}>
-																	Both / ለኪራይ እና ለሽያጭ
-																</Label>
-															</div>
-														</RadioGroup>
+													<RadioGroup
+  value={unit.listingType}
+  onValueChange={(value) =>
+    handleUnitChange(index, "listingType", value)
+  }
+  className="flex flex-col sm:flex-row gap-4"
+>
+  {(formData.listingType === "rent" || formData.listingType === "both") && (
+    <div className="flex items-center space-x-2">
+      <RadioGroupItem
+        value="rent"
+        id={`rent-${index}`}
+      />
+      <Label htmlFor={`rent-${index}`}>
+        For Rent / ለኪራይ
+      </Label>
+    </div>
+  )}
+
+  {(formData.listingType === "sell" || formData.listingType === "both") && (
+    <div className="flex items-center space-x-2">
+      <RadioGroupItem
+        value="sell"
+        id={`sell-${index}`}
+      />
+      <Label htmlFor={`sell-${index}`}>
+        For Sale / ለሽያጭ
+      </Label>
+    </div>
+  )}
+
+  {formData.listingType === "both" && (
+    <div className="flex items-center space-x-2">
+      <RadioGroupItem
+        value="both"
+        id={`both-${index}`}
+      />
+      <Label htmlFor={`both-${index}`}>
+        Both / ለኪራይ እና ለሽያጭ
+      </Label>
+    </div>
+  )}
+</RadioGroup>
+
 													</div>
 													<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 														<div className="space-y-2">

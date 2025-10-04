@@ -17,11 +17,14 @@ let PurchasePayment = class PurchasePayment {
     sale;
     saleId;
     amount;
+    totalCost;
     paymentMethod;
     referenceNumber;
     notes;
     status;
+    date;
     createdAt;
+    rejectionReason;
 };
 exports.PurchasePayment = PurchasePayment;
 __decorate([
@@ -42,6 +45,10 @@ __decorate([
     __metadata("design:type", Number)
 ], PurchasePayment.prototype, "amount", void 0);
 __decorate([
+    (0, typeorm_1.Column)('decimal', { precision: 12, scale: 2, nullable: true }),
+    __metadata("design:type", Object)
+], PurchasePayment.prototype, "totalCost", void 0);
+__decorate([
     (0, typeorm_1.Column)(),
     __metadata("design:type", String)
 ], PurchasePayment.prototype, "paymentMethod", void 0);
@@ -50,17 +57,25 @@ __decorate([
     __metadata("design:type", String)
 ], PurchasePayment.prototype, "referenceNumber", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ nullable: true }),
-    __metadata("design:type", String)
+    (0, typeorm_1.Column)({ type: 'text', nullable: true }),
+    __metadata("design:type", Object)
 ], PurchasePayment.prototype, "notes", void 0);
 __decorate([
     (0, typeorm_1.Column)({ default: 'pending' }),
     __metadata("design:type", String)
 ], PurchasePayment.prototype, "status", void 0);
 __decorate([
+    (0, typeorm_1.Column)({ type: 'timestamp', nullable: true }),
+    __metadata("design:type", Date)
+], PurchasePayment.prototype, "date", void 0);
+__decorate([
     (0, typeorm_1.CreateDateColumn)(),
     __metadata("design:type", Date)
 ], PurchasePayment.prototype, "createdAt", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'text', nullable: true }),
+    __metadata("design:type", Object)
+], PurchasePayment.prototype, "rejectionReason", void 0);
 exports.PurchasePayment = PurchasePayment = __decorate([
     (0, typeorm_1.Entity)('purchase_payments')
 ], PurchasePayment);

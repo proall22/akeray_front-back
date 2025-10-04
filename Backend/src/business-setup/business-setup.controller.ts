@@ -19,26 +19,27 @@ export class BusinessSetupController {
     return this.businessService.createOrUpdate(ownerId, dto);
   }
   
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.OWNER, Role.ADMIN, Role.TENANT)
 @Get('owner/business-setup')
+@Roles(Role.OWNER, Role.ADMIN)
 async getSetup(@Req() req: Request) {
-  const user = req.user as any;
-  
-  let ownerId: number;
-
-  if (user.role === Role.TENANT) {
-    const tenantId = user.id;
-    const owner = await this.businessService.findOwnerByTenantId(tenantId);
-    if (!owner) {
-      throw new NotFoundException(`Owner not found for tenant ${tenantId}`);
-    }
-    ownerId = owner.id;
-  } else {
-    ownerId = user.id;
-  }
-  
+  const ownerId = (req.user as any).id;
   return this.businessService.getByOwner(ownerId);
 }
+
+
+@Roles(Role.TENANT)
+@Get('tenant/business-setup')
+async getSetupForTenant(@Req() req: Request) {
+  const tenantId = (req.user as any).id;
+
+  const result = await this.businessService.getBusinessSetupWithTenants(tenantId);
+
+  if (!result?.businessSetup) {
+    throw new NotFoundException(`Business setup not found for tenant ${tenantId}`);
+  }
+
+  return result.businessSetup;
+}
+
 
 }

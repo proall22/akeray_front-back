@@ -23,18 +23,28 @@ export class PurchasePayment {
   @Column('decimal', { precision: 12, scale: 2 })
   amount: number;
 
+@Column('decimal', { precision: 12, scale: 2, nullable: true })
+totalCost: number | null;
+
   @Column()
   paymentMethod: string;
 
   @Column()
   referenceNumber: string;
 
-  @Column({ nullable: true })
-  notes: string;
+@Column({ type: 'text', nullable: true })
+notes: string | null;
 
   @Column({ default: 'pending' })
   status: string;
 
+    @Column({ type: 'timestamp', nullable: true }) 
+  date?: Date;
+
   @CreateDateColumn()
   createdAt: Date;
+
+ @Column({ type: 'text', nullable: true })
+rejectionReason: string | null;
+
 }

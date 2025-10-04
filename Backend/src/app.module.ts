@@ -15,7 +15,6 @@ import { OwnerDashboardModule } from './owner/owner-dashboard/owner-dashboard.mo
 import { OwnerModule } from './owner/owner.module';
 import { UnitsModule } from './units/units.module';
 import { PropertyModule } from './properties/properties.module';
-
 import { User } from './iam/users/entities/user.entity';
 import { Lease } from './leases/lease.entity';  
 import { Payment } from './payments/payment.entity';
@@ -26,6 +25,8 @@ import { Tenant } from './tenant/entities/tenant.entity';
 import { Owner } from './owner/entities/owner.entity';
 import { Admin } from './admin/entities/admin.entity';
 import { MaintenanceRequest } from './tenant/maintenance/maintenance.entity'; 
+import { Notification } from './notifications/notification.entity'; 
+
 import { Landlord } from './landlord/landlord.entity';
 import { Amenity } from './amenity/amenity.entity';
 
@@ -38,10 +39,11 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { SalesModule } from './sales/sales.module';
 import { PurchasePayment } from './purchase/PurchasePayment.entity';
 import { PurchasePaymentModule } from './purchase/PurchasePaymentModule';
-import { InvoicesModule } from './invoice/invoices.module';
+import { InvoiceModule } from './invoice/invoice.module';
 import { Invoice } from './invoice/invoice.entity';
 import { BusinessSetupModule } from './business-setup/business-setup.module';
  import { BusinessSetup } from './business-setup/business-setup.entity';
+ import { ScheduleModule } from '@nestjs/schedule';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -71,7 +73,8 @@ import { BusinessSetupModule } from './business-setup/business-setup.module';
             Amenity,
             PurchasePayment,
             Invoice,
-            BusinessSetup
+            BusinessSetup,
+            Notification
             
           ],
           synchronize: dbConfig.synchronize,
@@ -80,6 +83,7 @@ import { BusinessSetupModule } from './business-setup/business-setup.module';
       },
       inject: [ConfigService],
     }),
+   ScheduleModule.forRoot(),
     AuthModule,
     AdminModule,
     UsersModule,
@@ -97,7 +101,7 @@ import { BusinessSetupModule } from './business-setup/business-setup.module';
     DashboardModule,
     SalesModule,
     PurchasePaymentModule,
-    InvoicesModule,
+    InvoiceModule,
    BusinessSetupModule,
 
   ],

@@ -4,16 +4,18 @@ import { OwnerService } from '../owner/owner.service';
 import { TenantService } from '../tenant/tenant.service';
 import { CreateOwnerDto } from '../owner/dto/create-owner.dto';
 export declare class AuthService {
-    private jwtService;
-    private adminService;
-    private ownerService;
-    private tenantService;
+    private readonly jwtService;
+    private readonly adminService;
+    private readonly ownerService;
+    private readonly tenantService;
     private readonly logger;
+    private readonly resetPasswordSecret;
+    private readonly resetPasswordExpiresIn;
+    private readonly jwtSecret;
+    private readonly jwtRefreshSecret;
+    private readonly jwtExpiresIn;
+    private readonly jwtRefreshExpiresIn;
     constructor(jwtService: JwtService, adminService: AdminService, ownerService: OwnerService, tenantService: TenantService);
-    private jwtSecret;
-    private jwtRefreshSecret;
-    private jwtExpiresIn;
-    private jwtRefreshExpiresIn;
     getTokens(id: number, email: string, role: string): Promise<{
         accessToken: string;
         refreshToken: string;
@@ -62,4 +64,9 @@ export declare class AuthService {
         refreshToken: string;
         message: string;
     }>;
+    generateResetToken(email: string, role: string): Promise<string>;
+    verifyResetToken(token: string): Promise<{
+        email: string;
+    }>;
+    updateUserPassword(email: string, newPassword: string): Promise<void>;
 }

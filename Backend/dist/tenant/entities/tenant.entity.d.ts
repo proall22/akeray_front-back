@@ -3,6 +3,7 @@ import { Property } from '../../properties/entities/property.entity';
 import { Payment } from '../../payments/payment.entity';
 import { MaintenanceRequest } from '../maintenance/maintenance.entity';
 import { Lease } from '../../leases/lease.entity';
+import { Notification } from '../../notifications/notification.entity';
 import { Sale } from '../../sales/sales.entity';
 export declare class Tenant {
     id: number;
@@ -30,9 +31,16 @@ export declare class Tenant {
     status: AccountStatus;
     property?: Property;
     propertyId?: number | null;
+    notifications: Notification[];
     payments: Payment[];
     maintenanceRequests: MaintenanceRequest[];
     leases: Lease[];
     sales: Sale[];
+    createdAt: Date;
+    updatedAt: Date;
     profileImage: string | null;
+    bio: string | null;
+    emergencyContactName: string | null;
+    emergencyContactPhone: string | null;
+    emergencyContactRelation: string | null;
 }

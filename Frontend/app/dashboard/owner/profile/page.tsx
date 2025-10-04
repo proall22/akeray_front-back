@@ -42,6 +42,9 @@ interface OwnerProfile {
   email: string;
   phone: string;
   address: string;
+  createdAt:string
+  updatedAt:string
+  status:string
   city: string;
   bio: string;
   company: string;
@@ -70,7 +73,6 @@ interface BusinessSetup {
   invoiceFooter: string;
 }
 
-// Union type for keys of OwnerProfile or BusinessSetup
 type OwnerOrBusinessKey = keyof OwnerProfile | keyof BusinessSetup;
 
 export default function OwnerProfilePage() {
@@ -81,140 +83,153 @@ export default function OwnerProfilePage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const { toast } = useToast();
 
-  useEffect(() => {
-    const token = localStorage.getItem("accessToken");
-    if (!token) {
-      setError("No access token found");
-      setIsLoading(false);
-      return;
+useEffect(() => {
+  const token = localStorage.getItem("accessToken");
+  if (!token) {
+    setError("No access token found");
+    setIsLoading(false);
+    return;
+  }
+
+ const fetchData = async () => {
+  try {
+    setIsLoading(true);
+    const ownerRes = await api.get<OwnerProfile>("/owners/profile", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    let profileImage = ownerRes.data.profileImage || "";
+    const baseUrl = "http://localhost:5000";
+    while (profileImage.startsWith(baseUrl + baseUrl)) {
+      profileImage = profileImage.replace(baseUrl, "");
+    }
+    if (profileImage.startsWith(baseUrl)) {
+      profileImage = profileImage.replace(baseUrl, "");
     }
 
-    const fetchOwner = async () => {
-      try {
-        setIsLoading(true);
-        const response = await api.get<OwnerProfile>("/owners/profile", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setFormData(response.data);
-        setError(null);
-      } catch (err: any) {
-        console.error("Error fetching owner profile", err.response?.data || err);
-        setError("Failed to load owner profile");
-        setFormData(null);
-      } finally {
-        setIsLoading(false);
-      }
+    let combinedData: OwnerProfile = {
+      ...ownerRes.data,
+      profileImage,
+      businessSetup: {} as BusinessSetup,
     };
 
-    fetchOwner();
-  }, []);
+    const businessRes = await api.get<BusinessSetup>("/owner/business-setup", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
 
-  useEffect(() => {
-    const fetchSetup = async () => {
-      try {
-        setIsLoading(true);
-        const token = localStorage.getItem("accessToken");
-        if (!token) {
-          throw new Error("No access token found");
-        }
-        const res = await api.get("/owner/business-setup", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        console.log("Business setup:", res.data); // optional
-      } catch (err: any) {
-        console.error(err);
-        setError("Failed to load business setup, Please Fill Business SetUp First!");
-      } finally {
-        setIsLoading(false);
-      }
+    combinedData = {
+      ...combinedData,
+      businessSetup: businessRes.data,
     };
 
-    fetchSetup();
-  }, []);
+    setFormData(combinedData);
+    setError(null);
+  } catch (err) {
+    console.error(err);
+    setError("Failed to load profile or business setup");
+    setFormData(null);
+  } finally {
+    setIsLoading(false);
+  }
+};
 
-  // Update either OwnerProfile or nested BusinessSetup keys
-  const handleInputChange = (field: OwnerOrBusinessKey, value: string | boolean) => {
-    if (!formData) return;
+  fetchData();
+}, []);
 
-    if (field in formData.businessSetup) {
-      setFormData({
-        ...formData,
-        businessSetup: {
-          ...formData.businessSetup,
-          [field]: value,
-        },
-      });
-    } else {
-      setFormData({
-        ...formData,
+
+
+ const handleInputChange = (field: OwnerOrBusinessKey, value: string | boolean) => {
+  if (!formData) return;
+
+  if (formData.businessSetup && field in formData.businessSetup) {
+    setFormData({
+      ...formData,
+      businessSetup: {
+        ...formData.businessSetup,
         [field]: value,
-      });
+      },
+    });
+  } else {
+    setFormData({
+      ...formData,
+      [field]: value,
+    });
+  }
+};
+
+
+const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  if (!e.target.files?.[0]) return;
+  const file = e.target.files[0];
+  const token = localStorage.getItem("accessToken");
+
+  if (!file.type.startsWith("image/")) {
+    toast({
+      title: "Invalid file type",
+      description: "Only image files are allowed",
+      variant: "destructive",
+    });
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    toast({
+      title: "File too large",
+      description: "Maximum file size is 5MB",
+      variant: "destructive",
+    });
+    return;
+  }
+
+  const formPayload = new FormData();
+  formPayload.append("profileImage", file);
+
+  try {
+    setIsLoading(true);
+
+    const response = await api.post<{ profileImageUrl: string }>(
+      "/owners/upload-profile-image",
+      formPayload,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "multipart/form-data",
+        },
+      }
+    );
+
+    const imageUrl = response.data.profileImageUrl.startsWith("http")
+      ? response.data.profileImageUrl
+      : `http://localhost:5000${response.data.profileImageUrl}`;
+
+    setFormData((prev) =>
+      prev
+        ? {
+            ...prev,
+            profileImage: imageUrl,
+          }
+        : prev
+    );
+
+    toast({
+      title: "Avatar Updated",
+      description: "Profile image uploaded successfully",
+    });
+  } catch (error: any) {
+    const message = error.response?.data?.message || "Failed to upload profile image";
+    toast({
+      title: "Upload Failed",
+      description: message,
+      variant: "destructive",
+    });
+  } finally {
+    setIsLoading(false);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
     }
-  };
+  }
+};
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files?.[0]) return;
-    const file = e.target.files[0];
-
-    if (!file.type.startsWith("image/")) {
-      toast({
-        title: "Invalid file type",
-        description: "Only image files are allowed",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast({
-        title: "File too large",
-        description: "Maximum file size is 5MB",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const formPayload = new FormData();
-    formPayload.append("profileImage", file);
-
-    try {
-      setIsLoading(true);
-
-      const response = await api.post<{ profileImageUrl: string }>(
-        "/tenant/upload-profile-image",
-        formPayload,
-        {
-          headers: { "Content-Type": "multipart/form-data" },
-        }
-      );
-
-      const imageUrl = response.data.profileImageUrl.startsWith("http")
-        ? response.data.profileImageUrl
-        : `http://localhost:5000${response.data.profileImageUrl}`;
-
-      setFormData((prev) =>
-        prev
-          ? {
-              ...prev,
-              profileImage: imageUrl,
-            }
-          : prev
-      );
-
-      toast({
-        title: "Avatar Updated",
-        description: "Profile image uploaded successfully",
-      });
-    } catch (error) {
-      toast({
-        title: "Upload Failed",
-        description: "Failed to upload profile image",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleButtonClick = () => {
     fileInputRef.current?.click();
@@ -224,33 +239,56 @@ export default function OwnerProfilePage() {
     handleImageUpload(e);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData) return;
-    setIsLoading(true);
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  if (!formData) return;
+  setIsLoading(true);
+  try {
+    const token = localStorage.getItem("accessToken");
+
+    let profileImagePath = formData.profileImage;
     try {
-      const token = localStorage.getItem("accessToken");
-      await api.patch("/owners/profile", formData, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      toast({
-        title: "Profile Updated Successfully",
-        description: "Your profile information has been updated",
-      });
-      setIsEditing(false);
-    } catch (e) {
-      toast({
-        title: "Update Failed",
-        description: "There was a problem updating your profile",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
+      const url = new URL(profileImagePath);
+      profileImagePath = url.pathname;
+    } catch {
     }
-  };
+
+    const payload = {
+      ...formData,
+      profileImage: profileImagePath,
+    };
+
+    await api.patch("/owners/profile", payload, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    toast({
+      title: "Profile Updated Successfully",
+      description: "Your profile information has been updated",
+    });
+    setIsEditing(false);
+  } catch (e) {
+    toast({
+      title: "Update Failed",
+      description: "There was a problem updating your profile",
+      variant: "destructive",
+    });
+  } finally {
+    setIsLoading(false);
+  }
+};
+
 
   if (isLoading) {
-    return <p>Loading...</p>;
+      return (
+    <div className="flex flex-col justify-center items-center h-64 space-y-4">
+      <div className="w-7 h-7 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
+        <div className="w-full h-full bg-white rounded-full m-1"></div>
+      </div>
+      <p className="text-blue-600 text-sm font-medium animate-pulse">
+        <span className="animate-bounce">...</span>
+      </p>
+    </div>
+  );
   }
 
   if (error) {
@@ -399,14 +437,15 @@ export default function OwnerProfilePage() {
 								</CardHeader>
 								<CardContent className="space-y-4">
 									<div className="flex justify-center mb-6">
-										<div className="relative">
+<div className="relative">
   <Avatar className="h-24 w-24 ring-4 ring-emerald-200">
     <AvatarImage
       src={
-        formData?.profileImage && formData.profileImage !== ""
-          ? formData.profileImage
-          : "/placeholder-user.jpg"
-      }
+  formData?.profileImage && formData.profileImage.trim() !== ""
+    ? `http://localhost:5000${formData.profileImage}`  
+    : "/placeholder-user.jpg"
+}
+
       alt="User profile image"
     />
     <AvatarFallback className="bg-gradient-to-br from-emerald-500 to-blue-500 text-white font-bold text-2xl">
@@ -428,12 +467,15 @@ export default function OwnerProfilePage() {
         size="sm"
         className="absolute -bottom-2 -right-2 rounded-full h-8 w-8 p-0"
         onClick={handleButtonClick}
+        aria-label="Upload profile image"
+        title="Upload profile image"
       >
         <Camera className="h-4 w-4" />
       </Button>
     </>
   )}
-</div>
+ </div>
+
 
 									</div>
 
@@ -572,7 +614,7 @@ export default function OwnerProfilePage() {
 										<Label htmlFor="businessName">Business Name</Label>
 										<Input
   id="businessName"
-  value={formData.businessSetup?.businessName || 'Akeray Properties'}
+  value={formData.businessSetup?.businessName ?? ''}
   onChange={(e) => 
     setFormData(prev => {
       if (!prev) return prev;
@@ -729,19 +771,19 @@ export default function OwnerProfilePage() {
 											<div className="flex justify-between">
 												<span className="text-gray-600">Member Since:</span>
 												<span className="font-medium">
-													{new Date(formData.joinDate).toLocaleDateString()}
+													{new Date(formData.createdAt).toLocaleDateString()}
 												</span>
 											</div>
 											<div className="flex justify-between">
 												<span className="text-gray-600">Last Login:</span>
 												<span className="font-medium">
-													{new Date(formData.lastLogin).toLocaleString()}
+													{new Date(formData.updatedAt).toLocaleString()}
 												</span>
 											</div>
 											<div className="flex justify-between">
 												<span className="text-gray-600">Account Status:</span>
 												<Badge className="bg-emerald-100 text-emerald-800">
-													Verified
+														{formData.status}
 												</Badge>
 											</div>
 										</div>

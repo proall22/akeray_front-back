@@ -5,8 +5,8 @@ import { AuthController } from './auth.controller';
 import { UsersModule } from '../iam/users/users.module';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { RolesGuard } from './guards/roles.guard';
-import { AdminModule } from '../admin/admin.module'; 
-import { OwnerModule } from '../owner/owner.module'; 
+import { AdminModule } from '../admin/admin.module';
+import { OwnerModule } from '../owner/owner.module';
 import { TenantModule } from '../tenant/tenant.module';
 import { MailModule } from './email/mail.module'; 
 
@@ -14,10 +14,10 @@ import { MailModule } from './email/mail.module';
   imports: [
     forwardRef(() => UsersModule),
     JwtModule.register({}),
-    forwardRef(() => AdminModule),   
-    forwardRef(() => OwnerModule),   
+    forwardRef(() => AdminModule),
+    forwardRef(() => OwnerModule),
     forwardRef(() => TenantModule),
-    MailModule,
+    forwardRef(() => MailModule), 
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, RolesGuard],

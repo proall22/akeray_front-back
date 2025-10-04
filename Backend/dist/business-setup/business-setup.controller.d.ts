@@ -6,4 +6,5 @@ export declare class BusinessSetupController {
     constructor(businessService: BusinessSetupService);
     createOrUpdate(req: Request, dto: CreateBusinessSetupDto): Promise<import("./business-setup.entity").BusinessSetup>;
     getSetup(req: Request): Promise<import("./business-setup.entity").BusinessSetup>;
+    getSetupForTenant(req: Request): Promise<import("./business-setup.entity").BusinessSetup>;
 }

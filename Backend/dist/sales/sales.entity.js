@@ -22,6 +22,7 @@ let Sale = class Sale {
     property;
     unit;
     salePrice;
+    totalCost;
     fullName;
     phone;
     email;
@@ -43,6 +44,15 @@ let Sale = class Sale {
     status;
     createdAt;
     agreement;
+    get registrationFee() {
+        return this.agreement?.registrationFee ?? 0;
+    }
+    get legalFee() {
+        return this.agreement?.legalFee ?? 0;
+    }
+    get titleTransferFee() {
+        return this.agreement?.titleTransferFee ?? 0;
+    }
     payments;
     setAgreement() {
         const closingDate = new Date();
@@ -54,8 +64,18 @@ let Sale = class Sale {
             registrationFee: 15000,
         };
     }
+    calculateTotalCost() {
+        this.totalCost =
+            (this.salePrice ?? 0) +
+                (this.agreement?.registrationFee ?? 0) +
+                (this.agreement?.legalFee ?? 0) +
+                (this.agreement?.titleTransferFee ?? 0);
+    }
     tenant;
     tenantId;
+    digitalSignature;
+    confirmDetails;
+    uploadedDocuments;
 };
 exports.Sale = Sale;
 __decorate([
@@ -84,6 +104,10 @@ __decorate([
     (0, typeorm_1.Column)(),
     __metadata("design:type", Number)
 ], Sale.prototype, "salePrice", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", Number)
+], Sale.prototype, "totalCost", void 0);
 __decorate([
     (0, typeorm_1.Column)(),
     __metadata("design:type", String)
@@ -157,7 +181,7 @@ __decorate([
     __metadata("design:type", String)
 ], Sale.prototype, "purchaseType", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ default: 'pending' }),
+    (0, typeorm_1.Column)({ default: 'unpaid' }),
     __metadata("design:type", String)
 ], Sale.prototype, "status", void 0);
 __decorate([
@@ -179,6 +203,13 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], Sale.prototype, "setAgreement", null);
 __decorate([
+    (0, typeorm_1.BeforeInsert)(),
+    (0, typeorm_1.BeforeUpdate)(),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], Sale.prototype, "calculateTotalCost", null);
+__decorate([
     (0, typeorm_1.ManyToOne)(() => tenant_entity_1.Tenant, (tenant) => tenant.sales, { onDelete: 'CASCADE', eager: true }),
     (0, typeorm_1.JoinColumn)({ name: 'tenantId' }),
     __metadata("design:type", tenant_entity_1.Tenant)
@@ -187,6 +218,18 @@ __decorate([
     (0, typeorm_1.Column)({ type: 'uuid' }),
     __metadata("design:type", String)
 ], Sale.prototype, "tenantId", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], Sale.prototype, "digitalSignature", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ default: false }),
+    __metadata("design:type", Boolean)
+], Sale.prototype, "confirmDetails", void 0);
+__decorate([
+    (0, typeorm_1.Column)('text', { array: true, nullable: true }),
+    __metadata("design:type", Array)
+], Sale.prototype, "uploadedDocuments", void 0);
 exports.Sale = Sale = __decorate([
     (0, typeorm_1.Entity)('sales')
 ], Sale);

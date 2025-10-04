@@ -267,9 +267,11 @@ let OwnerService = class OwnerService {
             owner.password = await bcrypt.hash(data.password, 10);
         }
         const updatableFields = [
-            'firstName', 'lastName', 'phone', 'address', 'city', 'bio',
-            'company', 'businessLicense', 'taxId', 'profileImage',
-            'bankAccount', 'bankName', 'tinNumber', 'businessName', 'vatNumber'
+            'firstname', 'lastname', 'phone', 'location', 'city', 'googleMapLink',
+            'bio', 'company', 'businessLicense', 'taxId', 'profileImage',
+            'bankAccount', 'bankName', 'tinNumber', 'businessName', 'vatNumber',
+            'ownershipProofUrl', 'emergencyContact', 'emergencyPhone', 'rejectionReason',
+            'agreementsAccepted'
         ];
         updatableFields.forEach((field) => {
             if (data[field] !== undefined) {
@@ -277,6 +279,9 @@ let OwnerService = class OwnerService {
             }
         });
         return this.ownerRepo.save(owner);
+    }
+    async updatePassword(email, newHashedPassword) {
+        await this.ownerRepo.update({ email }, { password: newHashedPassword });
     }
 };
 exports.OwnerService = OwnerService;

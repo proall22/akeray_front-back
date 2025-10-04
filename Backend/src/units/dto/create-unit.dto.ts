@@ -33,9 +33,10 @@ export class CreateUnitDto {
   @IsPositive()
   monthlyRent: number;
  
-   @IsNumber()
-  @IsPositive()
-   salePrice?: number;
+@IsOptional()
+@IsNumber()
+@IsPositive()
+salePrice?: number;
 
   @IsOptional()
   @IsNumber()

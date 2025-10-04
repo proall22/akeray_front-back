@@ -12,6 +12,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.CreateInvoiceDto = void 0;
 const class_validator_1 = require("class-validator");
 const class_transformer_1 = require("class-transformer");
+const invoice_status_enum_1 = require("../../shared/enums/invoice-status.enum");
 class CreateInvoiceDto {
     tenantId;
     propertyId;
@@ -19,11 +20,14 @@ class CreateInvoiceDto {
     invoiceType;
     status;
     amount;
+    vatAmount;
     description;
     notes;
     vatIncluded;
     sendImmediately;
     dueDate;
+    month;
+    year;
 }
 exports.CreateInvoiceDto = CreateInvoiceDto;
 __decorate([
@@ -51,7 +55,7 @@ __decorate([
 ], CreateInvoiceDto.prototype, "invoiceType", void 0);
 __decorate([
     (0, class_validator_1.IsNotEmpty)(),
-    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsEnum)(invoice_status_enum_1.InvoiceStatus),
     __metadata("design:type", String)
 ], CreateInvoiceDto.prototype, "status", void 0);
 __decorate([
@@ -60,6 +64,12 @@ __decorate([
     (0, class_transformer_1.Type)(() => Number),
     __metadata("design:type", Number)
 ], CreateInvoiceDto.prototype, "amount", void 0);
+__decorate([
+    (0, class_validator_1.IsNotEmpty)(),
+    (0, class_validator_1.IsNumber)(),
+    (0, class_transformer_1.Type)(() => Number),
+    __metadata("design:type", Number)
+], CreateInvoiceDto.prototype, "vatAmount", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
@@ -82,7 +92,22 @@ __decorate([
 ], CreateInvoiceDto.prototype, "sendImmediately", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsDateString)(),
-    __metadata("design:type", String)
+    (0, class_transformer_1.Type)(() => Date),
+    (0, class_validator_1.IsDate)(),
+    __metadata("design:type", Date)
 ], CreateInvoiceDto.prototype, "dueDate", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsNumber)(),
+    (0, class_validator_1.Min)(1),
+    (0, class_validator_1.Max)(12),
+    (0, class_transformer_1.Type)(() => Number),
+    __metadata("design:type", Number)
+], CreateInvoiceDto.prototype, "month", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsNumber)(),
+    (0, class_transformer_1.Type)(() => Number),
+    __metadata("design:type", Number)
+], CreateInvoiceDto.prototype, "year", void 0);
 //# sourceMappingURL=create-invoice.dto.js.map

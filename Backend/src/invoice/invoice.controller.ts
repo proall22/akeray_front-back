@@ -26,6 +26,25 @@ export class InvoiceController {
     return this.invoiceService.createInvoice(ownerId, dto);
   }
 
+
+  @Roles(Role.ADMIN)
+@Get('admin/invoices')
+async getAllInvoicesForAdmin() {
+  return this.invoiceService.getAllInvoices(); 
+}
+
+@Roles(Role.ADMIN)
+@Get('admin/invoices/:id')
+async getAdminInvoiceById(@Param('id') invoiceId: string) {
+  const invoice = await this.invoiceService.getInvoiceById(invoiceId);
+
+  if (!invoice) {
+    throw new NotFoundException(`Invoice with ID ${invoiceId} not found`);
+  }
+
+  return invoice;
+}
+
 @Roles(Role.OWNER, Role.ADMIN)
 @Get('owner/invoices/:id')
 async getOwnerInvoiceById(

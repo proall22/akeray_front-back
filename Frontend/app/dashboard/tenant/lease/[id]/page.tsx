@@ -266,7 +266,7 @@ function formatDate(dateString?: string) {
 						<Button
 							variant="outline"
 							asChild
-							className="border-emerald-300 hover:bg-emerald-50"
+							className="!border-emerald-300 hover:bg-emerald-50"
 						>
 							<Link href="/dashboard/tenant/lease">
 								<ArrowLeft className="h-4 w-4 mr-2" />
@@ -295,13 +295,6 @@ function formatDate(dateString?: string) {
 						</div>
 						<div className="flex space-x-3">
 							
-							<Button
-								variant="outline"
-								className="border-emerald-300 hover:bg-emerald-50 bg-transparent"
-							>
-								<Download className="h-4 w-4 mr-2" />
-								Download PDF
-							</Button>
 			  <Button className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300">
 							   <Link href={`/dashboard/tenant/lease/renewal`}>
 									 <FileText className="h-4 w-4 mr-2" />

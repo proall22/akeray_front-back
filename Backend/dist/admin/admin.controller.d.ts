@@ -6,6 +6,9 @@ export declare class AdminController {
     private readonly configService;
     constructor(adminService: AdminService, configService: ConfigService);
     getProfile(req: Request): Promise<import("./entities/admin.entity").Admin>;
+    uploadProfileImage(file: Express.Multer.File, req: Request): Promise<{
+        profileImageUrl: string;
+    }>;
     getPropertyPerformanceAdmin(req: Request & {
         user: any;
     }, startDateStr?: string, endDateStr?: string, ownerIdStr?: string): Promise<{
@@ -72,4 +75,28 @@ export declare class AdminController {
         rate: number;
         trend: string;
     }[]>;
+    updateProfile(req: Request, body: any): Promise<import("./entities/admin.entity").Admin>;
+    getAllPropertyActivities(req: Request & {
+        user: any;
+    }): Promise<({
+        id: string;
+        type: string;
+        message: string;
+        date: string;
+        status: "pending" | "rejected" | "paid" | "unpaid" | "verified" | "overdue";
+        amount: string;
+        tenantId: number;
+        tenantName: string;
+        property: string;
+        unitNumber: string;
+    } | {
+        id: number;
+        type: string;
+        message: string;
+        date: string;
+        priority: import("../tenant/maintenance/maintenance.entity").Priority;
+        status: string;
+        tenantName: string;
+        property: string;
+    })[]>;
 }

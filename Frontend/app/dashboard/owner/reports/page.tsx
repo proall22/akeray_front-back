@@ -177,40 +177,47 @@ const [lastMonthRevenue, setLastMonthRevenue] = useState(0);
   
       fetchLeases();
     }, []);
-   let occupancyPercent = 0;
+// For total occupancy across all properties
+let totalOccupiedUnits = 0;
+let totalAvailableUnits = 0;
 
-  if (propertyPerformance.length > 0) {
-    const propertyName = propertyPerformance[0].property; 
+// Fix: iterate all properties, not just the first one
+properties.forEach((property) => {
+  const units = Array.isArray(property.units) ? property.units : [];
 
-    const matchedProperty = properties.find(p => p.name === propertyName);
-
-    if (matchedProperty && Array.isArray(matchedProperty.units)) {
-      const occupiedUnits = matchedProperty.units.filter(
-        u => u.status.toLowerCase() === "occupied"
-      ).length;
-
-      occupancyPercent = Math.round(
-        (occupiedUnits / matchedProperty.totalUnits) * 100
-      );
-    }
+  // Handle standalone property (no units)
+  if (units.length === 0 && property.totalUnits === 1) {
+    totalOccupiedUnits += 1;
+    totalAvailableUnits += 1;
+  } else {
+    const occupied = units.filter((u) => u.status?.toLowerCase() === "occupied").length;
+    totalOccupiedUnits += occupied;
+    totalAvailableUnits += property.totalUnits;
   }
+});
 
-  const totalMonthlyRent = propertyPerformance.reduce((sum, p) => {
-    const propertyRent = p.units?.reduce((unitSum, unit) => unitSum + unit.monthlyRent, 0) || 0;
-    return sum + propertyRent;
-  }, 0);
+const occupancyPercent = totalAvailableUnits > 0
+  ? Math.round((totalOccupiedUnits / totalAvailableUnits) * 100)
+  : 0;
 
+// Total monthly rent across all properties (only if `units` are available)
+const totalMonthlyRent = propertyPerformance.reduce((sum, p) => {
+  const propertyRent = p.units?.reduce((unitSum, unit) => unitSum + unit.monthlyRent, 0) || 0;
+  return sum + propertyRent;
+}, 0);
+
+// Sum of pricePerUnit * totalUnits
 const totalPricePerUnit = propertyPerformance.reduce(
   (sum, p) => sum + p.totalUnits * p.pricePerUnit,
   0
 );
 
+// Revenue calculation and conversion
 const totalRevenue = totalMonthlyRent - totalPricePerUnit;
 const revenuePercentage = (totalRevenue / 100000).toFixed(2);
 
 
   const filteredPayments = payments.filter((payment) => {
-    // Get tenant name from payment.tenant if it's a string or has a name property
     let tenantName = '';
   
     if (typeof payment.tenant === 'string') {
@@ -218,7 +225,6 @@ const revenuePercentage = (totalRevenue / 100000).toFixed(2);
     } else if (payment.tenant && 'name' in payment.tenant && payment.tenant.name) {
       tenantName = payment.tenant.name;
     } else if (payment.lease?.tenant) {
-      // fallback to lease tenant's firstname + lastname if available
       const first = payment.lease.tenant.firstname ?? '';
       const last = payment.lease.tenant.lastname ?? '';
       tenantName = `${first} ${last}`.trim();
@@ -495,7 +501,7 @@ const getPaymentHistoryColor = (history: string) => {
 
 				<div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
 					{/* Revenue Chart */}
-				{/* Revenue Chart */}
+		
 <div
   className="animate-in fade-in slide-in-from-left-4 duration-700 delay-1050"
   style={{ animationFillMode: "forwards" }}
@@ -580,25 +586,33 @@ const getPaymentHistoryColor = (history: string) => {
             <CardDescription>Occupancy and revenue by property</CardDescription>
           </CardHeader>
           <CardContent>
-             {propertyPerformance.map((property, index) => {
-const matchedProperty = properties.find(p => p.name === property.property);
-  
+{propertyPerformance.map((property, index) => {
+  const matchedProperty = properties.find(p => p.name === property.property);
+
   if (!matchedProperty) {
     console.warn(`No matching property for ${property.property}`);
     return null;
   }
-  
+
   if (!Array.isArray(matchedProperty.units)) {
     console.warn(`No units array for property ${matchedProperty.name}`);
     return null;
   }
 
-  const occupiedUnits = matchedProperty.units.filter(u => u.status?.toLowerCase() === "occupied").length;
-  const occupancyPercent = Math.round((occupiedUnits / matchedProperty.totalUnits) * 100);
+  let occupancyPercent = 0;
+  let occupiedUnits = 0;
+
+  if (matchedProperty.units.length === 0 && matchedProperty.totalUnits === 1) {
+    occupancyPercent = 100;
+    occupiedUnits = 1;
+  } else {
+    occupiedUnits = matchedProperty.units.filter(u => u.status?.toLowerCase() === "occupied").length;
+    occupancyPercent = Math.round((occupiedUnits / matchedProperty.totalUnits) * 100);
+  }
+
   return (
     <div key={index} className="space-y-3">
       <div className="flex items-center justify-between">
-		
         <div className="flex items-center space-x-3">
           <MapPin className="h-4 w-4 text-gray-400" />
           <span className="text-sm font-semibold text-gray-900">
@@ -635,6 +649,7 @@ const matchedProperty = properties.find(p => p.name === property.property);
     </div>
   );
 })}
+
           </CardContent>
         </Card>
 					</div>

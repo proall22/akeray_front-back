@@ -10,6 +10,7 @@ import { Lease } from '../leases/lease.entity';
 
 import { TenantService } from './tenant.service';
 import { TenantController } from './tenant.controller';
+import { Notification } from '../notifications/notification.entity';
 
 import { MailModule } from '../auth/email/mail.module';
 
@@ -22,6 +23,8 @@ import { MailModule } from '../auth/email/mail.module';
       MaintenanceRequest,
       Amenity,
       Landlord,
+      Notification,
+      
     ]),
     MailModule,
   ],

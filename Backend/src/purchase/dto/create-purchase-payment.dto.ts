@@ -1,16 +1,31 @@
-import { IsNotEmpty, IsEnum, IsOptional, IsNumber, IsString } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsEnum,
+  IsOptional,
+  IsNumber,
+  IsString,
+  IsUUID,
+  IsDateString,
+} from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class CreatePurchasePaymentDto {
   @IsNotEmpty()
+  @IsUUID()
   saleId: string;
 
-  @IsNotEmpty()
+   @IsNotEmpty()
+  @Type(() => Number)
   @IsNumber()
   amount: number;
-
-  @IsNotEmpty()
-  @IsEnum(['bank_transfer', 'certified_check', 'cash_deposit'])
-  paymentMethod: 'bank_transfer' | 'certified_check' | 'cash_deposit';
+  
+   @IsNumber()
+  @IsOptional()
+  totalCost?: number;
+ 
+@IsNotEmpty()
+@IsEnum(['bank_transfer', 'certified_check', 'cash_deposit', 'mobile_money', 'cash'])
+paymentMethod: 'bank_transfer' | 'certified_check' | 'cash_deposit' | 'mobile_money' | 'cash';
 
   @IsNotEmpty()
   @IsString()
@@ -21,6 +36,19 @@ export class CreatePurchasePaymentDto {
   notes?: string;
 
   @IsOptional()
-  @IsEnum(['pending', 'approved', 'rejected'])
-  status?: 'pending' | 'approved' | 'rejected'; 
+  @IsEnum(['unpaid', 'paid', 'rejected', 'pending'])
+  status?: 'unpaid' | 'paid' | 'rejected' | 'pending';
+
+  @IsOptional()
+  @IsString()
+  rejectionReason?: string;
+
+
+  @IsOptional()
+  @IsUUID()
+  tenantId?: string;
+
+  @IsOptional()
+  @IsDateString()
+  date?: string;
 }

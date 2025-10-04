@@ -21,6 +21,7 @@ const tenant_entity_1 = require("./entities/tenant.entity");
 const payment_entity_1 = require("../payments/payment.entity");
 const maintenance_entity_1 = require("./maintenance/maintenance.entity");
 const amenity_entity_1 = require("../amenity/amenity.entity");
+const notification_entity_1 = require("../notifications/notification.entity");
 const mail_service_1 = require("../auth/email/mail.service");
 const landlord_entity_1 = require("../landlord/landlord.entity");
 let TenantService = class TenantService {
@@ -29,13 +30,15 @@ let TenantService = class TenantService {
     maintenanceRepo;
     amenityRepo;
     landlordRepo;
+    notificationRepository;
     mailService;
-    constructor(tenantRepo, paymentRepo, maintenanceRepo, amenityRepo, landlordRepo, mailService) {
+    constructor(tenantRepo, paymentRepo, maintenanceRepo, amenityRepo, landlordRepo, notificationRepository, mailService) {
         this.tenantRepo = tenantRepo;
         this.paymentRepo = paymentRepo;
         this.maintenanceRepo = maintenanceRepo;
         this.amenityRepo = amenityRepo;
         this.landlordRepo = landlordRepo;
+        this.notificationRepository = notificationRepository;
         this.mailService = mailService;
     }
     async hashPassword(password) {
@@ -125,7 +128,11 @@ let TenantService = class TenantService {
     }
     async updateTenant(id, updateData) {
         const tenant = await this.findById(id);
-        Object.assign(tenant, updateData);
+        for (const [key, value] of Object.entries(updateData)) {
+            if (value !== null && value !== undefined) {
+                tenant[key] = value;
+            }
+        }
         return this.tenantRepo.save(tenant);
     }
     async updateRefreshToken(tenantId, refreshToken) {
@@ -176,9 +183,6 @@ let TenantService = class TenantService {
             where: { id: tenantId },
             relations: ['property', 'property.landlord'],
         });
-        console.log('Tenant:', tenant);
-        console.log('Property:', tenant?.property);
-        console.log('Landlord:', tenant?.property?.landlord);
         if (!tenant?.property?.landlord) {
             throw new common_1.NotFoundException('Landlord info not found');
         }
@@ -215,21 +219,45 @@ let TenantService = class TenantService {
         leases.sort((a, b) => b.startDate.getTime() - a.startDate.getTime());
         const latestLease = leases[0];
         const property = latestLease.unit?.property || latestLease.property;
+        const amenities = property?.amenities || [];
+        const formatDate = (date) => {
+            if (!date)
+                return null;
+            const d = date instanceof Date ? date : new Date(date);
+            return d.toISOString().slice(0, 10);
+        };
         return {
             propertyId: property?.id || null,
             unitId: latestLease.unit?.id || null,
             property: {
                 name: property?.name || null,
-                amenities: property?.amenities || [],
+                amenities: amenities,
             },
             unit: latestLease.unit?.unitNumber || null,
-            leaseStart: latestLease.startDate || null,
-            leaseEnd: latestLease.endDate || null,
+            leaseStart: formatDate(latestLease.startDate),
+            leaseEnd: formatDate(latestLease.endDate),
             monthlyRent: latestLease.rentAmount || latestLease.unit?.monthlyRent || null,
             deposit: latestLease.deposit || latestLease.unit?.deposit || null,
             status: latestLease.status || null,
             digitalSignature: latestLease.digitalSignature || null,
         };
+    }
+    async markNotificationsAsRead(tenantId, notificationIds) {
+        const notifications = await this.notificationRepository
+            .createQueryBuilder('notification')
+            .where('notification.id IN (:...ids)', { ids: notificationIds })
+            .andWhere('notification.tenantId = :tenantId', { tenantId })
+            .getMany();
+        if (notifications.length === 0) {
+            throw new common_1.NotFoundException('No matching notifications found');
+        }
+        notifications.forEach((notif) => {
+            notif.status = notification_entity_1.NotificationStatus.READ;
+        });
+        await this.notificationRepository.save(notifications);
+    }
+    async updatePassword(email, newHashedPassword) {
+        await this.tenantRepo.update({ email }, { password: newHashedPassword });
     }
 };
 exports.TenantService = TenantService;
@@ -240,7 +268,9 @@ exports.TenantService = TenantService = __decorate([
     __param(2, (0, typeorm_1.InjectRepository)(maintenance_entity_1.MaintenanceRequest)),
     __param(3, (0, typeorm_1.InjectRepository)(amenity_entity_1.Amenity)),
     __param(4, (0, typeorm_1.InjectRepository)(landlord_entity_1.Landlord)),
+    __param(5, (0, typeorm_1.InjectRepository)(notification_entity_1.Notification)),
     __metadata("design:paramtypes", [typeorm_2.Repository,
+        typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,

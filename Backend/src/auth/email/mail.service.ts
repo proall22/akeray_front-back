@@ -1,14 +1,16 @@
-
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Inject, forwardRef } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
-
+import { AuthService } from '../auth.service';
 @Injectable()
 export class MailService {
   private readonly transporter: Transporter;
   private readonly logger = new Logger(MailService.name);
 
-  constructor() {
+  constructor(
+    @Inject(forwardRef(() => AuthService))
+    private readonly authService: AuthService,
+  ) {
     this.transporter = nodemailer.createTransport({
       service: 'gmail',
       auth: {
@@ -106,7 +108,6 @@ export class MailService {
     }
   }
 
-  // ✅ Approval pending email (Owner/Tenant)
   async sendApprovalPendingEmail(to: string, role: 'OWNER' | 'TENANT'): Promise<void> {
     const year = new Date().getFullYear();
     const mailOptions = {
@@ -144,7 +145,6 @@ export class MailService {
     }
   }
 
-  // ✅ Approval decision email (approved/rejected)
   async sendApprovalDecisionEmail(to: string, role: 'OWNER' | 'TENANT', decision: 'approved' | 'rejected'): Promise<void> {
     const year = new Date().getFullYear();
     const subject = decision === 'approved' ? `${role} application approved` : `${role} application rejected`;
@@ -184,7 +184,7 @@ export class MailService {
     }
   }
 
-  // ✅ New Login Alert Email
+
   async sendLoginAlertEmail(to: string, role: string, ipAddress?: string): Promise<void> {
     const loginTime = new Date().toLocaleString();
     const year = new Date().getFullYear();
@@ -226,5 +226,55 @@ export class MailService {
       throw error;
     }
   }
+
+ async forgotPasswordEmail(to: string, role: string): Promise<void> {
+    const resetToken = await this.authService.generateResetToken(to, role);
+  const resetLink = `http://localhost:3000/reset-password?token=${encodeURIComponent(resetToken)}&email=${encodeURIComponent(to)}`;
+    const year = new Date().getFullYear();
+
+    const mailOptions = {
+      from: `"Akeray Property Management System" <${process.env.GMAIL_USER}>`,
+      to,
+      subject: 'Password Reset Request - Akeray Property Management System',
+      text: `You requested to reset your password. Click the link to reset it: ${resetLink}`,
+      html: `
+        <div style="font-family: 'Segoe UI', sans-serif; max-width: 700px; margin: auto; border: 1px solid #e0e0e0; border-radius: 8px;">
+          <div style="background: linear-gradient(to right, #007cf0, #00dfd8); color: white; padding: 30px; text-align: center;">
+            <h2>Akeray Property Management System</h2>
+          </div>
+
+          <div style="padding: 30px; background-color: #fff;">
+            <p>Hello,</p>
+            <p>We received a request to reset your password. Click the button below to proceed:</p>
+
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${resetLink}" style="background: #112c46ff; color: white; padding: 12px 24px; border-radius: 5px; text-decoration: none; font-weight: bold;">
+                Reset Password
+              </a>
+            </div>
+
+            <p>If you did not request a password reset, please ignore this email.</p>
+
+            <p>Thank you,<br/>The Akeray Team</p>
+          </div>
+
+          <div style="background: linear-gradient(to right, #007cf0, #00dfd8); color: white; text-align: center; padding: 12px; font-size: 12px;">
+            &copy; ${year} Akeray Property Management System
+          </div>
+        </div>
+      `,
+    };
+
+    try {
+      await this.transporter.sendMail(mailOptions);
+      this.logger.log(`Forgot password email sent to ${to}`);
+    } catch (error) {
+      this.logger.error(`Failed to send forgot password email to ${to}`, error);
+      throw error;
+    }
+  }
+
+
+
 }
 

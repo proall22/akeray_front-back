@@ -1,25 +1,40 @@
-import { IsNumber, IsString, IsOptional, IsDateString, IsIn } from 'class-validator';
+import { IsNumber, IsString, IsOptional, IsDateString, IsEnum ,IsUUID} from 'class-validator';
 import { Type } from 'class-transformer';
+
+export enum PaymentStatus {
+  UNPAID = 'unpaid',
+  PAID = 'paid',
+  REJECTED = 'rejected',
+   PENDING = 'pending',
+  OVERDUE = 'overdue',
+}
 
 export class CreatePaymentDto {
   @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  tenantId: number;
+@IsString() 
+id?: string;
 
   @IsOptional()
-  @IsString()
-  leaseId?: string;
+  @Type(() => Number)
+  @IsNumber()
+  tenantId?: number;
 
-  @Type(() => Number) 
+@IsOptional()
+@IsString()
+@IsUUID()
+leaseId?: string; 
+
+
+  @Type(() => Number)
   @IsNumber()
   amount: number;
 
   @IsString()
   paymentMethod: string;
 
-  @IsIn(['paid', 'unpaid'])
-  status: 'paid' | 'unpaid';
+  @IsOptional()
+  @IsEnum(PaymentStatus)
+  status?: PaymentStatus;
 
   @IsOptional()
   @IsString()
@@ -49,7 +64,11 @@ export class CreatePaymentDto {
   propertyId: number;
 
   @IsOptional()
-  @Type(() => Number) 
+  @Type(() => Number)
   @IsNumber()
   unitId?: number;
+
+  @IsOptional()
+  @IsString()
+  rejectionReason?: string;
 }

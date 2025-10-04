@@ -1,7 +1,6 @@
 "use client"
 
 import type React from "react"
-
 import { useState } from "react"
 import { Mail, ArrowLeft, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -10,9 +9,11 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
+import api from "@/lib/api"
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("")
+  const [emailError, setEmailError] = useState<string | null>(null)  // <-- new state for inline error
   const [isLoading, setIsLoading] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
   const { toast } = useToast()
@@ -20,16 +21,29 @@ export default function ForgotPasswordPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
+    setEmailError(null) // clear previous error on submit
 
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false)
+    try {
+      await api.post("/auth/forgot-password", { email })
+
       setIsSubmitted(true)
       toast({
         title: "Reset Link Sent",
-        description: "Check your email and SMS for the password reset link",
+        description: "Check your email for the password reset link.",
       })
-    }, 1500)
+    } catch (error: any) {
+      if (error.response?.status === 404) {
+        setEmailError("No account found with this email address.") // show error inline
+      } else {
+        toast({
+          title: "Error",
+          description: "There was an error sending the reset link. Please try again.",
+          variant: "destructive",
+        })
+      }
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -59,12 +73,22 @@ export default function ForgotPasswordPage() {
                     id="email"
                     type="email"
                     placeholder="Enter your email address"
-                    className="pl-10 h-12 rounded-lg border-gray-200 focus:border-[#4A90E2] focus:ring-[#4A90E2]"
+                    className={`pl-10 h-12 rounded-lg border ${
+                      emailError ? 'border-red-500' : 'border-gray-200'
+                    } focus:border-[#4A90E2] focus:ring-[#4A90E2]`}
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value)
+                      if (emailError) setEmailError(null) // clear error on input change
+                    }}
                     required
                   />
                 </div>
+                {emailError && (
+                  <p className="text-red-600 text-sm mt-1">
+                    {emailError}
+                  </p>
+                )}
               </div>
 
               <Button

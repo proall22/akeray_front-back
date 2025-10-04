@@ -82,12 +82,9 @@ const handleSubmit = async (e: React.FormEvent) => {
 
       const { accessToken, refreshToken, role: returnedRole } = response.data;
 
-      // Save tokens and role
       localStorage.setItem("accessToken", accessToken);
       localStorage.setItem("refreshToken", refreshToken);
       localStorage.setItem("userRole", returnedRole);
-
-      // Set auth header
       axios.defaults.headers.common["Authorization"] = `Bearer ${accessToken}`;
 
       // Fetch profile
@@ -97,20 +94,17 @@ const handleSubmit = async (e: React.FormEvent) => {
       if (!profileData.id || !profileData.role) {
         throw new Error("Profile data incomplete");
       }
-
-      // Show success toast
       toast({
         title: "Login successful",
         description: `Welcome back, ${profileData.firstname ?? profileData.email}!`,
       });
 
-      // Redirect to dashboard
       router.push(`/dashboard/${profileData.role}`);
-      return; // Stop looping after successful login
+      return; 
 
     } catch (err: any) {
       const serverMessage = err.response?.data?.message;
-      const errorCode = err.response?.data?.code; // optional if using codes
+      const errorCode = err.response?.data?.code; 
 
       console.warn(`Login failed for role: ${role}`, serverMessage || err);
 
@@ -119,14 +113,9 @@ const handleSubmit = async (e: React.FormEvent) => {
         setIsLoading(false);
         return;
       }
-
-      // You can add more specific messages if needed
-      // Example:
-      // if (serverMessage === "Some other error") { ... }
     }
   }
 
-  // If all roles failed and no specific message shown
   setError("Invalid email or password.");
   setIsLoading(false);
 };

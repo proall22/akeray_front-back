@@ -28,4 +28,7 @@ export declare class Owner {
     user?: User;
     userId?: number;
     units: Unit[];
+    createdAt: Date;
+    updatedAt: Date;
+    profileImage: string | null;
 }

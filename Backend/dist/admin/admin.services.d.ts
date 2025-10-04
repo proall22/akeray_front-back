@@ -18,8 +18,10 @@ export declare class AdminService implements OnModuleInit {
     findByEmail(email: string): Promise<Admin | null>;
     createAdmin(email: string, password: string, firstname?: string, lastname?: string): Promise<Admin>;
     updateRefreshToken(id: number, refreshToken: string): Promise<void>;
+    updateProfileImage(adminId: number, imagePath: string): Promise<void>;
     onModuleInit(): Promise<void>;
     getProfile(userId: number): Promise<Admin>;
+    updateProfile(adminId: number, updateData: Partial<Admin>): Promise<Admin>;
     getRecentActivities(ownerId: number, limit?: number): Promise<({
         id: string;
         type: string;
@@ -28,6 +30,27 @@ export declare class AdminService implements OnModuleInit {
         status: string;
         amount: string;
         tenantId: number;
+    } | {
+        id: number;
+        type: string;
+        message: string;
+        date: string;
+        priority: import("../tenant/maintenance/maintenance.entity").Priority;
+        status: string;
+        tenantName: string;
+        property: string;
+    })[]>;
+    getAllRecentActivities(limit?: number): Promise<({
+        id: string;
+        type: string;
+        message: string;
+        date: string;
+        status: "pending" | "rejected" | "paid" | "unpaid" | "verified" | "overdue";
+        amount: string;
+        tenantId: number;
+        tenantName: string;
+        property: string;
+        unitNumber: string;
     } | {
         id: number;
         type: string;
@@ -59,4 +82,5 @@ export declare class AdminService implements OnModuleInit {
         rate: number;
         trend: string;
     }[]>;
+    updatePassword(email: string, newHashedPassword: string): Promise<void>;
 }

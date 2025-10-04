@@ -6,10 +6,11 @@ import { Property } from 'src/properties/entities/property.entity';
 import { Unit } from 'src/units/entities/unit.entity';
 import { PurchasePaymentService } from './purchase-payment.service';
 import { PurchasePaymentController } from './purchase-payment.controller';
+import { Invoice } from 'src/invoice/invoice.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([PurchasePayment, Sale, Property, Unit]), 
+    TypeOrmModule.forFeature([PurchasePayment, Sale, Property, Unit,Invoice]), 
   ],
   providers: [PurchasePaymentService],
   controllers: [PurchasePaymentController],

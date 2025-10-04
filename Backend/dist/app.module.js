@@ -32,6 +32,7 @@ const tenant_entity_1 = require("./tenant/entities/tenant.entity");
 const owner_entity_1 = require("./owner/entities/owner.entity");
 const admin_entity_1 = require("./admin/entities/admin.entity");
 const maintenance_entity_1 = require("./tenant/maintenance/maintenance.entity");
+const notification_entity_1 = require("./notifications/notification.entity");
 const landlord_entity_1 = require("./landlord/landlord.entity");
 const amenity_entity_1 = require("./amenity/amenity.entity");
 const maintenance_module_1 = require("./tenant/maintenance/maintenance.module");
@@ -43,10 +44,11 @@ const dashboard_module_1 = require("./dashboard/dashboard.module");
 const sales_module_1 = require("./sales/sales.module");
 const PurchasePayment_entity_1 = require("./purchase/PurchasePayment.entity");
 const PurchasePaymentModule_1 = require("./purchase/PurchasePaymentModule");
-const invoices_module_1 = require("./invoice/invoices.module");
+const invoice_module_1 = require("./invoice/invoice.module");
 const invoice_entity_1 = require("./invoice/invoice.entity");
 const business_setup_module_1 = require("./business-setup/business-setup.module");
 const business_setup_entity_1 = require("./business-setup/business-setup.entity");
+const schedule_1 = require("@nestjs/schedule");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -79,7 +81,8 @@ exports.AppModule = AppModule = __decorate([
                             amenity_entity_1.Amenity,
                             PurchasePayment_entity_1.PurchasePayment,
                             invoice_entity_1.Invoice,
-                            business_setup_entity_1.BusinessSetup
+                            business_setup_entity_1.BusinessSetup,
+                            notification_entity_1.Notification
                         ],
                         synchronize: dbConfig.synchronize,
                         ssl: dbConfig.ssl ? { rejectUnauthorized: false } : false,
@@ -87,6 +90,7 @@ exports.AppModule = AppModule = __decorate([
                 },
                 inject: [config_1.ConfigService],
             }),
+            schedule_1.ScheduleModule.forRoot(),
             auth_module_1.AuthModule,
             admin_module_1.AdminModule,
             users_module_1.UsersModule,
@@ -104,7 +108,7 @@ exports.AppModule = AppModule = __decorate([
             dashboard_module_1.DashboardModule,
             sales_module_1.SalesModule,
             PurchasePaymentModule_1.PurchasePaymentModule,
-            invoices_module_1.InvoicesModule,
+            invoice_module_1.InvoiceModule,
             business_setup_module_1.BusinessSetupModule,
         ],
     })

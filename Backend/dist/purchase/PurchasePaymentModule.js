@@ -15,13 +15,14 @@ const property_entity_1 = require("../properties/entities/property.entity");
 const unit_entity_1 = require("../units/entities/unit.entity");
 const purchase_payment_service_1 = require("./purchase-payment.service");
 const purchase_payment_controller_1 = require("./purchase-payment.controller");
+const invoice_entity_1 = require("../invoice/invoice.entity");
 let PurchasePaymentModule = class PurchasePaymentModule {
 };
 exports.PurchasePaymentModule = PurchasePaymentModule;
 exports.PurchasePaymentModule = PurchasePaymentModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            typeorm_1.TypeOrmModule.forFeature([PurchasePayment_entity_1.PurchasePayment, sales_entity_1.Sale, property_entity_1.Property, unit_entity_1.Unit]),
+            typeorm_1.TypeOrmModule.forFeature([PurchasePayment_entity_1.PurchasePayment, sales_entity_1.Sale, property_entity_1.Property, unit_entity_1.Unit, invoice_entity_1.Invoice]),
         ],
         providers: [purchase_payment_service_1.PurchasePaymentService],
         controllers: [purchase_payment_controller_1.PurchasePaymentController],

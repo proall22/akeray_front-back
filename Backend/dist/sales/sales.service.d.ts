@@ -1,19 +1,30 @@
-import { Repository } from 'typeorm';
+import { Repository, FindOptionsWhere } from 'typeorm';
 import { Sale } from './sales.entity';
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { Property } from '../properties/entities/property.entity';
 import { Unit } from '../units/entities/unit.entity';
 import { Tenant } from '../tenant/entities/tenant.entity';
+import { PurchasePaymentService } from '../purchase/purchase-payment.service';
+import { InvoiceService } from '../invoice/invoice.service';
+import { ConfirmSalePayload } from './types/confirm-sale-payload.interface';
 export declare class SalesService {
     private readonly salesRepository;
     private readonly propertyRepository;
     private readonly unitRepository;
     private readonly tenantRepository;
-    constructor(salesRepository: Repository<Sale>, propertyRepository: Repository<Property>, unitRepository: Repository<Unit>, tenantRepository: Repository<Tenant>);
+    private readonly purchasePaymentService;
+    private readonly invoiceService;
+    constructor(salesRepository: Repository<Sale>, propertyRepository: Repository<Property>, unitRepository: Repository<Unit>, tenantRepository: Repository<Tenant>, purchasePaymentService: PurchasePaymentService, invoiceService: InvoiceService);
     createSale(createSaleDto: CreateSaleDto, tenantId: string): Promise<Sale>;
     getAllSales(): Promise<Sale[]>;
-    getSaleById(id: string): Promise<Sale>;
+    saveSale(sale: Sale): Promise<Sale>;
+    getSaleById(id: string, relations?: string[]): Promise<Sale>;
+    findOne(where: FindOptionsWhere<Sale> | FindOptionsWhere<Sale>[]): Promise<Sale | null>;
+    confirmSale(id: string, payload: ConfirmSalePayload): Promise<Sale>;
     updateSale(id: string, updateData: Partial<CreateSaleDto>): Promise<Sale>;
+    findConfirmedConflict(currentSaleId: string, unitId?: number, propertyId?: number): Promise<Sale | null>;
     deleteSale(id: string): Promise<void>;
+    getSalesByTenantAndStatus(tenantId: number, status: string): Promise<Sale[]>;
+    getSalesByOwnerAndStatus(ownerId: number, status: string): Promise<Sale[]>;
     getSalesByTenant(tenantId: string): Promise<Sale[]>;
 }

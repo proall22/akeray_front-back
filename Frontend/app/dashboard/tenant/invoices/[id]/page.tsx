@@ -56,7 +56,7 @@ interface BusinessSetup {
 interface Invoice {
   id: string;
   invoiceNumber: string;
-  invoiceType: "rental" | "sale";
+  invoiceType: "rent" | "sale";
   invoiceDate:string;
   createdAt:string
   paidDate?: string;
@@ -83,41 +83,41 @@ export default function 	TenantInvoiceDetailsPage() {
   const [businessSetup, setBusinessSetup] = useState<BusinessSetup | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-	const fetchInvoiceAndBusiness = async () => {
-	  try {
-		setLoading(true);
-		const [invoiceRes, businessRes] = await Promise.all([
-		  api.get<Invoice>(`/tenant/invoices/${invoiceId}`),
-		  api.get<BusinessSetup>("/owner/business-setup"),
-		]);
+useEffect(() => {
+  const fetchInvoiceAndBusiness = async () => {
+    try {
+      setLoading(true);
 
-		setInvoiceData(invoiceRes.data);
-		setBusinessSetup(businessRes.data);
+      const invoiceRes = await api.get<Invoice>(`/tenant/invoices/${invoiceId}`);
+      setInvoiceData(invoiceRes.data);
 
-		// Fetch owner info by ownerId
-		if (invoiceRes.data.ownerId) {
-		  const ownerRes = await api.get<{ firstname: string; lastname: string }>(
-			`/owners/${invoiceRes.data.ownerId}`
-		  );
-		  setOwnerName(ownerRes.data);
-		}
-	  } catch (err) {
-	 console.error("Failed to fetch invoice/business setup/owner:", err);
-	  } finally {
-		setLoading(false);
-	  }
-	};
+      const businessRes = await api.get<BusinessSetup>(`/tenant/business-setup`);
+      setBusinessSetup(businessRes.data);
 
-	fetchInvoiceAndBusiness();
-  }, [invoiceId]);
+      if (invoiceRes.data.ownerId) {
+        const ownerRes = await api.get<{ firstname: string; lastname: string }>(
+          `/owners/${invoiceRes.data.ownerId}`
+        );
+        setOwnerName(ownerRes.data);
+      }
+
+    } catch (err) {
+      console.error(" Failed to fetch invoice, business setup, or owner info:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchInvoiceAndBusiness();
+}, [invoiceId]);
+
 
   const createInvoicePayload = () => {
 	if (!invoiceData || !businessSetup) return null;
 
 	return createInvoiceFromData({
 	  invoiceNumber: invoiceData.id,
-	  invoiceType: invoiceData.invoiceType,
+	  invoiceType: invoiceData.invoiceType === "rent" ? "rental" : invoiceData.invoiceType,
 	  createdAt: invoiceData.createdAt ?? new Date().toISOString(),
 	  customer: {
 		name: `${invoiceData.tenant.firstname} ${invoiceData.tenant.lastname}`,
@@ -259,7 +259,7 @@ if (loading) {
     {invoiceData.id}
   </p>
   <Badge className="bg-blue-100 text-blue-800">
-    {invoiceData.invoiceType === "rental" ? "Rental" : "Purchase"}
+    {invoiceData.invoiceType === "rent" ? "Rental" : "Purchase"}
   </Badge>
 </div>
 								<div className="space-y-2">
@@ -270,7 +270,7 @@ if (loading) {
 										{invoiceData.totalAmount.toLocaleString()} ETB
 									</p>
 									<p className="text-sm text-gray-600">
-										VAT: {invoiceData.vatAmount.toLocaleString()} ETB
+										VAT: {(invoiceData.amount * 0.15).toLocaleString()} ETB
 									</p>
 								</div>
 								<div className="space-y-2">
@@ -344,7 +344,7 @@ if (loading) {
 										<div className="space-y-3">
 											<div className="flex justify-between items-center p-3 rounded-xl bg-gray-50">
 												<span className="text-sm font-medium text-gray-700">
-													{invoiceData.invoiceType === "rental"
+													{invoiceData.invoiceType === "rent"
 														? "Monthly Rent"
 														: "Property Purchase"}
 													:
@@ -359,7 +359,7 @@ if (loading) {
 													VAT (15%):
 												</span>
 												<span className="font-semibold text-blue-600">
-													{invoiceData.vatAmount.toLocaleString()} ETB
+													{(invoiceData.amount * 0.15).toLocaleString()} ETB
 												</span>
 											</div>
 

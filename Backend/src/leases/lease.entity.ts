@@ -12,11 +12,11 @@ export class Lease {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'date' })
-  startDate: Date;
+@Column({ type: 'date' })
+startDate: Date;
 
-  @Column({ type: 'date' })
-  endDate: Date;
+@Column({ type: 'date' })
+endDate: Date;
 
   @Column({ type: 'decimal' })
   rentAmount: number;
@@ -67,6 +67,9 @@ renewalReason?: string;
 
 @Column({ type: 'text', nullable: true })
 specialRequests?: string;
-  monthlyRent: number;
+
+@Column({ type: 'decimal', nullable: true })
+monthlyRent: number;
+
 
 }

@@ -5,6 +5,7 @@ import { Payment } from '../payments/payment.entity';
 import { MaintenanceRequest } from './maintenance/maintenance.entity';
 import { Amenity } from '../amenity/amenity.entity';
 import { Landlord } from '../landlord/landlord.entity';
+import { AccountStatus } from 'src/iam/users/enums/account-status.enum';
 export declare class TenantController {
     private readonly tenantService;
     private readonly mailService;
@@ -50,8 +51,26 @@ export declare class TenantController {
         firstname: string | null;
         lastname: string | null;
         email: string;
-        role: string;
+        phone: string | null;
+        idNumber: string | null;
+        occupation: string | null;
+        city: string | null;
+        emergencyContactName: string | null;
+        emergencyContactPhone: string | null;
+        emergencyContactRelation: string | null;
+        bio: string | null;
+        role: string | null;
         profileImage: string | null;
+        verified: boolean;
+        leaseStart: Date | null;
+        leaseEnd: Date | null;
+        unit: string | null;
+        status: AccountStatus;
+        rejectionReason: string | null;
+        monthlyRent: number | null;
+        deposit: number | null;
+        createdAt: Date;
+        updatedAt: Date;
     }>;
     getTenantPayments(req: any): Promise<Payment[]>;
     getMaintenanceRequests(req: any): Promise<MaintenanceRequest[]>;
@@ -76,12 +95,17 @@ export declare class TenantController {
             amenities: string[];
         };
         unit: string | null;
-        leaseStart: Date;
-        leaseEnd: Date;
+        leaseStart: string | null;
+        leaseEnd: string | null;
         monthlyRent: number | null;
         deposit: number | null;
         status: import("../leases/lease.entity").LeaseStatus;
         digitalSignature: string | null;
     }>;
     updateProfile(req: any, updateData: any): Promise<import("./entities/tenant.entity").Tenant>;
+    markNotificationsAsRead(req: any, body: {
+        notificationIds: string[];
+    }): Promise<{
+        message: string;
+    }>;
 }

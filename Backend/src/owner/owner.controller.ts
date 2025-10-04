@@ -25,6 +25,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
 import { CreateOwnerDto } from './dto/create-owner.dto';
+import { UpdateOwnerDto } from './dto/UpdateOwnerDto.dto';
 import { AccountStatus } from 'src/iam/users/enums/account-status.enum';
 import { CreatePropertyDto } from '../properties/dto/create-property.dto';
 import { Owner } from 'src/owner/entities/owner.entity';
@@ -174,7 +175,7 @@ async getMaintenanceNotifications(@Req() req: Request & { user: any }) {
 @Roles(Role.OWNER, Role.ADMIN)
 @Get('/owner/activities')
 getPropertyActivities(@Req() req: Request & { user: any }) {
-  console.log('JWT user payload:', req.user);
+
 
   const ownerId = req.user?.id;
 
@@ -196,19 +197,65 @@ async getPropertyPerformance(@Req() req: Request & { user: any }) {
   return this.ownerService.getPropertyPerformance(ownerId);
 }
 
+@Patch('owners/profile')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.ADMIN)
-@Patch('profile/owners/:id')
-async updateOwner(
-  @Param('id', ParseIntPipe) id: number,
-  @Body() updateData: Partial<Owner>, 
+@Roles(Role.OWNER)
+async updateOwnerProfile(
+  @Req() req: Request & { user: any },
+  @Body() updateData: UpdateOwnerDto,
 ) {
-  const owner = await this.ownerService.findById(id);
+  const ownerId = req.user?.id;
+  if (!ownerId) throw new UnauthorizedException('Owner ID not found in token');
+
+  const owner = await this.ownerService.findById(ownerId);
   if (!owner) throw new NotFoundException('Owner not found');
 
-  const updated = await this.ownerService.updateOwner(id, updateData);
-  return { message: 'Owner updated successfully', updated };
+  const updated = await this.ownerService.updateOwner(ownerId, updateData);
+  return { message: 'Profile updated successfully', updated };
 }
+
+@UseGuards(JwtAuthGuard)
+@Post('owners/upload-profile-image')
+@UseInterceptors(
+  FileInterceptor('profileImage', {
+    storage: diskStorage({
+      destination: './uploads/owner-profile-images',
+      filename: (req, file, cb) => {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+        const ext = extname(file.originalname);
+        cb(null, `profileImage-${uniqueSuffix}${ext}`);
+      },
+    }),
+    fileFilter: (req, file, cb) => {
+      if (!file.mimetype.startsWith('image/')) {
+        return cb(new BadRequestException('Only image files are allowed'), false);
+      }
+      cb(null, true);
+    },
+    limits: { fileSize: 5 * 1024 * 1024 },
+  }),
+)
+async uploadProfileImage(
+  @UploadedFile() file: Express.Multer.File,
+  @Req() req: Request & { user: { id: number } },
+) {
+  if (!file) throw new BadRequestException('No file uploaded');
+
+  const ownerId = req.user.id;
+  const imagePath = `/uploads/owner-profile-images/${file.filename}`;
+
+  const updatedOwner = await this.ownerService.updateOwner(ownerId, {
+    profileImage: imagePath,
+  });
+
+  return {
+    message: 'Profile image uploaded successfully',
+    profileImageUrl: `http://localhost:5000${imagePath}`,
+    owner: updatedOwner,
+  };
+}
+
+
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN, Role.OWNER, Role.TENANT)
@@ -220,8 +267,14 @@ async getOwnerProfile(@Req() req: Request & { user: any }) {
   const owner = await this.ownerService.findById(ownerId);
   if (!owner) throw new NotFoundException('Owner not found');
 
-  return owner;
+  return {
+    ...owner,
+    profileImage: owner.profileImage
+      ? `http://localhost:5000${owner.profileImage}`
+      : null,
+  };
 }
+
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.OWNER, Role.TENANT)

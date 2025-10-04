@@ -1,136 +1,43 @@
-# Akeray Property Management System - Frontend
+# Akeray Property Management System (APMS)
 
-This is the frontend web application for the Akeray Property Management System (APMS), built with Next.js, React, and Tailwind CSS. It provides a modern, responsive interface for property owners, tenants, and administrators.
+## Overview
 
-## Key Features
+The Akeray Property Management System (APMS) is a cloud-based platform designed to streamline property management operations. It provides a centralized solution for property owners, tenants, and admins to manage leasing, unit management, payments, maintenance requests, and notifications. This project is built with a modern web stack and prioritizes security, scalability, and efficiency.
 
-- Responsive design for all devices
-- User authentication and role-based dashboards
-- Property search and listing management
-- Lease and payment tracking
-- Maintenance request submission
-- File upload and image management
-- Dark/light theme support
-- Real-time notifications
+### Core Features
 
-### Dashboard Interfaces
+- **User Management**: Admin CRUD operations for Owners, Tenants, and Admins with role-based access control (RBAC).
+- **Property Management**: Create, view, and manage property units (status, pricing).
+- **Lease Management**: Track lease terms, expiry dates, and generate agreements.
+- **Payment Processing**: Record payments and generate invoices.
+- **Notifications**: Automated SMS alerts via Geez SMS API for lease expirations and payment confirmations.
+- **Maintenance Requests**: Tenants submit requests; admins assign tasks.
 
-**Admin Dashboard**: Full system overview
-**Owner Dashboard**: Property and financial management
-**Landlord Dashboard**: Property and tenant management
-**Tenant Dashboard**: Personal dashboard and maintenance requests
+### Technology Stack
 
-Property Management UI
-
-- Property listing and search
-- Unit management interface
-- Property image gallery
-- Document upload interface
-- Property status tracking
-
-### Financial Management
-
-- Payment tracking interface
-- Invoice generation and viewing
-- Payment history
-- Financial reports visualization
-
-## Technology Stack
-
-- Next.js 14 (React framework)
-- TypeScript
-- Tailwind CSS (Styling)
-- Radix UI (Component library)
-- React Hook Form (Form handling)
-- Axios (HTTP client)
-- Docker (Containerization)
-
-## Project Structure
-
-```
-Frontend/
-├── app/                   # Next.js App Router pages
-├── components/            # Reusable React components
-├── lib/                   # Utility functions and API clients
-├── hooks/                 # Custom React hooks
-├── public/                # Static assets
-├── styles/                # Global styles
-├── next.config.mjs        # Next.js configuration
-├── tailwind.config.ts     # Tailwind CSS configuration
-├── package.json           # NPM dependencies and scripts
-└── README.md              # This file
-```
+| Layer         | Technology                                          |
+| ------------- | --------------------------------------------------- |
+| Frontend      | ReactJS (v18)                                       |
+| Backend       | NestJS (v9+)                                        |
+| Database      | PostgreSQL (v14)                                    |
+| Deployment    | Docker, Linux VPS (Ubuntu 22.04 LTS), NGINX         |
+| Notifications | Geez SMS API                                        |
+| Security      | JWT Authentication, RBAC, HTTPS, Input Sanitization |
 
 ## Prerequisites
 
-- Node.js (v18 or higher)
-- npm or yarn
+- **Node.js**: v20+
+- **PostgreSQL**: v14
+- **Docker**: Latest stable version
+- **NGINX**: Optional for HTTPS termination
+- **Geez SMS API Key**: Obtain from Geez SMS provider
+- **Git**: For version control
 
-## Installation & Setup
+## Setup Instructions
 
-1. Clone the repository and navigate to the frontend folder:
-
-```bash
-git clone <repository-url>
-cd Frontend
-```
-
-2. Install dependencies:
+### 1. Clone the Repository
 
 ```bash
-npm install
+git clone https://github.com/[your-repo]/akeray-pms.git
+cd akeray-pms
 ```
-
-3. Create a `.env.local` file in the root of the Frontend folder:
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:5000/api
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-NODE_ENV=development
-```
-
-4. Start the development server:
-
-```bash
-npm run dev
-```
-
-5. Open your browser and navigate to [http://localhost:3000](http://localhost:3000)
-
-## Build for Production
-
-```bash
-npm run build
-npm start
-```
-
-## Docker Usage
-
-To run the frontend with Docker Compose (includes backend and database):
-
-```bash
-docker-compose up -d
-```
-
-Or build and run the frontend container manually:
-
-```bash
-docker build -t akeray-frontend .
-docker run -p 3000:3000 akeray-frontend
-```
-
-## Testing
-
-Run tests with:
-
-```bash
-npm run test
-```
-
-## Support
-
-For support, contact support@akeray.et.
-
----
-
-**Built with ❤️ for Ethiopia's property management needs**

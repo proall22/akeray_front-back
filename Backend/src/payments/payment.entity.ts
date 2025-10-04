@@ -7,7 +7,8 @@ import {
 } from 'typeorm';
 import { Tenant } from '../tenant/entities/tenant.entity';
 import { Lease } from 'src/leases/lease.entity';
-
+import { Invoice } from 'src/invoice/invoice.entity';
+import { Property } from '../properties/entities/property.entity';
 @Entity()
 export class Payment {
   @PrimaryGeneratedColumn('uuid')
@@ -19,6 +20,12 @@ export class Payment {
   @ManyToOne(() => Lease, (lease) => lease.payments)
   lease: Lease;
 
+  @ManyToOne(() => Invoice, (invoice) => invoice.payments, { nullable: true })
+invoice: Invoice;
+
+@ManyToOne(() => Property, { nullable: true })
+property: Property;
+
   @Column('decimal')
   amount: number;
 
@@ -28,8 +35,8 @@ export class Payment {
   @Column()
   paymentMethod: string;
 
-  @Column({ default: 'unpaid' })
-  status: 'paid' | 'unpaid';
+ @Column({ default: 'unpaid' })
+status: 'paid' | 'unpaid' | 'verified' | 'rejected' | 'overdue' |'pending';
 
   @Column({ nullable: true })
   referenceNumber?: string;
@@ -51,4 +58,8 @@ export class Payment {
 
   @Column()
   date: Date;
+
+   @Column({ type: 'text', nullable: true })
+  rejectionReason: string | null;
+
 }

@@ -23,6 +23,7 @@ const mail_service_1 = require("./email/mail.service");
 const create_owner_dto_1 = require("../owner/dto/create-owner.dto");
 const multer_1 = require("multer");
 const path_1 = require("path");
+const reset_password_dto_1 = require("./dto/reset-password.dto");
 const jwt_auth_guard_1 = require("./guards/jwt-auth.guard");
 const account_status_enum_1 = require("../iam/users/enums/account-status.enum");
 let AuthController = class AuthController {
@@ -46,7 +47,17 @@ let AuthController = class AuthController {
         const getFullUrl = (imagePath) => {
             if (!imagePath)
                 return null;
-            return imagePath.startsWith('http') ? imagePath : `http://localhost:5000${imagePath}`;
+            if (imagePath.startsWith('http://localhost:5000/uploads/'))
+                return imagePath;
+            if (imagePath.startsWith('http://localhost:5000')) {
+                const match = imagePath.match(/(\/uploads\/.*)$/);
+                if (match)
+                    return `http://localhost:5000${match[1]}`;
+                return imagePath;
+            }
+            if (imagePath.startsWith('http'))
+                return imagePath;
+            return `http://localhost:5000${imagePath}`;
         };
         switch (user.role) {
             case 'admin': {
@@ -80,16 +91,39 @@ let AuthController = class AuthController {
                 if (!tenant)
                     throw new common_1.ForbiddenException('Tenant not found');
                 return {
+                    id: tenant.id,
                     email: tenant.email,
-                    role: 'tenant',
+                    role: tenant.role || 'tenant',
                     firstname: tenant.firstname || '',
                     lastname: tenant.lastname || '',
-                    id: tenant.id,
+                    phone: tenant.phone || '',
+                    idNumber: tenant.idNumber || '',
+                    occupation: tenant.occupation || '',
+                    city: tenant.city || '',
+                    emergencyContact: tenant.emergencyContact || '',
+                    emergencyPhone: tenant.emergencyPhone || '',
+                    verified: tenant.verified,
+                    createdAt: tenant.createdAt,
+                    updatedAt: tenant.updatedAt,
+                    otp: tenant.otp,
+                    otpExpiresAt: tenant.otpExpiresAt,
+                    refreshToken: tenant.refreshToken,
+                    unit: tenant.unit,
+                    leaseStart: tenant.leaseStart,
+                    leaseEnd: tenant.leaseEnd,
+                    monthlyRent: tenant.monthlyRent,
+                    deposit: tenant.deposit,
+                    rejectionReason: tenant.rejectionReason,
+                    status: tenant.status,
+                    propertyId: tenant.propertyId ?? null,
+                    address: tenant.property?.address || '',
                     profileImage: getFullUrl(tenant.profileImage),
+                    bio: tenant.bio || '',
+                    emergencyContactName: tenant.emergencyContactName || '',
+                    emergencyContactPhone: tenant.emergencyContactPhone || '',
+                    emergencyContactRelation: tenant.emergencyContactRelation || '',
                 };
             }
-            default:
-                throw new common_1.ForbiddenException('Unknown user role');
         }
     }
     async signupAdmin(dto) {
@@ -259,6 +293,30 @@ let AuthController = class AuthController {
         const email = dto.email.trim().toLowerCase();
         return this.authService.loginTenant(email, dto.password);
     }
+    async forgotPassword(email) {
+        if (!email || !email.includes('@')) {
+            throw new common_1.BadRequestException('Invalid email');
+        }
+        const normalizedEmail = email.trim().toLowerCase();
+        const admin = await this.adminService.findByEmail(normalizedEmail);
+        const owner = await this.ownerService.findByEmail(normalizedEmail);
+        const tenant = await this.tenantService.findByEmail(normalizedEmail);
+        const user = admin || owner || tenant;
+        if (!user) {
+            throw new common_1.NotFoundException('Email does not exist');
+        }
+        const role = admin ? 'admin' : owner ? 'owner' : 'tenant';
+        await this.mailService.forgotPasswordEmail(normalizedEmail, role);
+        return { message: 'Password reset link sent' };
+    }
+    async resetPassword(dto) {
+        if (dto.newPassword !== dto.confirmPassword) {
+            throw new common_1.BadRequestException('Passwords do not match');
+        }
+        const { email } = await this.authService.verifyResetToken(dto.token);
+        await this.authService.updateUserPassword(email, dto.newPassword);
+        return { message: 'Password reset successfully' };
+    }
 };
 exports.AuthController = AuthController;
 __decorate([
@@ -337,6 +395,20 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], AuthController.prototype, "loginTenant", null);
+__decorate([
+    (0, common_1.Post)('forgot-password'),
+    __param(0, (0, common_1.Body)('email')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AuthController.prototype, "forgotPassword", null);
+__decorate([
+    (0, common_1.Post)('reset-password'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [reset_password_dto_1.ResetPasswordDto]),
+    __metadata("design:returntype", Promise)
+], AuthController.prototype, "resetPassword", null);
 exports.AuthController = AuthController = __decorate([
     (0, common_1.Controller)('auth'),
     __metadata("design:paramtypes", [auth_service_1.AuthService,

@@ -2,6 +2,12 @@ import { Property } from '../properties/entities/property.entity';
 import { Unit } from '../units/entities/unit.entity';
 import { PurchasePayment } from '../purchase/PurchasePayment.entity';
 import { Tenant } from '../tenant/entities/tenant.entity';
+interface Agreement {
+    closingDate: string;
+    titleTransferFee: number;
+    legalFee: number;
+    registrationFee: number;
+}
 export declare class Sale {
     id: string;
     propertyId: number;
@@ -9,6 +15,7 @@ export declare class Sale {
     property: Property;
     unit: Unit;
     salePrice: number;
+    totalCost: number;
     fullName: string;
     phone: string;
     email: string;
@@ -29,14 +36,17 @@ export declare class Sale {
     purchaseType: string;
     status: string;
     createdAt: Date;
-    agreement: {
-        closingDate: string;
-        titleTransferFee: number;
-        legalFee: number;
-        registrationFee: number;
-    };
+    agreement: Agreement | null;
+    get registrationFee(): number;
+    get legalFee(): number;
+    get titleTransferFee(): number;
     payments: PurchasePayment[];
     setAgreement(): void;
+    calculateTotalCost(): void;
     tenant: Tenant;
     tenantId: string;
+    digitalSignature: string;
+    confirmDetails: boolean;
+    uploadedDocuments: string[];
 }
+export {};

@@ -15,6 +15,7 @@ const tenant_entity_1 = require("../tenant/entities/tenant.entity");
 const property_entity_1 = require("../properties/entities/property.entity");
 const unit_entity_1 = require("../units/entities/unit.entity");
 const owner_entity_1 = require("../owner/entities/owner.entity");
+const payment_entity_1 = require("../payments/payment.entity");
 let Invoice = class Invoice {
     id;
     tenant;
@@ -24,11 +25,11 @@ let Invoice = class Invoice {
     unit;
     unitId;
     unitNumber;
-    ownerId;
     owner;
+    ownerId;
     invoiceType;
-    status;
     amount;
+    status;
     vatAmount;
     totalAmount;
     description;
@@ -36,6 +37,9 @@ let Invoice = class Invoice {
     sendImmediately;
     dueDate;
     createdAt;
+    payments;
+    month;
+    year;
 };
 exports.Invoice = Invoice;
 __decorate([
@@ -74,26 +78,26 @@ __decorate([
     __metadata("design:type", String)
 ], Invoice.prototype, "unitNumber", void 0);
 __decorate([
-    (0, typeorm_1.Column)(),
-    __metadata("design:type", Number)
-], Invoice.prototype, "ownerId", void 0);
-__decorate([
     (0, typeorm_1.ManyToOne)(() => owner_entity_1.Owner, (owner) => owner.invoices),
     (0, typeorm_1.JoinColumn)({ name: 'ownerId' }),
     __metadata("design:type", owner_entity_1.Owner)
 ], Invoice.prototype, "owner", void 0);
 __decorate([
     (0, typeorm_1.Column)(),
+    __metadata("design:type", Number)
+], Invoice.prototype, "ownerId", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
     __metadata("design:type", String)
 ], Invoice.prototype, "invoiceType", void 0);
-__decorate([
-    (0, typeorm_1.Column)({ type: 'varchar', length: 50, nullable: true }),
-    __metadata("design:type", String)
-], Invoice.prototype, "status", void 0);
 __decorate([
     (0, typeorm_1.Column)('decimal'),
     __metadata("design:type", Number)
 ], Invoice.prototype, "amount", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'varchar', default: 'sent' }),
+    __metadata("design:type", String)
+], Invoice.prototype, "status", void 0);
 __decorate([
     (0, typeorm_1.Column)('decimal', { nullable: true }),
     __metadata("design:type", Number)
@@ -122,7 +126,22 @@ __decorate([
     (0, typeorm_1.CreateDateColumn)({ type: 'timestamp' }),
     __metadata("design:type", Date)
 ], Invoice.prototype, "createdAt", void 0);
+__decorate([
+    (0, typeorm_1.OneToMany)(() => payment_entity_1.Payment, (payment) => payment.invoice),
+    __metadata("design:type", Array)
+], Invoice.prototype, "payments", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'int', nullable: true }),
+    __metadata("design:type", Number)
+], Invoice.prototype, "month", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'int', nullable: true }),
+    __metadata("design:type", Number)
+], Invoice.prototype, "year", void 0);
 exports.Invoice = Invoice = __decorate([
-    (0, typeorm_1.Entity)()
+    (0, typeorm_1.Entity)(),
+    (0, typeorm_1.Index)(['tenantId', 'propertyId', 'unitId', 'invoiceType', 'month', 'year'], {
+        unique: true,
+    })
 ], Invoice);
 //# sourceMappingURL=invoice.entity.js.map

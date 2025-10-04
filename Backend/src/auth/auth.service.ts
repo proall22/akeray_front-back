@@ -13,22 +13,35 @@ import { TenantService } from '../tenant/tenant.service';
 import { CreateOwnerDto } from '../owner/dto/create-owner.dto';
 import { Express } from 'express';
 import { AccountStatus } from 'src/iam/users/enums/account-status.enum';
+import * as jwt from 'jsonwebtoken';
+import { JwtPayload } from 'jsonwebtoken';
+
 
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
-  
-  constructor(
-    private jwtService: JwtService,
-    private adminService: AdminService,
-    private ownerService: OwnerService,
-    private tenantService: TenantService,
-  ) {}
+ private readonly resetPasswordSecret: string;
+  private readonly resetPasswordExpiresIn: string;
 
-  private jwtSecret = process.env.JWT_SECRET || 'secret';
-  private jwtRefreshSecret = process.env.JWT_REFRESH_SECRET || 'refreshSecret';
-  private jwtExpiresIn = '15m';
-  private jwtRefreshExpiresIn = '7d';
+  private readonly jwtSecret: string;
+  private readonly jwtRefreshSecret: string;
+  private readonly jwtExpiresIn: string;
+  private readonly jwtRefreshExpiresIn: string;
+  
+ constructor(
+    private readonly jwtService: JwtService,
+    private readonly adminService: AdminService,
+    private readonly ownerService: OwnerService,
+    private readonly tenantService: TenantService,
+  ) {
+    this.resetPasswordSecret = process.env.RESET_PASSWORD_SECRET || 'resetSecret';
+    this.resetPasswordExpiresIn = process.env.RESET_PASSWORD_EXPIRES_IN || '15m';
+
+    this.jwtSecret = process.env.JWT_SECRET || 'secret';
+    this.jwtRefreshSecret = process.env.JWT_REFRESH_SECRET || 'refreshSecret';
+    this.jwtExpiresIn = process.env.JWT_EXPIRES_IN || '15m';
+    this.jwtRefreshExpiresIn = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
+  }
 
   async getTokens(id: number, email: string, role: string) {
     try {
@@ -231,4 +244,57 @@ async signupTenant(dto: {
       throw new InternalServerErrorException('Owner login failed');
     }
   }
+
+async generateResetToken(email: string, role: string): Promise<string> {
+  return this.jwtService.signAsync(
+    { email, role },    // include role here
+    {
+      secret: this.resetPasswordSecret,
+      expiresIn: this.resetPasswordExpiresIn,
+    },
+  );
+}
+
+
+async verifyResetToken(token: string): Promise<{ email: string }> {
+  try {
+    const decoded = await this.jwtService.verifyAsync(token, {
+      secret: this.resetPasswordSecret,
+    });
+    return { email: decoded.email }; // no role here
+  } catch (err) {
+    this.logger.error('Failed to verify reset token', err);
+    throw new ForbiddenException('Invalid or expired reset token');
+  }
+}
+
+
+async updateUserPassword(email: string, newPassword: string): Promise<void> {
+  const hashed = await bcrypt.hash(newPassword, 10);
+
+  // Try admin first
+  const admin = await this.adminService.findByEmail(email);
+  if (admin) {
+    await this.adminService.updatePassword(email, hashed);
+    return;
+  }
+
+  // Try owner next
+  const owner = await this.ownerService.findByEmail(email);
+  if (owner) {
+    await this.ownerService.updatePassword(email, hashed);
+    return;
+  }
+
+  // Try tenant last
+  const tenant = await this.tenantService.findByEmail(email);
+  if (tenant) {
+    await this.tenantService.updatePassword(email, hashed);
+    return;
+  }
+
+  throw new BadRequestException('User not found');
+}
+
+
 }

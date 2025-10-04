@@ -13,17 +13,34 @@ exports.Admin = void 0;
 const typeorm_1 = require("typeorm");
 let Admin = class Admin {
     id;
-    email;
-    password;
     firstname;
     lastname;
+    email;
+    password;
+    phone;
+    address;
+    city;
+    bio;
+    department;
+    employeeId;
+    profileImage;
     refreshToken;
+    createdAt;
+    updatedAt;
 };
 exports.Admin = Admin;
 __decorate([
     (0, typeorm_1.PrimaryGeneratedColumn)(),
     __metadata("design:type", Number)
 ], Admin.prototype, "id", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Admin.prototype, "firstname", void 0);
+__decorate([
+    (0, typeorm_1.Column)(),
+    __metadata("design:type", String)
+], Admin.prototype, "lastname", void 0);
 __decorate([
     (0, typeorm_1.Column)({ unique: true }),
     __metadata("design:type", String)
@@ -33,18 +50,46 @@ __decorate([
     __metadata("design:type", String)
 ], Admin.prototype, "password", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ default: 'Admin' }),
+    (0, typeorm_1.Column)({ nullable: true }),
     __metadata("design:type", String)
-], Admin.prototype, "firstname", void 0);
+], Admin.prototype, "phone", void 0);
 __decorate([
-    (0, typeorm_1.Column)({ default: '' }),
+    (0, typeorm_1.Column)({ nullable: true }),
     __metadata("design:type", String)
-], Admin.prototype, "lastname", void 0);
+], Admin.prototype, "address", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], Admin.prototype, "city", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], Admin.prototype, "bio", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], Admin.prototype, "department", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], Admin.prototype, "employeeId", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], Admin.prototype, "profileImage", void 0);
 __decorate([
     (0, typeorm_1.Column)({ nullable: true }),
     __metadata("design:type", String)
 ], Admin.prototype, "refreshToken", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' }),
+    __metadata("design:type", Date)
+], Admin.prototype, "createdAt", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP', onUpdate: 'CURRENT_TIMESTAMP' }),
+    __metadata("design:type", Date)
+], Admin.prototype, "updatedAt", void 0);
 exports.Admin = Admin = __decorate([
-    (0, typeorm_1.Entity)('admins')
+    (0, typeorm_1.Entity)()
 ], Admin);
 //# sourceMappingURL=admin.entity.js.map

@@ -6,11 +6,13 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { In } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { Tenant } from './entities/tenant.entity';
 import { Payment } from '../payments/payment.entity';
 import { MaintenanceRequest } from './maintenance/maintenance.entity';
 import { Amenity } from '../amenity/amenity.entity';
+import { Notification, NotificationStatus }    from '../notifications/notification.entity'                    
 import { MailService } from '../auth/email/mail.service';
 import { SignupDto } from './dto/create-tenant.dto';
 import { Landlord } from '../landlord/landlord.entity';
@@ -33,8 +35,11 @@ export class TenantService {
     @InjectRepository(Landlord)
     private landlordRepo: Repository<Landlord>,
 
+     @InjectRepository(Notification)   
+    private notificationRepository: Repository<Notification>,
+
     private mailService: MailService,
-  ) { }
+  ) {}
 
   private async hashPassword(password: string): Promise<string> {
     const salt = await bcrypt.genSalt(10);
@@ -62,18 +67,18 @@ export class TenantService {
   async findById(id: number): Promise<Tenant> {
     const tenant = await this.tenantRepo.findOne({
       where: { id },
-      relations: ['property', 'property.landlord'],
+      relations: ['property', 'property.landlord'],  
     });
     if (!tenant) throw new NotFoundException('Tenant not found');
     return tenant;
   }
 
   sanitizeProfileImage(tenant: Tenant): Tenant {
-    if (tenant?.profileImage && !tenant.profileImage.startsWith('http')) {
-      tenant.profileImage = `http://localhost:5000${tenant.profileImage}`;
-    }
-    return tenant;
+  if (tenant?.profileImage && !tenant.profileImage.startsWith('http')) {
+    tenant.profileImage = `http://localhost:5000${tenant.profileImage}`;
   }
+  return tenant;
+}
   async createTenant(dto: SignupDto): Promise<Tenant> {
     const existing = await this.findByEmail(dto.email);
     if (existing) throw new ConflictException('Email already in use');
@@ -131,18 +136,24 @@ export class TenantService {
     return this.tenantRepo.find();
   }
 
-  async updateTenant(id: number, updateData: Partial<Tenant>): Promise<Tenant> {
-    const tenant = await this.findById(id);
-    Object.assign(tenant, updateData);
-    return this.tenantRepo.save(tenant);
+async updateTenant(id: number, updateData: Partial<Tenant>): Promise<Tenant> {
+  const tenant = await this.findById(id);
+  for (const [key, value] of Object.entries(updateData)) {
+    if (value !== null && value !== undefined) {
+      (tenant as any)[key] = value;
+    }
   }
-  async updateRefreshToken(tenantId: number, refreshToken: string): Promise<void> {
-    const tenant = await this.tenantRepo.findOne({ where: { id: tenantId } });
-    if (!tenant) throw new NotFoundException('Tenant not found');
 
-    tenant.refreshToken = refreshToken;
-    await this.tenantRepo.save(tenant);
-  }
+  return this.tenantRepo.save(tenant);
+}
+
+  async updateRefreshToken(tenantId: number, refreshToken: string): Promise<void> {
+  const tenant = await this.tenantRepo.findOne({ where: { id: tenantId } });
+  if (!tenant) throw new NotFoundException('Tenant not found');
+
+  tenant.refreshToken = refreshToken;
+  await this.tenantRepo.save(tenant);
+}
 
 
   async deleteTenant(id: number) {
@@ -152,11 +163,11 @@ export class TenantService {
   }
 
   async getTenantsByPropertyId(propertyId: number): Promise<Tenant[]> {
-    return this.tenantRepo.find({
-      where: { property: { id: propertyId } },
-      relations: ['property'],
-    });
-  }
+  return this.tenantRepo.find({
+    where: { property: { id: propertyId } },
+    relations: ['property'],
+  });
+}
 
 
   async getPaymentsByTenantId(tenantId: number): Promise<Payment[]> {
@@ -166,43 +177,40 @@ export class TenantService {
     });
   }
 
-  async getMaintenanceByTenantId(tenantId: number): Promise<MaintenanceRequest[]> {
-    return this.maintenanceRepo.find({
-      where: { tenant: { id: tenantId } },
-      order: { createdAt: 'DESC' },
-    });
+ async getMaintenanceByTenantId(tenantId: number): Promise<MaintenanceRequest[]> {
+  return this.maintenanceRepo.find({
+    where: { tenant: { id: tenantId } },
+    order: { createdAt: 'DESC' },
+  });
+}
+
+async getAmenitiesByTenantId(tenantId: number): Promise<Amenity[]> {
+  const tenant = await this.tenantRepo.findOne({
+    where: { id: tenantId },
+    relations: ['property'],
+  });
+
+  if (!tenant || !tenant.property) {
+    return [];
   }
 
-  async getAmenitiesByTenantId(tenantId: number): Promise<Amenity[]> {
-    const tenant = await this.tenantRepo.findOne({
-      where: { id: tenantId },
-      relations: ['property'],
-    });
+  return this.amenityRepo.find({
+    where: { property: { id: tenant.property.id } },
+  });
+}
 
-    if (!tenant || !tenant.property) {
-      return [];
-    }
+async getLandlordByTenantId(tenantId: number): Promise<Landlord> {
+  const tenant = await this.tenantRepo.findOne({
+    where: { id: tenantId },
+    relations: ['property', 'property.landlord'],
+  });
 
-    return this.amenityRepo.find({
-      where: { property: { id: tenant.property.id } },
-    });
+  if (!tenant?.property?.landlord) {
+    throw new NotFoundException('Landlord info not found');
   }
 
-  async getLandlordByTenantId(tenantId: number): Promise<Landlord> {
-    const tenant = await this.tenantRepo.findOne({
-      where: { id: tenantId },
-      relations: ['property', 'property.landlord'],
-    });
-    console.log('Tenant:', tenant);
-    console.log('Property:', tenant?.property);
-    console.log('Landlord:', tenant?.property?.landlord);
-
-    if (!tenant?.property?.landlord) {
-      throw new NotFoundException('Landlord info not found');
-    }
-
-    return tenant.property.landlord;
-  }
+  return tenant.property.landlord;
+}
 
 
   async getDashboardData(tenantId: number) {
@@ -218,49 +226,77 @@ export class TenantService {
     return { profile, payments, maintenance, amenities, landlord };
   }
 
-  async getRentalInfo(tenantId: number) {
-    const tenant = await this.tenantRepo.findOne({
-      where: { id: Number(tenantId) },
-      relations: ['leases', 'leases.unit', 'leases.unit.property', 'leases.property'],
-    });
+async getRentalInfo(tenantId: number) {
+  const tenant = await this.tenantRepo.findOne({
+    where: { id: Number(tenantId) },
+    relations: ['leases', 'leases.unit', 'leases.unit.property', 'leases.property'],
+  });
 
-    if (!tenant) {
-      throw new NotFoundException('Tenant not found');
-    }
-
-    const leases = tenant.leases
-      ?.filter(l => (l.unit && l.unit.property) || l.property)
-      .map(l => ({
-        ...l,
-        startDate: l.startDate instanceof Date ? l.startDate : new Date(l.startDate),
-        endDate: l.endDate instanceof Date ? l.endDate : new Date(l.endDate),
-      }));
-
-    if (!leases || leases.length === 0) {
-      return {};
-    }
-
-    leases.sort((a, b) => b.startDate.getTime() - a.startDate.getTime());
-    const latestLease = leases[0];
-
-    const property = latestLease.unit?.property || latestLease.property;
-
-    return {
-      propertyId: property?.id || null,
-      unitId: latestLease.unit?.id || null,
-      property: {
-        name: property?.name || null,
-        amenities: property?.amenities || [],
-      },
-      unit: latestLease.unit?.unitNumber || null,
-      leaseStart: latestLease.startDate || null,
-      leaseEnd: latestLease.endDate || null,
-      monthlyRent: latestLease.rentAmount || latestLease.unit?.monthlyRent || null,
-      deposit: latestLease.deposit || latestLease.unit?.deposit || null,
-      status: latestLease.status || null,
-      digitalSignature: latestLease.digitalSignature || null,
-    };
+  if (!tenant) {
+    throw new NotFoundException('Tenant not found');
   }
 
+  const leases = tenant.leases
+    ?.filter(l => (l.unit && l.unit.property) || l.property)
+    .map(l => ({
+      ...l,
+      startDate: l.startDate instanceof Date ? l.startDate : new Date(l.startDate),
+      endDate: l.endDate instanceof Date ? l.endDate : new Date(l.endDate),
+    }));
+
+  if (!leases || leases.length === 0) {
+    return {};
+  }
+
+  leases.sort((a, b) => b.startDate.getTime() - a.startDate.getTime());
+  const latestLease = leases[0];
+
+  const property = latestLease.unit?.property || latestLease.property;
+ const amenities = property?.amenities || [];
+  const formatDate = (date: Date | string | null | undefined): string | null => {
+    if (!date) return null;
+    const d = date instanceof Date ? date : new Date(date);
+    return d.toISOString().slice(0, 10);
+  };
+
+  return {
+    propertyId: property?.id || null,
+    unitId: latestLease.unit?.id || null,
+    property: {
+      name: property?.name || null,
+       amenities: amenities, 
+    },
+    unit: latestLease.unit?.unitNumber || null,
+    leaseStart: formatDate(latestLease.startDate),
+    leaseEnd: formatDate(latestLease.endDate),
+    monthlyRent: latestLease.rentAmount || latestLease.unit?.monthlyRent || null,
+    deposit: latestLease.deposit || latestLease.unit?.deposit || null,
+    status: latestLease.status || null,
+    digitalSignature: latestLease.digitalSignature || null,
+  };
+}
+
+async markNotificationsAsRead(tenantId: number, notificationIds: number[]) {
+  const notifications = await this.notificationRepository
+    .createQueryBuilder('notification')
+    .where('notification.id IN (:...ids)', { ids: notificationIds })
+    .andWhere('notification.tenantId = :tenantId', { tenantId })
+    .getMany();
+
+  if (notifications.length === 0) {
+    throw new NotFoundException('No matching notifications found');
+  }
+
+  notifications.forEach((notif) => {
+     notif.status = NotificationStatus.READ;
+  });
+
+  await this.notificationRepository.save(notifications);
+}
+
+
+async updatePassword(email: string, newHashedPassword: string): Promise<void> {
+  await this.tenantRepo.update({ email }, { password: newHashedPassword });
+}
 
 }

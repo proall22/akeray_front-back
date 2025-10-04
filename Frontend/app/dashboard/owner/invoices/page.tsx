@@ -1,6 +1,6 @@
 "use client";
 
-import { useState , useEffect} from "react";
+import { useState, useEffect } from "react";
 import {
 	FileText,
 	Plus,
@@ -44,87 +44,90 @@ import {
 } from "@/components/ui/dropdown-menu";
 import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
-import api from "@/lib/api"; 
+import api from "@/lib/api";
 
 export interface Invoice {
-  id: number;
-  invoiceNumber: string;
-  invoiceType: "rental" | "sale"; 
-  amount: number;
-  vatAmount: number;
-  totalAmount: number;
-  description?: string;
-  notes?: string;
-  status: "generated" | "sent" | "paid" | "overdue";
-  dueDate: string;
-  createdAt: string;
-
-  tenant: {
-    id: number;
-    firstname: string;
-    lastname: string;
-    email: string;
-    phone: string;
-	profileImage:string;
-  };
-
-  property?: {
-    id: number;
-    name: string;
-  };
-
-  unit?: {
-    id: number;
-    unitNumber: string;
-  };
+	id: number;
+	invoiceNumber: string;
+	invoiceType: "rental" | "sale";
+	amount: number;
+	vatAmount: number;
+	totalAmount: number;
+	description?: string;
+	notes?: string;
+	status: "generated" | "sent" | "paid" | "overdue";
+	dueDate: string;
+	createdAt: string;
+	tenant: {
+		id: number;
+		firstname: string;
+		lastname: string;
+		email: string;
+		phone: string;
+		profileImage: string;
+	};
+	property?: {
+		id: number;
+		name: string;
+	};
+	unit?: {
+		id: number;
+		unitNumber: string;
+	};
 }
 
+function formatCurrency(value: number): string {
+	if (value === 0) return "0 ETB";
+	if (value >= 1e9) return `${(value / 1e9).toFixed(1)}B ETB`;
+	if (value >= 1e6) return `${(value / 1e6).toFixed(1)}M ETB`;
+	if (value >= 1e3) return `${(value / 1e3).toFixed(0)}K ETB`;
+	return `${value.toLocaleString()} ETB`;
+}
 
 export default function OwnerInvoicesPage() {
-
 	const [searchTerm, setSearchTerm] = useState("");
 	const [filterType, setFilterType] = useState("all");
 	const [filterStatus, setFilterStatus] = useState("all");
+	const [invoices, setInvoices] = useState<Invoice[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
 
-const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+	useEffect(() => {
+		const fetchInvoices = async () => {
+			try {
+				setLoading(true);
+				const response = await api.get<Invoice[]>("/owner/invoices");
+				setInvoices(response.data);
+			} catch (err: any) {
+				setError(err.message || "Failed to fetch invoices");
+			} finally {
+				setLoading(false);
+			}
+		};
 
-useEffect(() => {
-  const fetchInvoices = async () => {
-    try {
-      setLoading(true);
-      const response = await api.get<Invoice[]>("/owner/invoices"); 
-      setInvoices(response.data); 
-    } catch (err: any) {
-      setError(err.message || "Failed to fetch invoices");
-    } finally {
-      setLoading(false);
-    }
-  };
+		fetchInvoices();
+	}, []);
 
-  fetchInvoices();
-}, []);
+	const filteredInvoices = invoices.filter((invoice) => {
+		const customerName = invoice.tenant
+			? `${invoice.tenant.firstname ?? ""} ${invoice.tenant.lastname ?? ""}`
+			: "";
 
-const filteredInvoices = invoices.filter((invoice) => {
-  const customerName = invoice.tenant
-    ? `${invoice.tenant.firstname ?? ""} ${invoice.tenant.lastname ?? ""}`
-    : "";
+		const propertyName = invoice.property?.name || "";
+		const invoiceNumber = invoice.invoiceNumber || "";
 
-  const propertyName = invoice.property?.name || "";
-  const invoiceNumber = invoice.invoiceNumber || "";
+		const matchesSearch =
+			customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+			propertyName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+			invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase());
 
-  const matchesSearch =
-    customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    propertyName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase());
+		const matchesType =
+			filterType === "all" || invoice.invoiceType === filterType;
+		const matchesStatus =
+			filterStatus === "all" || invoice.status === filterStatus;
 
-  const matchesType = filterType === "all" || invoice.invoiceType === filterType;
-  const matchesStatus = filterStatus === "all" || invoice.status === filterStatus;
-
-  return matchesSearch && matchesType && matchesStatus;
-});
-
+		return matchesSearch && matchesType && matchesStatus;
+	});
 
 	const getStatusColor = (status: string) => {
 		switch (status) {
@@ -185,12 +188,37 @@ const filteredInvoices = invoices.filter((invoice) => {
 	const overdueInvoices = filteredInvoices.filter(
 		(i) => i.status === "overdue"
 	).length;
-	
-const totalAmount = filteredInvoices.reduce(
-  (sum, invoice) => sum + Number(invoice.totalAmount || 0),
-  0
-);
+	const totalAmount = filteredInvoices.reduce(
+		(sum, invoice) => sum + Number(invoice.totalAmount || 0),
+		0
+	);
 
+	if (loading) {
+		return (
+			<DashboardLayout>
+				<div className="flex flex-col justify-center items-center h-[50vh] space-y-4">
+					<div className="w-8 h-8 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
+						<div className="w-full h-full bg-white rounded-full m-1"></div>
+					</div>
+					<p className="text-lg text-gray-600 font-medium animate-pulse">
+						Loading invoices...
+					</p>
+				</div>
+			</DashboardLayout>
+		);
+	}
+
+	if (error) {
+		return (
+			<DashboardLayout>
+				<div className="flex flex-col justify-center items-center h-[50vh] space-y-4">
+					<FileText className="h-12 w-12 text-gray-400" />
+					<h3 className="text-lg font-medium text-gray-900">Error</h3>
+					<p className="text-gray-600">{error}</p>
+				</div>
+			</DashboardLayout>
+		);
+	}
 
 	return (
 		<DashboardLayout>
@@ -312,8 +340,8 @@ const totalAmount = filteredInvoices.reduce(
 										<p className="text-sm font-semibold text-gray-600">
 											Total Value
 										</p>
-										<p className="text-3xl font-bold text-gray-900">
-											{totalAmount} ETB
+										<p className="text-3xl font-bold text-gray-900 truncate max-w-[150px]">
+											{formatCurrency(totalAmount)}
 										</p>
 									</div>
 									<div className="p-4 rounded-3xl bg-purple-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
@@ -440,38 +468,48 @@ const totalAmount = filteredInvoices.reduce(
 													{invoice.id}
 												</span>
 											</TableCell>
-	<TableCell>
-  <div className="flex items-center space-x-3">
-    <Avatar className="h-8 w-8">
-      <AvatarImage src={invoice.tenant?.profileImage || ""} />
-      <AvatarFallback>
-        {invoice.tenant
-          ? `${invoice.tenant.firstname?.[0] ?? ""}${invoice.tenant.lastname?.[0] ?? ""}`
-          : "?"}
-      </AvatarFallback>
-    </Avatar>
-    <span className="font-medium">
-      {invoice.tenant
-        ? `${invoice.tenant.firstname} ${invoice.tenant.lastname}`
-        : "Unknown Tenant"}
-    </span>
-  </div>
-</TableCell>
-
-
 											<TableCell>
-  <div>
-    <p className="font-medium text-sm">
-      {invoice.property?.name}
-    </p>
-    <p className="text-xs text-gray-500">
-      {invoice.unit
-        ? `Unit: ${invoice.unit.unitNumber}` 
-        : "Standalone Home"}             
-    </p>
-  </div>
-</TableCell>
-
+												<div className="flex items-center space-x-3">
+													<Avatar className="h-8 w-8">
+														<AvatarImage
+															src={
+																invoice.tenant?.profileImage
+																	? invoice.tenant.profileImage.startsWith(
+																			"http"
+																	  )
+																		? invoice.tenant.profileImage
+																		: `http://localhost:5000${invoice.tenant.profileImage}`
+																	: "/images/default-avatar.png"
+															}
+															alt="Tenant Profile Image"
+														/>
+														<AvatarFallback>
+															{invoice.tenant
+																? `${invoice.tenant.firstname?.[0] ?? ""}${
+																		invoice.tenant.lastname?.[0] ?? ""
+																  }`.toUpperCase()
+																: "?"}
+														</AvatarFallback>
+													</Avatar>
+													<span className="font-medium">
+														{invoice.tenant
+															? `${invoice.tenant.firstname} ${invoice.tenant.lastname}`
+															: "Unknown Tenant"}
+													</span>
+												</div>
+											</TableCell>
+											<TableCell>
+												<div>
+													<p className="font-medium text-sm">
+														{invoice.property?.name}
+													</p>
+													<p className="text-xs text-gray-500">
+														{invoice.unit
+															? `Unit: ${invoice.unit.unitNumber}`
+															: "Standalone Home"}
+													</p>
+												</div>
+											</TableCell>
 											<TableCell>
 												<Badge className={getTypeColor(invoice.invoiceType)}>
 													{getTypeLabel(invoice.invoiceType)}
@@ -479,11 +517,11 @@ const totalAmount = filteredInvoices.reduce(
 											</TableCell>
 											<TableCell>
 												<div>
-													<p className="font-semibold">
-														{invoice.totalAmount.toLocaleString()} ETB
+													<p className="font-semibold truncate max-w-[150px]">
+														{formatCurrency(invoice.totalAmount)}
 													</p>
 													<p className="text-xs text-gray-500">
-														VAT: {invoice.vatAmount.toLocaleString()} ETB
+														VAT: {formatCurrency(invoice.vatAmount)}
 													</p>
 												</div>
 											</TableCell>

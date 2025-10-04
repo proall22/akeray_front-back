@@ -51,6 +51,7 @@ interface Sale {
     area: string;
     bedrooms: number;
     bathrooms: number;
+	status:string
 	size:number;
   };
   agreement: {
@@ -89,6 +90,7 @@ export default function SaleAgreementPage() {
     digitalSignature: "",
     confirmDetails: false,
     uploadedDocuments: [] as File[],
+
   });
 
 useEffect(() => {
@@ -119,47 +121,79 @@ const sale = sales.find(
     });
   };
 
- const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setError("");
 
-    if (!formData.agreeToTerms || !formData.digitalSignature || !formData.confirmDetails) {
-      setError("Please complete all required fields and agreements");
-      return;
-    }
+  if (
+    !formData.agreeToTerms ||
+    !formData.digitalSignature ||
+    !formData.confirmDetails
+  ) {
+    setError("Please complete all required fields and agreements");
+    return;
+  }
 
-    if (!sale) {
-      setError("Sale data not found for this unit.");
-      return;
-    }
+  if (formData.uploadedDocuments.length === 0) {
+    setError("Please upload at least one required document.");
+    return;
+  }
 
-    if (sale.status !== "pending") {
-      setError("This unit is already occupied or sold.");
-      return;
-    }
+  if (!sale) {
+    setError("Sale data not found for this property.");
+    return;
+  }
 
-    try {
-      await api.post(`/user/sales/${sale.id}/confirm`, formData);
+  if (sale.status === "confirmed") {
+    setError("This sale has already been confirmed.");
+    return;
+  }
 
-      toast({
-        title: "Sale Agreement Signed Successfully!",
-        description: `Your purchase agreement for Unit ${sale.unit.unitNumber} has been created.`,
-      });
+  if (sale.status !== "unpaid" && sale.status !== "pending") {
+    setError("This sale has already been occupied by others Customer.");
+    return;
+  }
 
-      router.push(`/dashboard/tenant/properties/${sale.propertyId}/units/${sale.unitId}/purchase-payment`);
-    } catch (err) {
-      console.error(err);
-      setError("Failed to submit the sale agreement.");
-    }
-  };
+  try {
+    const data = new FormData();
+    data.append("agreeToTerms", String(formData.agreeToTerms));
+    data.append("digitalSignature", formData.digitalSignature);
+    data.append("confirmDetails", String(formData.confirmDetails));
+    formData.uploadedDocuments.forEach((file) =>
+      data.append("uploadedDocuments", file)
+    );
+
+    await api.patch(`/user/sales/${sale.id}/confirm`, data, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    toast({
+      title: "Sale Agreement Signed Successfully!",
+      description: `Your purchase agreement for ${sale.property.name} has been created.`,
+    });
+
+    router.push(
+      `/dashboard/tenant/properties/${params.id}/units/${params.unitId}/purchase-payment`
+    );
+  } catch (err: any) {
+    console.error(err);
+
+    const backendMessage =
+      err?.response?.data?.message || "Failed to submit the sale agreement.";
+
+    setError(backendMessage);
+  }
+};
 
 
-  const totalCost = sale
-  ? sale.unit.salePrice + 
-    sale.agreement.registrationFee + 
-    sale.agreement.legalFee + 
-    sale.agreement.titleTransferFee
+
+ const totalCost = sale
+  ? (sale.unit?.salePrice ?? 0) +
+    (sale.agreement?.registrationFee ?? 0) +
+    (sale.agreement?.legalFee ?? 0) +
+    (sale.agreement?.titleTransferFee ?? 0)
   : 0;
+
 
 	return (
 		<DashboardLayout>
@@ -170,7 +204,7 @@ const sale = sales.find(
 						<Button
 							variant="outline"
 							asChild
-							className="border-emerald-300 hover:bg-emerald-50"
+							className="!border-emerald-300 hover:bg-emerald-50"
 						>
 							<Link
 								href={`/dashboard/tenant/properties/${params.id}/units/${params.unitId}/buy`}
@@ -323,77 +357,72 @@ const sale = sales.find(
 							</div>
 
 							{/* Document Upload */}
-							<div
-								className="animate-in fade-in slide-in-from-left-4 duration-700 delay-900"
-								style={{ animationFillMode: "forwards" }}
-							>
-								<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
-									<CardHeader>
-										<CardTitle className="text-xl font-bold text-gray-900">
-											Required Documents
-										</CardTitle>
-										<CardDescription>
-											Upload necessary documents for the purchase
-										</CardDescription>
-									</CardHeader>
-									<CardContent className="space-y-6">
-										<div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-emerald-400 transition-colors">
-											<Upload className="mx-auto h-10 w-10 text-gray-400 mb-3" />
-											<div className="space-y-2">
-												<p className="text-sm font-medium text-gray-700">
-													Upload Supporting Documents
-												</p>
-												<p className="text-xs text-gray-500">
-													ID copy, income proof, bank statements (PDF, JPG, PNG)
-												</p>
-												<input
-													type="file"
-													id="documents"
-													accept=".pdf,.jpg,.jpeg,.png"
-													multiple
-													onChange={handleFileUpload}
-													className="hidden"
-												/>
-												<Button
-													type="button"
-													variant="outline"
-													onClick={() =>
-														document.getElementById("documents")?.click()
-													}
-													className="border-emerald-300 hover:bg-emerald-50"
-												>
-													<Upload className="h-4 w-4 mr-2" />
-													Choose Documents
-												</Button>
-											</div>
-										</div>
+						  <div
+      className="animate-in fade-in slide-in-from-left-4 duration-700 delay-900"
+      style={{ animationFillMode: "forwards" }}
+    >
+      <Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
+        <CardHeader>
+          <CardTitle className="text-xl font-bold text-gray-900">
+            Required Documents
+          </CardTitle>
+          <CardDescription>
+            Upload necessary documents for the purchase
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-emerald-400 transition-colors">
+            <Upload className="mx-auto h-10 w-10 text-gray-400 mb-3" />
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-gray-700">
+                Upload Supporting Documents
+              </p>
+              <p className="text-xs text-gray-500">
+                ID copy, income proof, bank statements (PDF, JPG, PNG)
+              </p>
+              <input
+                type="file"
+                id="documents"
+                accept=".pdf,.jpg,.jpeg,.png"
+                multiple
+                onChange={handleFileUpload}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => document.getElementById("documents")?.click()}
+                className="border-emerald-300 hover:bg-emerald-50"
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                Choose Documents
+              </Button>
+            </div>
+          </div>
 
-										{formData.uploadedDocuments.length > 0 && (
-											<div>
-												<p className="text-sm font-medium text-gray-700 mb-3">
-													Uploaded Documents (
-													{formData.uploadedDocuments.length})
-												</p>
-												<div className="space-y-2">
-													{formData.uploadedDocuments.map((doc, index) => (
-														<div
-															key={index}
-															className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-														>
-															<span className="text-sm text-gray-700">
-																{doc.name}
-															</span>
-															<Badge className="bg-emerald-100 text-emerald-800">
-																Uploaded
-															</Badge>
-														</div>
-													))}
-												</div>
-											</div>
-										)}
-									</CardContent>
-								</Card>
-							</div>
+          {formData.uploadedDocuments.length > 0 && (
+            <div>
+              <p className="text-sm font-medium text-gray-700 mb-3">
+                Uploaded Documents ({formData.uploadedDocuments.length})
+              </p>
+              <div className="space-y-2">
+                {formData.uploadedDocuments.map((doc, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                  >
+                    <span className="text-sm text-gray-700">{doc.name}</span>
+                    <Badge className="bg-emerald-100 text-emerald-800">
+                      Uploaded
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
 
 							{/* Digital Signature */}
 							<div

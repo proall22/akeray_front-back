@@ -3,34 +3,34 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import {
-  Building,
-  Upload,
-  MapPin,
-  DollarSign,
-  ArrowLeft,
-  Save,
-  X,
-  Camera,
-  Trash2,
+	Building,
+	Upload,
+	MapPin,
+	DollarSign,
+	ArrowLeft,
+	Save,
+	X,
+	Camera,
+	Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
 } from "@/components/ui/card";
-import api from "../../../../../../lib/api";
+import api from "@/lib/api";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -40,249 +40,248 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 
-
-// === Constants & Types ===
 const propertyTypes = [
-  { value: "apartment", label: "Apartment", icon: "🏢" },
-  { value: "house", label: "House", icon: "🏠" },
-  { value: "villa", label: "Villa", icon: "🏡" },
-  { value: "shop", label: "Shop", icon: "🏪" },
-  { value: "office", label: "Office", icon: "🏢" },
-  { value: "warehouse", label: "Warehouse", icon: "🏭" },
+	{ value: "apartment", label: "Apartment", icon: "🏢" },
+	{ value: "house", label: "House", icon: "🏠" },
+	{ value: "villa", label: "Villa", icon: "🏡" },
+	{ value: "shop", label: "Shop", icon: "🏪" },
+	{ value: "office", label: "Office", icon: "🏢" },
+	{ value: "warehouse", label: "Warehouse", icon: "🏭" },
 ] as const;
 type PropertyType = (typeof propertyTypes)[number]["value"];
 
 const amenitiesList = [
-  "24/7 Security",
-  "Parking Space",
-  "WiFi Ready",
-  "Backup Generator",
-  "Water Tank",
-  "Elevator",
-  "Garden/Yard",
-  "Swimming Pool",
-  "Gym/Fitness Center",
-  "Balcony/Terrace",
-  "Air Conditioning",
-  "Fully Furnished",
-  "Modern Kitchen",
-  "Laundry Room",
-  "Storage Space",
-  "CCTV Surveillance",
+	"24/7 Security",
+	"Parking Space",
+	"WiFi Ready",
+	"Backup Generator",
+	"Water Tank",
+	"Elevator",
+	"Garden/Yard",
+	"Swimming Pool",
+	"Gym/Fitness Center",
+	"Balcony/Terrace",
+	"Air Conditioning",
+	"Fully Furnished",
+	"Modern Kitchen",
+	"Laundry Room",
+	"Storage Space",
+	"CCTV Surveillance",
 ] as const;
-type Amenity = typeof amenitiesList[number];
+type Amenity = (typeof amenitiesList)[number];
 
 interface Property {
-  name: string;
-  description: string;
-  type: PropertyType;
-  address: string;
-  city: string;
-  area: string;
-  googleMapLink?: string;
-  totalUnits: number;
-  pricePerUnit: number | string;
-  bedrooms: number;
-  bathrooms: number;
-  squareMeters?: number | string;
-  status: string;
-  featured: boolean;
-  amenities: Amenity[];
-  images: string[];
+	name: string;
+	description: string;
+	type: PropertyType;
+	address: string;
+	city: string;
+	area: string;
+	googleMapLink?: string;
+	totalUnits: number;
+	pricePerUnit: number | string;
+	bedrooms: number;
+	bathrooms: number;
+	squareMeters?: number | string;
+	status: string;
+	featured: boolean;
+	amenities: Amenity[];
+	images: string[];
 }
 
 interface PropertyFormData {
-  name: string;
-  description: string;
-  type: PropertyType;
-  address: string;
-  city: string;
-  area: string;
-  googleMapLink?: string;
-  totalUnits: number;
-  pricePerUnit: string;
-  bedrooms: number;
-  bathrooms: number;
-  squareMeters?: string;
-  status: string;
-  featured: boolean;
-  amenities: Amenity[];
-  existingImages: string[];
-  newImages: File[];
-  imagesToRemove: string[];
+	name: string;
+	description: string;
+	type: PropertyType;
+	address: string;
+	city: string;
+	area: string;
+	googleMapLink?: string;
+	totalUnits: number;
+	pricePerUnit: string;
+	bedrooms: number;
+	bathrooms: number;
+	squareMeters?: string;
+	status: string;
+	featured: boolean;
+	amenities: Amenity[];
+	existingImages: string[];
+	newImages: File[];
+	imagesToRemove: string[];
 }
 
 // === Edit Property Component ===
 export default function EditPropertyPage() {
-  const router = useRouter();
-  const { toast } = useToast();
-  const params = useParams();
-  const id = params?.id;
-  const ownerId = params?.ownerId
+	const router = useRouter();
+	const { toast } = useToast();
+	const params = useParams();
+	const id = params?.id;
+	const ownerId = params?.ownerId;
 
-  const [formData, setFormData] = useState<PropertyFormData>({
-    name: "",
-    description: "",
-    type: propertyTypes[0].value,
-    address: "",
-    city: "",
-    area: "",
-    googleMapLink: "",
-    totalUnits: 0,
-    pricePerUnit: "",
-    bedrooms: 0,
-    bathrooms: 0,
-    squareMeters: "",
-    status: "active",
-    featured: false,
-    amenities: [],
-    existingImages: [],
-    newImages: [],
-    imagesToRemove: [],
-  });
-  const [isLoading, setIsLoading] = useState(false);
-  const [loading, setLoading] = useState(true);
-const [error, setError] = useState<string | null>(null);
+	const [formData, setFormData] = useState<PropertyFormData>({
+		name: "",
+		description: "",
+		type: propertyTypes[0].value,
+		address: "",
+		city: "",
+		area: "",
+		googleMapLink: "",
+		totalUnits: 0,
+		pricePerUnit: "",
+		bedrooms: 0,
+		bathrooms: 0,
+		squareMeters: "",
+		status: "active",
+		featured: false,
+		amenities: [],
+		existingImages: [],
+		newImages: [],
+		imagesToRemove: [],
+	});
+	const [isLoading, setIsLoading] = useState(false);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
 
-useEffect(() => {
-  async function fetchProperty() {
-    if (!id) return;
+	useEffect(() => {
+		async function fetchProperty() {
+			if (!id) return;
 
-    try {
-      setIsLoading(true);
-      setError(null);
+			try {
+				setIsLoading(true);
+				setError(null);
 
-      const res = await api.get<Property>(`/owner/properties/${id}`);
+				const res = await api.get<Property>(`/owner/properties/${id}`);
 
-      const prop = res.data;
-      setFormData({
-        name: prop.name,
-        description: prop.description,
-        type: prop.type,
-        address: prop.address,
-        city: prop.city,
-        area: prop.area,
-        googleMapLink: prop.googleMapLink,
-        totalUnits: prop.totalUnits,
-        pricePerUnit: prop.pricePerUnit?.toString() ?? "",
-        bedrooms: prop.bedrooms,
-        bathrooms: prop.bathrooms,
-        squareMeters: prop.squareMeters?.toString() ?? "",
-        status: prop.status,
-        featured: prop.featured,
-        amenities: prop.amenities,
-        existingImages: prop.images ?? [],
-        newImages: [],
-        imagesToRemove: [],
-      });
+				const prop = res.data;
+				console.log("Fetched property:", prop);
+				setFormData({
+					name: prop.name,
+					description: prop.description,
+					type: prop.type,
+					address: prop.address,
+					city: prop.city,
+					area: prop.area,
+					googleMapLink: prop.googleMapLink,
+					totalUnits: prop.totalUnits,
+					pricePerUnit: prop.pricePerUnit?.toString() ?? "",
+					bedrooms: prop.bedrooms,
+					bathrooms: prop.bathrooms,
+					squareMeters: prop.squareMeters?.toString() ?? "",
+					status: prop.status,
+					featured: prop.featured,
+					amenities: prop.amenities,
+					existingImages: prop.images ?? [],
+					newImages: [],
+					imagesToRemove: [],
+				});
+			} catch (err: any) {
+				setError(err.response?.data?.message || "Failed to fetch property");
+			} finally {
+				setIsLoading(false);
+			}
+		}
 
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to fetch property");
-    } finally {
-      setIsLoading(false);
-    }
-  }
+		fetchProperty();
+	}, [id]);
 
-  fetchProperty();
-}, [id]);
+	function toggleAmenity(amenity: Amenity) {
+		setFormData((prev) => ({
+			...prev,
+			amenities: prev.amenities.includes(amenity)
+				? prev.amenities.filter((a) => a !== amenity)
+				: [...prev.amenities, amenity],
+		}));
+	}
 
+	function removeNewImage(index: number) {
+		setFormData((prev) => {
+			const newImgs = [...prev.newImages];
+			newImgs.splice(index, 1);
+			return { ...prev, newImages: newImgs };
+		});
+	}
 
-  function toggleAmenity(amenity: Amenity) {
-    setFormData(prev => ({
-      ...prev,
-      amenities: prev.amenities.includes(amenity)
-        ? prev.amenities.filter(a => a !== amenity)
-        : [...prev.amenities, amenity],
-    }));
-  }
+	const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+		if (!e.target.files) return;
 
-  function removeNewImage(index: number) {
-    setFormData(prev => {
-      const newImgs = [...prev.newImages];
-      newImgs.splice(index, 1);
-      return { ...prev, newImages: newImgs };
-    });
-  }
+		const files = Array.from(e.target.files);
+		setFormData((prev) => ({
+			...prev,
+			newImages: [...prev.newImages, ...files],
+		}));
+	};
 
-const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-  if (!e.target.files) return;
+	const handleSubmit = async (e: React.FormEvent) => {
+		e.preventDefault();
+		setIsLoading(true);
+		setError("");
 
-  const files = Array.from(e.target.files); 
-  setFormData(prev => ({
-    ...prev,
-    newImages: [...prev.newImages, ...files],
-  }));
-};
+		try {
+			const token = localStorage.getItem("accessToken");
+			if (!token) throw new Error("Authentication token not found");
 
+			const data = new FormData();
+			data.append("name", formData.name.trim());
+			data.append("description", formData.description.trim());
+			data.append("type", formData.type);
+			data.append("address", formData.address.trim());
+			data.append("city", formData.city.trim());
+			data.append("area", formData.area.trim());
 
- const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setIsLoading(true);
-  setError("");
+			if (formData.googleMapLink)
+				data.append("googleMapLink", formData.googleMapLink.trim());
+			data.append("totalUnits", formData.totalUnits.toString());
+			data.append("pricePerUnit", formData.pricePerUnit.trim());
+			data.append("bedrooms", formData.bedrooms.toString());
+			data.append("bathrooms", formData.bathrooms.toString());
+			if (formData.squareMeters)
+				data.append("squareMeters", formData.squareMeters.trim());
 
-  try {
-    const token = localStorage.getItem("accessToken");
-    if (!token) throw new Error("Authentication token not found");
+			data.append("status", formData.status.trim());
+			data.append("featured", formData.featured ? "true" : "false");
+			data.append("amenities", JSON.stringify(formData.amenities));
+			data.append("imagesToRemove", JSON.stringify(formData.imagesToRemove));
+			data.append("existingImages", JSON.stringify(formData.existingImages));
 
-    const data = new FormData();
-    data.append("name", formData.name.trim());
-    data.append("description", formData.description.trim());
-    data.append("type", formData.type);
-    data.append("address", formData.address.trim());
-    data.append("city", formData.city.trim());
-    data.append("area", formData.area.trim());
+			formData.newImages.forEach((f) => data.append("images", f));
 
-    if (formData.googleMapLink) data.append("googleMapLink", formData.googleMapLink.trim());
-    data.append("totalUnits", formData.totalUnits.toString());
-    data.append("pricePerUnit", formData.pricePerUnit.trim());
-    data.append("bedrooms", formData.bedrooms.toString());
-    data.append("bathrooms", formData.bathrooms.toString());
-    if (formData.squareMeters) data.append("squareMeters", formData.squareMeters.trim());
+			for (const [k, v] of data.entries()) console.log(k, v);
 
-    data.append("status", formData.status.trim());
-    data.append("featured", formData.featured ? "true" : "false");
-	data.append("amenities", JSON.stringify(formData.amenities));
-    data.append("imagesToRemove", JSON.stringify(formData.imagesToRemove));
-    data.append("existingImages", JSON.stringify(formData.existingImages));
+			await axios.put(`http://localhost:5000/properties/${id}`, data, {
+				headers: {
+					Authorization: `Bearer ${token}`,
+					"Content-Type": "multipart/form-data",
+				},
+			});
 
-    
-    formData.newImages.forEach(f => data.append("images", f));
+			toast({
+				title: "Success",
+				description: "Property updated successfully.",
+			});
+			router.push(`/dashboard/owner/properties`);
+		} catch (err: any) {
+			console.error("Submit error:", err);
+			setError(err.response?.data?.message || err.message || "Update failed");
+		} finally {
+			setIsLoading(false);
+		}
+	};
 
-  
-    for (const [k, v] of data.entries()) console.log(k, v);
+	if (isLoading) {
+		return (
+			<div className="flex flex-col justify-center items-center h-64 space-y-4">
+				{/* Gradient-style spinner */}
+				<div className="w-7 h-7 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
+					<div className="w-full h-full bg-white rounded-full m-1"></div>
+				</div>
 
-    await axios.put(`http://localhost:5000/properties/${id}`, data, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "multipart/form-data",
-      },
-    });
-
-    toast({ title: "Success", description: "Property updated successfully." });
-    router.push(`/dashboard/owner/properties`);
-  } catch (err: any) {
-    console.error("Submit error:", err);
-    setError(err.response?.data?.message || err.message || "Update failed");
-  } finally {
-    setIsLoading(false);
-  }
-};
-
-if (isLoading) {
-  return (
-    <div className="flex flex-col justify-center items-center h-64 space-y-4">
-      {/* Gradient-style spinner */}
-      <div className="w-7 h-7 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
-        <div className="w-full h-full bg-white rounded-full m-1"></div>
-      </div>
-
-      {/* Loading text */}
-      <p className="text-blue-600 text-sm font-medium animate-pulse">
-        <span className="animate-bounce">...</span>
-      </p>
-    </div>
-  );
-}
+				{/* Loading text */}
+				<p className="text-blue-600 text-sm font-medium animate-pulse">
+					<span className="animate-bounce">...</span>
+				</p>
+			</div>
+		);
+	}
 
 	return (
 		<DashboardLayout>
@@ -293,7 +292,7 @@ if (isLoading) {
 						<Button
 							variant="outline"
 							asChild
-							className="border-emerald-300 hover:bg-emerald-50"
+							className="!border-emerald-300 hover:bg-emerald-50"
 						>
 							<Link href={`/dashboard/owner/${ownerId}/properties/${id}`}>
 								<ArrowLeft className="h-4 w-4 mr-2" />
@@ -352,7 +351,6 @@ if (isLoading) {
 													placeholder="e.g., Bole Modern Apartments"
 													className="h-12 rounded-xl border-2 border-gray-200 focus:border-emerald-500"
 													value={formData.name}
-													
 													onChange={(e) =>
 														setFormData({ ...formData, name: e.target.value })
 													}
@@ -370,9 +368,11 @@ if (isLoading) {
 												<Select
 													value={formData.type}
 													onValueChange={(value) =>
-  setFormData({ ...formData, type: value as PropertyType })
-}
-
+														setFormData({
+															...formData,
+															type: value as PropertyType,
+														})
+													}
 												>
 													<SelectTrigger className="h-12 rounded-xl border-2 border-gray-200 focus:border-emerald-500">
 														<SelectValue />
@@ -492,53 +492,54 @@ if (isLoading) {
 													Current Images
 												</h4>
 												<div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-  {formData.existingImages.map((image, index) => (
-    <div key={index} className="relative group">
-      <img
-        src={image}
-        alt={`Property ${index + 1}`}
-        className={`w-full h-32 object-cover rounded-lg border-2 transition-all ${
-          formData.imagesToRemove.includes(image)
-            ? "border-red-300 opacity-50 grayscale"
-            : "border-gray-200"
-        }`}
-      />
-      {index === 0 && !formData.imagesToRemove.includes(image) && (
-        <Badge className="absolute top-2 left-2 bg-emerald-500 text-white">
-          Main Photo
-        </Badge>
-      )}
-      {formData.imagesToRemove.includes(image) ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="absolute -top-2 -right-2 h-8 w-8 rounded-full p-0 bg-white border-emerald-300"
-          onClick={() =>
-            setFormData((prev) => ({
-              ...prev,
-              imagesToRemove: prev.imagesToRemove.filter((img) => img !== image),
-            }))
-          }
-        >
-          ↶
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          variant="destructive"
-          size="sm"
-          className="absolute -top-2 -right-2 h-6 w-6 rounded-full p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-         
-
-        >
-          <X className="h-3 w-3" />
-        </Button>
-      )}
-    </div>
-  ))}
-</div>
-
+													{formData.existingImages.map((image, index) => (
+														<div key={index} className="relative group">
+															<img
+																src={image}
+																alt={`Property ${index + 1}`}
+																className={`w-full h-32 object-cover rounded-lg border-2 transition-all ${
+																	formData.imagesToRemove.includes(image)
+																		? "border-red-300 opacity-50 grayscale"
+																		: "border-gray-200"
+																}`}
+															/>
+															{index === 0 &&
+																!formData.imagesToRemove.includes(image) && (
+																	<Badge className="absolute top-2 left-2 bg-emerald-500 text-white">
+																		Main Photo
+																	</Badge>
+																)}
+															{formData.imagesToRemove.includes(image) ? (
+																<Button
+																	type="button"
+																	variant="outline"
+																	size="sm"
+																	className="absolute -top-2 -right-2 h-8 w-8 rounded-full p-0 bg-white border-emerald-300"
+																	onClick={() =>
+																		setFormData((prev) => ({
+																			...prev,
+																			imagesToRemove:
+																				prev.imagesToRemove.filter(
+																					(img) => img !== image
+																				),
+																		}))
+																	}
+																>
+																	↶
+																</Button>
+															) : (
+																<Button
+																	type="button"
+																	variant="destructive"
+																	size="sm"
+																	className="absolute -top-2 -right-2 h-6 w-6 rounded-full p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+																>
+																	<X className="h-3 w-3" />
+																</Button>
+															)}
+														</div>
+													))}
+												</div>
 											</div>
 										)}
 
@@ -736,9 +737,7 @@ if (isLoading) {
 								asChild
 								className="border-gray-300 hover:bg-gray-50"
 							>
-								<Link href={`/dashboard/owner/properties/${id}`}>
-									Cancel
-								</Link>
+								<Link href={`/dashboard/owner/properties/${id}`}>Cancel</Link>
 							</Button>
 							<Button
 								type="submit"

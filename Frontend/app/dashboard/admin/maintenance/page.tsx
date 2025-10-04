@@ -49,10 +49,12 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/dashboard-layout";
+
 import Link from "next/link";
 
-import api from "../../../../lib/api";
+import api from "@/lib/api";
 interface Property {
   id: string;
 
@@ -118,6 +120,7 @@ export default function AdminMaintenancePage(){
   const [maintenanceRequests, setMaintenanceRequests] = useState<MaintenanceRequest[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshFlag, setRefreshFlag] = useState(false);
+    const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
 const [filterStatus, setFilterStatus] = useState<string | null>(null);
 const [filterPriority, setFilterPriority] = useState<string | null>(null);
@@ -128,19 +131,62 @@ const openRequests = maintenanceRequests.filter(r => r.status === "open");
 const inProgressRequests = maintenanceRequests.filter(r => r.status === "pending");
 const completedRequests = maintenanceRequests.filter(r => r.status === "completed");
 const cancelledRequests = maintenanceRequests.filter(r => r.status === "cancelled");
-
 const filteredRequests = maintenanceRequests.filter((req) => {
   const matchesSearch = searchTerm
     ? req.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       req.description.toLowerCase().includes(searchTerm.toLowerCase())
     : true;
 
-  const matchesStatus = filterStatus ? req.status === filterStatus : true;
-  const matchesPriority = filterPriority ? req.priority === filterPriority : true;
+  const matchesStatus = filterStatus && filterStatus !== "all" ? req.status === filterStatus : true;
+  const matchesPriority = filterPriority && filterPriority !== "all" ? req.priority === filterPriority : true;
+  const matchesCategory = filterCategory && filterCategory !== "all" ? req.category === filterCategory : true;
 
-  return matchesSearch && matchesStatus && matchesPriority;
+  return matchesSearch && matchesStatus && matchesPriority && matchesCategory;
+});
+
+const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+const [editingRequest, setEditingRequest] = useState<MaintenanceRequest | null>(null);
+const [editedData, setEditedData] = useState<{
+  title: string;
+  description: string;
+  category?: string | null;
+  priority: "low" | "medium" | "high" | "emergency";
+  status: string;
+  assignedToId: number | null;
+}>({
+  title: "",
+  description: "",
+  category: null,
+  priority: "low",
+  status: "open",
+  assignedToId: null,
+});
+
+function openEditModal(request: MaintenanceRequest) {
+  setEditingRequest(request);
+  setEditedData({
+    title: request.title,
+    description: request.description,
+    category: request.category || null,
+    priority: request.priority as any,
+    status: request.status,
+    assignedToId: request.assignedToId || null,
   });
-  
+  setIsEditModalOpen(true);
+}
+
+async function saveEdit() {
+  if (!editingRequest) return;
+  try {
+    await api.put(`admin/maintenance/${editingRequest.id}`, editedData);
+    setIsEditModalOpen(false);
+    setEditingRequest(null);
+    setRefreshFlag(f => !f); 
+  } catch (error) {
+   
+  }
+}
+
 useEffect(() => {
   async function fetchMaintenanceRequests() {
     setLoading(true);
@@ -167,6 +213,11 @@ useEffect(() => {
   fetchMaintenanceRequests();
 }, [refreshFlag]);
 
+
+  // Handle input change
+  const onChange = (field: keyof MaintenanceRequest, value: any) => {
+    setEditedData((prev) => ({ ...prev, [field]: value }));
+  };
 
 
 
@@ -235,12 +286,12 @@ if (loading) {
 							Manage maintenance requests and work orders
 						</p>
 					</div>
-					<Button asChild className="bg-[#4A90E2] hover:bg-[#2F80ED]">
+					{/* <Button asChild className="bg-[#4A90E2] hover:bg-[#2F80ED]">
 						<Link href="/dashboard/admin/maintenance/new">
 							<Plus className="h-4 w-4 mr-2" />
 							New Request
 						</Link>
-					</Button>
+					</Button> */}
 				</div>
 
 				{/* Stats Cards */}
@@ -349,164 +400,280 @@ if (loading) {
 						</CardDescription>
 					</CardHeader>
 					<CardContent>
-					  <Table>
-      <TableHeader>
-        <TableRow>
-         <TableHead>Request-ID</TableHead>
-		  <TableHead>Title & Description</TableHead>
-		  <TableHead>Tenant(Req-By)</TableHead>
-          <TableHead>Title & Description</TableHead>
-          <TableHead>Category</TableHead>
-          <TableHead>Priority</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Submitted Date</TableHead>
-          <TableHead>Assigned To</TableHead>
-          <TableHead className="text-right">Actions</TableHead>
-        </TableRow>
-      </TableHeader>
-<TableBody>
-  {maintenanceRequests.length === 0 ? (
+<Table>
+  <TableHeader>
     <TableRow>
-      <TableCell colSpan={8} className="text-center py-4 text-gray-500">
-        No maintenance requests found.
-      </TableCell>
+      <TableHead>Request-ID</TableHead>
+      <TableHead>Title & Description</TableHead>
+      <TableHead>Tenant(Req-By)</TableHead>
+      <TableHead>Property & Unit</TableHead>
+      <TableHead>Category</TableHead>
+      <TableHead>Priority</TableHead>
+      <TableHead>Status</TableHead>
+      <TableHead>Submitted Date</TableHead>
+      <TableHead>Assigned To</TableHead>
+      <TableHead className="text-right">Actions</TableHead>
     </TableRow>
-  ) : (
-    maintenanceRequests.map((request) => {
-      const StatusIcon = getStatusIcon(request.status);
-      return (
-        <TableRow key={request.id} className="hover:bg-gray-50">
-          <TableCell>
-            <span className="font-mono text-sm font-medium">REQ-{request.id}</span>
-          </TableCell>
-		      <TableCell className="max-w-xs">
-            <div>
+  </TableHeader>
+  <TableBody>
+    {maintenanceRequests.length === 0 ? (
+      <TableRow>
+        <TableCell colSpan={10} className="text-center py-4 text-gray-500">
+          No maintenance requests found.
+        </TableCell>
+      </TableRow>
+    ) : (
+      maintenanceRequests.map((request) => {
+        const StatusIcon = getStatusIcon(request.status);
+
+        return (
+          <TableRow key={request.id} className="hover:bg-gray-50">
+            <TableCell>
+              <span className="font-mono text-sm font-medium">REQ-{request.id}</span>
+            </TableCell>
+
+            <TableCell className="max-w-xs">
               <p className="font-medium text-sm">{request.title}</p>
               <p className="text-xs text-gray-500 truncate">{request.description}</p>
-            </div>
-          </TableCell>
-<TableCell>
-  {request.tenant ? (
-    <div className="flex items-center space-x-3">
-      <Avatar className="h-8 w-8 border border-gray-300">
-        <AvatarImage
-          src={request.tenant.profileImage || "/images/default-avatar.png"}
-          alt="Tenant Avatar"
+            </TableCell>
+
+            <TableCell>
+              {request.tenant ? (
+                <div className="flex items-center space-x-3">
+                  <Avatar className="h-8 w-8 border border-gray-300">
+                    <AvatarImage
+                      src={request.tenant.profileImage || "/images/default-avatar.png"}
+                      alt="Tenant Avatar"
+                    />
+                    <AvatarFallback className="bg-gray-100 text-gray-600 font-medium">
+                      {(
+                        (request.tenant.firstname?.[0] ?? "") +
+                        (request.tenant.lastname?.[0] ?? "")
+                      ).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <div className="text-sm font-semibold text-gray-900 whitespace-nowrap">
+                      {request.tenant.firstname} {request.tenant.lastname}
+                    </div>
+                    <div className="text-xs text-gray-600 whitespace-nowrap">
+                      ID: {request.tenant.id}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <span className="text-sm text-gray-500">No Tenant</span>
+              )}
+            </TableCell>
+
+            <TableCell>
+              <div className="text-sm font-semibold text-gray-900 whitespace-nowrap">
+                {request.property ? (
+                  <>
+                    {request.property.name} (ID: {request.property.id})
+                  </>
+                ) : (
+                  "N/A"
+                )}
+              </div>
+              {request.unit && (
+                <div className="text-xs text-gray-600 whitespace-nowrap">
+                  Unit: {request.unit.unitNumber} (ID: {request.unit.id})
+                </div>
+              )}
+            </TableCell>
+
+            <TableCell>
+              <Badge variant="outline" className="text-xs">
+                {getCategoryLabel(request.category)}
+              </Badge>
+            </TableCell>
+
+            <TableCell>
+              <Badge className={getPriorityColor(request.priority)}>
+                {request.priority}
+              </Badge>
+            </TableCell>
+
+            <TableCell>
+              <div className="flex items-center space-x-2">
+                <StatusIcon className="h-4 w-4" />
+                <Badge className={getStatusColor(request.status)}>
+                  {request.status.replace("_", " ")}
+                </Badge>
+              </div>
+            </TableCell>
+
+            <TableCell>
+              <div className="flex items-center space-x-2">
+                <Calendar className="h-4 w-4 text-gray-400" />
+                <span className="text-sm">
+                  {request.createdAt && !isNaN(new Date(request.createdAt).getTime())
+                    ? new Date(request.createdAt).toLocaleDateString()
+                    : "Unspecified"}
+                </span>
+              </div>
+            </TableCell>
+
+            <TableCell>
+              <span className="text-sm text-gray-900 whitespace-nowrap">
+                {request.assignedTo
+                  ? `${request.assignedTo.firstname} ${request.assignedTo.lastname}`
+                  : "Unassigned"}
+              </span>
+              <br />
+              <Badge
+                className="
+                  bg-gradient-to-r from-yellow-400 to-yellow-600
+                  text-white text-sm py-1 px-3 rounded-full
+                  shadow-md cursor-pointer
+                  hover:from-blue-500 hover:to-blue-700
+                  transition-colors duration-300
+                  inline-block
+                  whitespace-nowrap
+                "
+              >
+                Owner-ID: {request.assignedToId}
+              </Badge>
+            </TableCell>
+
+            <TableCell className="text-right flex items-center space-x-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => openEditModal(request)}
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+              <Button variant="ghost" size="sm" asChild>
+                <Link href={`/dashboard/admin/maintenance/${request.id}`}>
+                  <Eye className="h-4 w-4" />
+                </Link>
+              </Button>
+            </TableCell>
+          </TableRow>
+        );
+      })
+    )}
+  </TableBody>
+</Table>
+
+{/* Edit Modal */}
+
+{isEditModalOpen && editingRequest && (
+<div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+  <div className="bg-white rounded-lg p-6 w-full max-w-2xl shadow-lg max-h-[90vh] overflow-auto">
+      <h2 className="text-lg font-semibold mb-4">Edit Maintenance Request</h2>
+
+      <label className="block mb-2">
+        Title:
+        <input
+          type="text"
+          className="w-full border p-2 rounded"
+          value={editedData.title}
+          onChange={(e) => setEditedData({ ...editedData, title: e.target.value })}
         />
-        <AvatarFallback className="bg-gray-100 text-gray-600 font-medium">
-          {(
-            (request.tenant.firstname?.[0] ?? "") +
-            (request.tenant.lastname?.[0] ?? "")
-          ).toUpperCase()}
-        </AvatarFallback>
-      </Avatar>
-      <div>
-        <div className="text-sm font-semibold text-gray-900 whitespace-nowrap">
-          {request.tenant.firstname} {request.tenant.lastname}
-        </div>
-        <div className="text-xs text-gray-600 whitespace-nowrap">
-          ID: {request.tenant.id}
-        </div>
+      </label>
+
+      <label className="block mb-2">
+        Description:
+        <textarea
+          className="w-full border p-2 rounded resize-none"
+          rows={4}
+          value={editedData.description}
+          onChange={(e) => setEditedData({ ...editedData, description: e.target.value })}
+        />
+      </label>
+
+      <label className="block mb-2">
+        Category:
+        <input
+          type="text"
+          className="w-full border p-2 rounded"
+          value={editedData.category || ""}
+          onChange={(e) => setEditedData({ ...editedData, category: e.target.value })}
+        />
+      </label>
+
+      <label className="block mb-2">
+        Priority:
+        <select
+          className="w-full border p-2 rounded"
+          value={editedData.priority}
+          onChange={(e) => setEditedData({ ...editedData, priority: e.target.value as any })}
+        >
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="emergency">Emergency</option>
+        </select>
+      </label>
+
+      <label className="block mb-2">
+        Status:
+        <select
+          className="w-full border p-2 rounded"
+          value={editedData.status}
+          onChange={(e) => setEditedData({ ...editedData, status: e.target.value as any })}
+        >
+          <option value="open">Open</option>
+          <option value="pending">Pending</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </label>
+
+      <label className="block mb-4">
+        Assigned To (User ID):
+        <input
+          type="number"
+          className="w-full border p-2 rounded"
+          value={editedData.assignedToId ?? ""}
+          onChange={(e) =>
+            setEditedData({ ...editedData, assignedToId: Number(e.target.value) || null })
+          }
+        />
+      </label>
+
+      <div className="flex justify-end space-x-3">
+        <button
+          onClick={() => setIsEditModalOpen(false)}
+          className="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400"
+        >
+          Cancel
+        </button>
+<button
+  onClick={() => {
+    saveEdit()
+      .then(() => {
+        toast({
+          title: "Success",
+          description: "Maintenance request updated successfully!",
+          variant: "default",
+        });
+        setIsEditModalOpen(false);
+      })
+      .catch(() => {
+        toast({
+          title: "Error",
+          description: "Failed to update maintenance request.",
+          variant: "destructive",
+        });
+      });
+  }}
+  className="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700"
+>
+  Save
+</button>
+
+
       </div>
     </div>
-  ) : (
-    <span className="text-sm text-gray-500">No Tenant</span>
-  )}
-</TableCell>
-
-
-
-<TableCell>
-  <div className="text-sm font-semibold text-gray-900 whitespace-nowrap">
-    {request.property ? (
-      <>
-        {request.property.name} (ID: {request.property.id})
-      </>
-    ) : (
-      "N/A"
-    )}
   </div>
-  {request.unit && (
-    <div className="text-xs text-gray-600 whitespace-nowrap">
-      Unit: {request.unit.unitNumber} (ID: {request.unit.id})
-    </div>
-  )}
-</TableCell>
-          <TableCell>
-            <Badge variant="outline" className="text-xs">
-              {getCategoryLabel(request.category)}
-            </Badge>
-          </TableCell>
-          <TableCell>
-            <Badge className={getPriorityColor(request.priority)}>
-              {request.priority}
-            </Badge>
-          </TableCell>
-          <TableCell>
-            <div className="flex items-center space-x-2">
-              <StatusIcon className="h-4 w-4" />
-              <Badge className={getStatusColor(request.status)}>
-                {request.status.replace("_", " ")}
-              </Badge>
-            </div>
-          </TableCell>
-          <TableCell>
-            <div className="flex items-center space-x-2">
-              <Calendar className="h-4 w-4 text-gray-400" />
-              <span className="text-sm">
-                {request.createdAt && !isNaN(new Date(request.createdAt).getTime())
-                  ? new Date(request.createdAt).toLocaleDateString()
-                  : "Unspecified"}
-              </span>
-            </div>
-          </TableCell>
-<TableCell>
-  <span className="text-sm text-gray-900 whitespace-nowrap">
-    {request.assignedTo
-      ? `${request.assignedTo.firstname} ${request.assignedTo.lastname}`
-      : 'Unassigned'}
-  </span>
-  <br />
-  <Badge
-    className="
-      bg-gradient-to-r from-yellow-400 to-yellow-600
-      text-white text-sm py-1 px-3 rounded-full
-      shadow-md cursor-pointer
-      hover:from-blue-500 hover:to-blue-700
-      transition-colors duration-300
-      inline-block
-      whitespace-nowrap
-    "
-  >
-    Owner-ID: {request.assignedToId}
-  </Badge>
-</TableCell>
+)}
 
 
-<TableCell className="text-right flex items-center space-x-2">
-  <Button variant="ghost" size="sm" asChild>
-    <Link href={`/dashboard/tenant/maintenance/${request.id}`}>
-      <Eye className="h-4 w-4" />
-    </Link>
-  </Button>
-
-  <Button variant="ghost" size="sm" asChild>
-    <Link href={`/dashboard/admin/maintenance/${request.id}/edit`}>
-      <Edit className="h-4 w-4" />
-    </Link>
-  </Button>
-</TableCell>
-
-
-
-        </TableRow>
-      );
-    })
-  )}
-</TableBody>
-
-
-    </Table>
 					</CardContent>
 				</Card>
 

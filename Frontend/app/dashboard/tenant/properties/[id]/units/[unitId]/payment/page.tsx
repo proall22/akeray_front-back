@@ -20,7 +20,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import axios from "axios";
-import api from "../../../../../../../../lib/api";
+import api from "@/lib/api";
 
 type Owner = {
   firstname: string;
@@ -173,7 +173,7 @@ const handleSubmit = async (e: FormEvent) => {
         unitId: Number(params.unitId),
         amount: totalAmount,
         paymentMethod: formData.paymentMethod,
-        status: "paid",
+        status: "pending",
         referenceNumber: formData.referenceNumber,
         notes: formData.notes,
         date: new Date().toISOString(),
@@ -243,7 +243,7 @@ const handleSubmit = async (e: FormEvent) => {
 			<div className="space-y-8">
 				{/* Header */}
 				<div className="animate-in fade-in duration-1000">
-					<div className="flex items-center space-x-4 mb-6">
+					{/* <div className="flex items-center space-x-4 mb-6">
 						<Button
 							variant="outline"
 							asChild
@@ -256,7 +256,7 @@ const handleSubmit = async (e: FormEvent) => {
 								Back to Lease Agreement
 							</Link>
 						</Button>
-					</div>
+					</div> */}
 					<div>
 						<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
 							Complete Payment
@@ -543,7 +543,7 @@ const handleSubmit = async (e: FormEvent) => {
 						style={{ animationFillMode: "forwards" }}
 					>
 						<div className="flex justify-end space-x-4 mt-8">
-							<Button
+							{/* <Button
 								type="button"
 								variant="outline"
 								asChild
@@ -554,7 +554,7 @@ const handleSubmit = async (e: FormEvent) => {
 								>
 									Back to Lease
 								</Link>
-							</Button>
+							</Button> */}
 							<Button
 								type="submit"
 								className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"

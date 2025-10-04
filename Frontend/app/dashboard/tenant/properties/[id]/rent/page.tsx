@@ -48,6 +48,34 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 
+interface TenantProfile {
+  id: number;
+  email: string;
+  firstname: string;
+  lastname: string;
+  phone?: string;
+  city?: string;
+  occupation:string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyContactRelation?: string;
+  profileImage?: string | null;
+  bio?: string;
+}
+
+interface PropertyType {
+  id: number;
+  name: string;
+  address: string;
+  totalUnits: number;
+  salePrice?: number;
+  squareMeters?: number;
+  monthlyRent: number;
+  deposit: number;
+  yearBuilt: number;
+  type: string;
+  pricePerUnit: number;
+}
 export default function RentRequestPage() {
   const params = useParams();
   const tenantId = params.tenantId;
@@ -55,21 +83,12 @@ export default function RentRequestPage() {
   const { toast } = useToast();
 
   const [isLoading, setIsLoading] = useState(false);
+  const [tenant, setTenant] = useState<TenantProfile | null>(null);
+  const [property, setProperty] = useState<PropertyType | null>(null);
   const [moveInDate, setMoveInDate] = useState<Date | undefined>(undefined);
 
   const [error, setError] = useState("");
-  const [property, setProperty] = useState<{
-    id: number;
-    name: string;
-    address: string;
-    salePrice?: number;
-    squareMeters?: number;
-    monthlyRent: number;
-    deposit: number;
-    yearBuilt: number;
-    type: string;
-    pricePerUnit: number;
-  } | null>(null);
+
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -98,43 +117,49 @@ export default function RentRequestPage() {
     digitalSignature: "",
   });
 
-  useEffect(() => {
-    async function fetchData() {
-      if (!params.id) return;
-
-      const token =
-        localStorage.getItem("token") || localStorage.getItem("accessToken");
-      if (!token) {
-        setError("You must be logged in to view this data.");
-        return;
-      }
-
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-
-      try {
-        const propertyRes = await axios.get<{
-          id: number;
-          name: string;
-          address: string;
-          totalUnits: number;
-          salePrice?: number;
-          squareMeters?: number;
-          monthlyRent: number;
-          deposit: number;
-          yearBuilt: number;
-          type: string;
-          pricePerUnit: number;
-        }>(`http://localhost:5000/tenant/properties/${params.id}`, config);
-
-        setProperty(propertyRes.data);
-      } catch (err: any) {
-        console.error("Fetch error:", err);
-        setError(err.response?.data?.message || "Failed to load property data.");
-      }
+useEffect(() => {
+  async function fetchData() {
+    const token =
+      localStorage.getItem("token") || localStorage.getItem("accessToken");
+    if (!token) {
+      setError("You must be logged in to view this data.");
+      return;
     }
 
-    fetchData();
-  }, [params.id]);
+    const config = { headers: { Authorization: `Bearer ${token}` } };
+
+    try {
+      if (params.id) {
+        const propertyRes = await axios.get<PropertyType>(`http://localhost:5000/tenant/properties/${params.id}`, config);
+        setProperty(propertyRes.data);
+      }
+
+      const tenantRes = await axios.get<TenantProfile>("http://localhost:5000/tenant/me", config);
+      setTenant(tenantRes.data);
+
+      // Set formData based on fetched tenant data
+      setFormData((f) => ({
+        ...f,
+        fullName: `${tenantRes.data.firstname || ''} ${tenantRes.data.lastname || ''}`.trim(),
+        phone: tenantRes.data.phone || '',
+        email: tenantRes.data.email || '',
+        occupation: tenantRes.data.occupation || '',
+        emergencyContactName: tenantRes.data.emergencyContactName || '',
+        emergencyContactPhone: tenantRes.data.emergencyContactPhone || '',
+        emergencyContactRelation: tenantRes.data.emergencyContactRelation || '',
+      }));
+
+      setError('');
+    } catch (err: any) {
+      console.error("Fetch error:", err);
+      setError(err.response?.data?.message || "Failed to load data.");
+    }
+  }
+
+  fetchData();
+}, [params.id]);
+
+const fullName = tenant ? `${tenant.firstname || ''} ${tenant.lastname || ''}`.trim() : '';
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -152,86 +177,89 @@ export default function RentRequestPage() {
     }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError("");
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setIsLoading(true);
+  setError("");
 
-    // Validation
-    if (
-      !formData.monthlyIncome ||
-      !formData.emergencyContactName ||
-      !formData.emergencyContactPhone
-    ) {
-      setError("Please fill in all required fields");
-      setIsLoading(false);
-      return;
-    }
+  if (
+    !formData.monthlyIncome ||
+    !formData.emergencyContactName ||
+    !formData.emergencyContactPhone
+  ) {
+    setError("Please fill in all required fields");
+    setIsLoading(false);
+    return;
+  }
 
-    if (!formData.agreeToTerms || !formData.agreeToBackgroundCheck) {
-      setError("Please agree to all terms and conditions");
-      setIsLoading(false);
-      return;
-    }
+  if (!formData.agreeToTerms || !formData.agreeToBackgroundCheck) {
+    setError("Please agree to all terms and conditions");
+    setIsLoading(false);
+    return;
+  }
 
-    const token =
-      localStorage.getItem("token") || localStorage.getItem("accessToken");
-    if (!token) {
-      setError("You must be logged in to submit a rental request.");
-      setIsLoading(false);
-      return;
-    }
+  const token =
+    localStorage.getItem("token") || localStorage.getItem("accessToken");
+  if (!token) {
+    setError("You must be logged in to submit a rental request.");
+    setIsLoading(false);
+    return;
+  }
 
-    const config = {
-      headers: { Authorization: `Bearer ${token}` },
-    };
-
-    try {
-      // Compute startDate and endDate
-      const now = new Date();
-      const startDate = formData.preferredMoveInDate
-        ? new Date(formData.preferredMoveInDate)
-        : now;
-
-      const leaseMonths = Number(formData.leaseDuration) || 12;
-      const endDate = new Date(startDate);
-      endDate.setMonth(endDate.getMonth() + leaseMonths);
-
-      // Submit rental request
-      await axios.post(
-        `http://localhost:5000/properties/${params.id}/rental`,
-        {
-          tenantId: Number(tenantId),
-          propertyId: Number(params.id),
-          startDate: startDate.toISOString(),
-          endDate: endDate.toISOString(),
-          rentAmount: Number(formData.rentAmount || property?.monthlyRent),
-          paymentMethod: formData.paymentMethod,
-          digitalSignature: formData.digitalSignature,
-          status: "pending",
-        },
-        config
-      );
-
-      toast({
-        title: "Rental Request Submitted",
-        description: `Your request for property ${property?.name ?? ""} has been submitted successfully.`,
-      });
-
-      if (formData.leaseType === "online") {
-        router.push(`/dashboard/tenant/properties/${params.id}/lease`);
-      } else {
-        router.push(`/dashboard/tenant/rental-requests`);
-      }
-    } catch (err: any) {
-      console.error("Rental request failed:", err.response?.data || err.message);
-      setError(
-        err.response?.data?.message?.join(", ") || "Failed to submit rental request"
-      );
-    } finally {
-      setIsLoading(false);
-    }
+  const config = {
+    headers: { Authorization: `Bearer ${token}` },
   };
+
+  try {
+    const now = new Date();
+    const startDate = formData.preferredMoveInDate
+      ? new Date(formData.preferredMoveInDate)
+      : now;
+
+    const leaseMonths = Number(formData.leaseDuration) || 12;
+    const endDate = new Date(startDate);
+    endDate.setMonth(endDate.getMonth() + leaseMonths);
+
+    await axios.post(
+      `http://localhost:5000/properties/${params.id}/rental`,
+      {
+        tenantId: Number(tenantId),
+        propertyId: Number(params.id),
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+        rentAmount: Number(formData.rentAmount || property?.monthlyRent),
+        paymentMethod: formData.paymentMethod,
+        digitalSignature: formData.digitalSignature,
+        status: "pending",
+      },
+      config
+    );
+
+    toast({
+      title: "Rental Request Submitted",
+      description: `Your request for property ${property?.name ?? ""} has been submitted successfully.`,
+    });
+
+    if (formData.leaseType === "online") {
+      router.push(`/dashboard/tenant/properties/${params.id}/lease`);
+    } else {
+      router.push(`/dashboard/tenant/rental-requests`);
+    }
+  } catch (err: any) {
+    console.error("Rental request failed:", err.response?.data || err.message);
+
+    const errorMessage = err.response?.data?.message;
+
+    setError(
+      Array.isArray(errorMessage)
+        ? errorMessage.join(", ")
+        : errorMessage || "Failed to submit rental request"
+    );
+  } finally {
+    setIsLoading(false);
+  }
+};
+
 
   if (error)
     return (
@@ -309,26 +337,20 @@ export default function RentRequestPage() {
 										)}
 
 										<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-											<div className="space-y-2">
-												<Label
-													htmlFor="fullName"
-													className="text-sm font-semibold text-gray-700"
-												>
-													Full Name *
-												</Label>
-												<Input
-													id="fullName"
-													value={formData.fullName}
-													onChange={(e) =>
-														setFormData({
-															...formData,
-															fullName: e.target.value,
-														})
-													}
-													className="h-12 rounded-xl border-2 border-gray-200 focus:border-emerald-500"
-													required
-												/>
-											</div>
+	<div className="space-y-2">
+  <Label htmlFor="fullName" className="text-sm font-semibold text-gray-700">
+    Full Name *
+  </Label>
+  <Input
+    id="fullName"
+    name="fullName"
+    value={formData.fullName}
+    onChange={handleChange}
+    className="h-12 rounded-xl border-2 border-gray-200 focus:border-emerald-500"
+    required
+  />
+</div>
+
 
 											<div className="space-y-2">
 												<Label

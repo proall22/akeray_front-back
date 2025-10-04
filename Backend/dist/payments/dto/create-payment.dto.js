@@ -9,10 +9,19 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CreatePaymentDto = void 0;
+exports.CreatePaymentDto = exports.PaymentStatus = void 0;
 const class_validator_1 = require("class-validator");
 const class_transformer_1 = require("class-transformer");
+var PaymentStatus;
+(function (PaymentStatus) {
+    PaymentStatus["UNPAID"] = "unpaid";
+    PaymentStatus["PAID"] = "paid";
+    PaymentStatus["REJECTED"] = "rejected";
+    PaymentStatus["PENDING"] = "pending";
+    PaymentStatus["OVERDUE"] = "overdue";
+})(PaymentStatus || (exports.PaymentStatus = PaymentStatus = {}));
 class CreatePaymentDto {
+    id;
     tenantId;
     leaseId;
     amount;
@@ -26,8 +35,14 @@ class CreatePaymentDto {
     date;
     propertyId;
     unitId;
+    rejectionReason;
 }
 exports.CreatePaymentDto = CreatePaymentDto;
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreatePaymentDto.prototype, "id", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_transformer_1.Type)(() => Number),
@@ -37,6 +52,7 @@ __decorate([
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsUUID)(),
     __metadata("design:type", String)
 ], CreatePaymentDto.prototype, "leaseId", void 0);
 __decorate([
@@ -49,7 +65,8 @@ __decorate([
     __metadata("design:type", String)
 ], CreatePaymentDto.prototype, "paymentMethod", void 0);
 __decorate([
-    (0, class_validator_1.IsIn)(['paid', 'unpaid']),
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsEnum)(PaymentStatus),
     __metadata("design:type", String)
 ], CreatePaymentDto.prototype, "status", void 0);
 __decorate([
@@ -92,4 +109,9 @@ __decorate([
     (0, class_validator_1.IsNumber)(),
     __metadata("design:type", Number)
 ], CreatePaymentDto.prototype, "unitId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreatePaymentDto.prototype, "rejectionReason", void 0);
 //# sourceMappingURL=create-payment.dto.js.map

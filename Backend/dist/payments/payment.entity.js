@@ -13,10 +13,14 @@ exports.Payment = void 0;
 const typeorm_1 = require("typeorm");
 const tenant_entity_1 = require("../tenant/entities/tenant.entity");
 const lease_entity_1 = require("../leases/lease.entity");
+const invoice_entity_1 = require("../invoice/invoice.entity");
+const property_entity_1 = require("../properties/entities/property.entity");
 let Payment = class Payment {
     id;
     tenant;
     lease;
+    invoice;
+    property;
     amount;
     MonthlyRent;
     paymentMethod;
@@ -28,6 +32,7 @@ let Payment = class Payment {
     month;
     createdAt;
     date;
+    rejectionReason;
 };
 exports.Payment = Payment;
 __decorate([
@@ -42,6 +47,14 @@ __decorate([
     (0, typeorm_1.ManyToOne)(() => lease_entity_1.Lease, (lease) => lease.payments),
     __metadata("design:type", lease_entity_1.Lease)
 ], Payment.prototype, "lease", void 0);
+__decorate([
+    (0, typeorm_1.ManyToOne)(() => invoice_entity_1.Invoice, (invoice) => invoice.payments, { nullable: true }),
+    __metadata("design:type", invoice_entity_1.Invoice)
+], Payment.prototype, "invoice", void 0);
+__decorate([
+    (0, typeorm_1.ManyToOne)(() => property_entity_1.Property, { nullable: true }),
+    __metadata("design:type", property_entity_1.Property)
+], Payment.prototype, "property", void 0);
 __decorate([
     (0, typeorm_1.Column)('decimal'),
     __metadata("design:type", Number)
@@ -86,6 +99,10 @@ __decorate([
     (0, typeorm_1.Column)(),
     __metadata("design:type", Date)
 ], Payment.prototype, "date", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'text', nullable: true }),
+    __metadata("design:type", Object)
+], Payment.prototype, "rejectionReason", void 0);
 exports.Payment = Payment = __decorate([
     (0, typeorm_1.Entity)()
 ], Payment);

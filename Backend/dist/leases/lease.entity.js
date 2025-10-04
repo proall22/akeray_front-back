@@ -111,6 +111,10 @@ __decorate([
     (0, typeorm_1.Column)({ type: 'text', nullable: true }),
     __metadata("design:type", String)
 ], Lease.prototype, "specialRequests", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'decimal', nullable: true }),
+    __metadata("design:type", Number)
+], Lease.prototype, "monthlyRent", void 0);
 exports.Lease = Lease = __decorate([
     (0, typeorm_1.Entity)()
 ], Lease);

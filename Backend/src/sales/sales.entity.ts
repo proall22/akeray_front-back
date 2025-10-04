@@ -1,8 +1,25 @@
-import { Entity, PrimaryGeneratedColumn, Column, JoinColumn, ManyToOne, CreateDateColumn, BeforeInsert, OneToMany } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  JoinColumn,
+  ManyToOne,
+  CreateDateColumn,
+  BeforeInsert,
+  BeforeUpdate,
+  OneToMany,
+} from 'typeorm';
 import { Property } from '../properties/entities/property.entity';
 import { Unit } from '../units/entities/unit.entity';
 import { PurchasePayment } from '../purchase/PurchasePayment.entity';
-import { Tenant } from '../tenant/entities/tenant.entity'; 
+import { Tenant } from '../tenant/entities/tenant.entity';
+
+interface Agreement {
+  closingDate: string;
+  titleTransferFee: number;
+  legalFee: number;
+  registrationFee: number;
+}
 
 @Entity('sales')
 export class Sale {
@@ -25,6 +42,9 @@ export class Sale {
 
   @Column()
   salePrice: number;
+
+  @Column({ nullable: true })
+  totalCost: number;
 
   @Column()
   fullName: string;
@@ -80,19 +100,26 @@ export class Sale {
   @Column({ default: 'online' })
   purchaseType: string;
 
-  @Column({ default: 'pending' })
+  @Column({ default: 'unpaid' })
   status: string;
 
   @CreateDateColumn()
   createdAt: Date;
 
   @Column('jsonb', { nullable: true })
-  agreement: {
-    closingDate: string;
-    titleTransferFee: number;
-    legalFee: number;
-    registrationFee: number;
-  };
+  agreement: Agreement | null;
+
+  get registrationFee(): number {
+    return this.agreement?.registrationFee ?? 0;
+  }
+
+  get legalFee(): number {
+    return this.agreement?.legalFee ?? 0;
+  }
+
+  get titleTransferFee(): number {
+    return this.agreement?.titleTransferFee ?? 0;
+  }
 
   @OneToMany(() => PurchasePayment, (payment) => payment.sale, { cascade: true })
   payments: PurchasePayment[];
@@ -110,11 +137,29 @@ export class Sale {
     };
   }
 
-@ManyToOne(() => Tenant, (tenant) => tenant.sales, { onDelete: 'CASCADE', eager: true })
-@JoinColumn({ name: 'tenantId' })
-tenant: Tenant;
+  @BeforeInsert()
+  @BeforeUpdate()
+  calculateTotalCost() {
+    this.totalCost =
+      (this.salePrice ?? 0) +
+      (this.agreement?.registrationFee ?? 0) +
+      (this.agreement?.legalFee ?? 0) +
+      (this.agreement?.titleTransferFee ?? 0);
+  }
 
-@Column({ type: 'uuid' })
-tenantId: string;
+  @ManyToOne(() => Tenant, (tenant) => tenant.sales, { onDelete: 'CASCADE', eager: true })
+  @JoinColumn({ name: 'tenantId' })
+  tenant: Tenant;
 
+  @Column({ type: 'uuid' })
+  tenantId: string;
+
+  @Column({ nullable: true })
+  digitalSignature: string;
+
+  @Column({ default: false })
+  confirmDetails: boolean;
+
+  @Column('text', { array: true, nullable: true })
+  uploadedDocuments: string[];
 }

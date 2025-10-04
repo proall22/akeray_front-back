@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState ,useEffect} from "react"
 import { Bell, Plus, Search, Filter, Eye, Trash2, Send, Clock, CheckCircle, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,51 +17,28 @@ import {
 } from "@/components/ui/dropdown-menu"
 import DashboardLayout from "@/components/dashboard-layout"
 import Link from "next/link"
+import api from "@/lib/api";
 
-const notifications = [
-  {
-    id: "NOT-001",
-    title: "የክፍያ ማስታወሻ / Payment Reminder",
-    message: "ለአበበ ከበደ የክራይ ክፍያ ማስታወሻ ተልኳል / Rent payment reminder sent to Abebe Kebede",
-    type: "payment",
-    status: "sent",
-    recipient: "አበበ ከበደ / Abebe Kebede",
-    sentDate: "2024-01-10T10:30:00",
-    method: "SMS",
-  },
-  {
-    id: "NOT-002",
-    title: "የጥገና ዝማኔ / Maintenance Update",
-    message: "የቧንቧ ጥገና ተጠናቋል / Plumbing maintenance completed",
-    type: "maintenance",
-    status: "sent",
-    recipient: "ሳራ ለማ / Sara Lemma",
-    sentDate: "2024-01-09T14:15:00",
-    method: "SMS & Email",
-  },
-  {
-    id: "NOT-003",
-    title: "አዲስ ውል / New Lease",
-    message: "አዲስ የክራይ ውል ተፈርሟል / New lease agreement signed",
-    type: "lease",
-    status: "pending",
-    recipient: "ሙሉጌታ አሰፋ / Mulugeta Assefa",
-    sentDate: "2024-01-08T09:00:00",
-    method: "Email",
-  },
-  {
-    id: "NOT-004",
-    title: "የውል ማብቂያ ማስታወሻ / Lease Expiry Notice",
-    message: "ውልዎ በ30 ቀናት ውስጥ ያበቃል / Your lease expires in 30 days",
-    type: "lease",
-    status: "failed",
-    recipient: "ፋጢማ አሊ / Fatima Ali",
-    sentDate: "2024-01-07T16:45:00",
-    method: "SMS",
-  },
-]
+type Priority = "high" | "normal" | "low";
+type Status = "read" | "unread";
+
+type Notification = {
+  id: string;
+  title: string;
+  message: string;
+  recipient:string
+  method:string;
+sentDate:string;
+  type: "payment" | "maintenance" | "lease" | "invoice";
+  status: Status;
+  date: string;
+  priority: Priority;
+};
 
 export default function NotificationsPage() {
+   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("")
   const [filterType, setFilterType] = useState("all")
   const [filterStatus, setFilterStatus] = useState("all")
@@ -69,12 +46,125 @@ export default function NotificationsPage() {
   const filteredNotifications = notifications.filter((notification) => {
     const matchesSearch =
       notification.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      notification.recipient.toLowerCase().includes(searchTerm.toLowerCase()) ||
       notification.id.toLowerCase().includes(searchTerm.toLowerCase())
     const matchesType = filterType === "all" || notification.type === filterType
     const matchesStatus = filterStatus === "all" || notification.status === filterStatus
     return matchesSearch && matchesType && matchesStatus
   })
+
+const handleDeleteNotification = async (notificationId: string) => {
+  try {
+    // Call backend to delete notification
+    await api.delete(`/admin/notifications/${notificationId}`);
+
+    // Remove notification from state to update UI instantly
+    setNotifications((prevNotifications) =>
+      prevNotifications.filter((notif) => notif.id !== notificationId)
+    );
+
+    alert('Notification deleted successfully');
+  } catch (error) {
+    console.error('Failed to delete notification', error);
+    alert('Failed to delete notification');
+  }
+};
+
+
+
+   useEffect(() => {
+    async function fetchNotifications() {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const [invoicesRes, paymentsRes, leasesRes,maintenanceRes] = await Promise.all([
+          api.get<any[]>("/admin/invoices"),
+          api.get<any[]>("/admin/payments"),
+           api.get<any[]>("/admin/leases"),
+            api.get<any[]>('/admin/maintenance'), 
+        ]);
+
+        const invoices: Notification[] = invoicesRes.data.map((inv) => ({
+          id: `INV-${inv.id}`,
+          title: `Invoice ${inv.status === "paid" ? "Paid" : "Sent"}`,
+          message: `Invoice of ${inv.amount.toLocaleString()} ETB for tenant ID ${inv.tenantId} has been ${inv.status}.`,
+          type: "invoice",
+          status: inv.status === "paid" ? "read" : "unread",
+          date: inv.createdAt || new Date().toISOString(),
+          priority: inv.status === "paid" ? "normal" : "high",
+           recipient: `tenant-${inv.tenantId}`,           
+  method: "system",                                
+  sentDate: inv.createdAt || new Date().toISOString(),
+        }));
+
+        const payments: Notification[] = paymentsRes.data.map((p) => ({
+          id: `PAY-${p.id}`,
+          title: `Payment ${p.status === "paid" ? "Received" : "Due"}`,
+          message:
+            p.status === "paid"
+              ? `Payment of ${p.amount.toLocaleString()} ETB from tenant ${p.tenantId} confirmed.`
+              : `Payment of ${p.amount.toLocaleString()} ETB is due from tenant ${p.tenantId}.`,
+          type: "payment",
+          status: p.status === "paid" ? "read" : "unread",
+          date: p.createdAt || new Date().toISOString(),
+          priority: p.status === "paid" ? "normal" : "high",
+           recipient: `tenant-${p.tenantId}`,
+  method: "system",
+  sentDate: p.createdAt || new Date().toISOString(),
+        }));
+
+        // Leases
+        const leases: Notification[] = leasesRes.data.map((l) => ({
+          id: `LSE-${l.id}`,
+          title: `Lease Expiry Notice`,
+          message: `Lease for tenant ${l.tenantId} ends on ${new Date(
+            l.endDate
+          ).toLocaleDateString()}.`,
+          type: "lease",
+          status: "unread",
+          date: l.updatedAt || new Date().toISOString(),
+          priority: "high",
+           recipient: `tenant-${l.tenantId}`,
+  method: "system",
+  sentDate: l.updatedAt || new Date().toISOString(),
+        }));
+
+        const maintenance: Notification[] = maintenanceRes.data.map((m) => ({
+        id: `MTN-${m.id}`,
+        title: `Maintenance Request - ${m.status}`,
+        message:
+          m.status === "completed"
+            ? `Maintenance request '${m.title}' has been resolved.`
+            : `Maintenance request '${m.title}' is currently ${m.status}.`,
+        type: "maintenance",
+        status: m.status === "completed" ? "read" : "unread",
+        date: m.updatedAt || m.createdAt || new Date().toISOString(),
+        priority: m.priority || "normal",
+        recipient: `tenant-${m.tenantId}`,
+        method: "system",
+        sentDate: m.updatedAt || m.createdAt || new Date().toISOString(),
+      }));
+
+      const all: Notification[] = [
+        ...invoices,
+        ...payments,
+        ...leases,
+        ...maintenance,
+      ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+        setNotifications(all);
+      } catch (err: unknown) {
+        console.error(err);
+        setError(
+          err instanceof Error ? err.message : "Failed to load notifications"
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchNotifications();
+  }, []);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -130,9 +220,9 @@ export default function NotificationsPage() {
     }
   }
 
-  const sentNotifications = filteredNotifications.filter((n) => n.status === "sent").length
-  const pendingNotifications = filteredNotifications.filter((n) => n.status === "pending").length
-  const failedNotifications = filteredNotifications.filter((n) => n.status === "failed").length
+  const sentNotifications = filteredNotifications.filter((n) => n.status === "read").length
+  // const pendingNotifications = filteredNotifications.filter((n) => n.status === "pending").length
+  // const failedNotifications = filteredNotifications.filter((n) => n.status === "failed").length
 
   return (
     <DashboardLayout>
@@ -185,7 +275,7 @@ export default function NotificationsPage() {
               <div className="flex items-center space-x-2">
                 <Clock className="h-8 w-8 text-yellow-600" />
                 <div>
-                  <p className="text-2xl font-bold">{pendingNotifications}</p>
+                  <p className="text-2xl font-bold">{sentNotifications}</p>
                   <p className="text-sm text-gray-600">በመጠባበቅ / Pending</p>
                 </div>
               </div>
@@ -196,7 +286,7 @@ export default function NotificationsPage() {
               <div className="flex items-center space-x-2">
                 <AlertCircle className="h-8 w-8 text-red-600" />
                 <div>
-                  <p className="text-2xl font-bold">{failedNotifications}</p>
+                  <p className="text-2xl font-bold">{sentNotifications}</p>
                   <p className="text-sm text-gray-600">ያልተሳኩ / Failed</p>
                 </div>
               </div>
@@ -307,17 +397,39 @@ export default function NotificationsPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end space-x-2">
-                          <Button variant="ghost" size="sm">
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          {notification.status === "failed" && (
+                         <Button
+  variant="ghost"
+  size="sm"
+  className="text-green-600 hover:text-green-700 flex items-center"
+>
+  <Link
+    href={
+      notification.type === "payment"
+        ? "/dashboard/admin/payments"
+        : notification.type === "lease"
+        ? "/dashboard/admin/leases"
+        : "/dashboard/admin/maintenance"
+    }
+    className="flex items-center"
+  >
+    <Eye className="h-4 w-4 mr-1" />
+  </Link>
+</Button>
+
+                          {notification.status === "read" && (
                             <Button variant="ghost" size="sm" className="text-blue-600">
                               <Send className="h-4 w-4" />
                             </Button>
                           )}
-                          <Button variant="ghost" size="sm" className="text-red-600">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                         <Button
+  variant="ghost"
+  size="sm"
+  className="text-red-600"
+  onClick={() => handleDeleteNotification(notification.id)}
+>
+  <Trash2 className="h-4 w-4" />
+</Button>
+
                         </div>
                       </TableCell>
                     </TableRow>

@@ -15,6 +15,9 @@ const sales_entity_1 = require("./sales.entity");
 const property_entity_1 = require("../properties/entities/property.entity");
 const unit_entity_1 = require("../units/entities/unit.entity");
 const tenant_entity_1 = require("../tenant/entities/tenant.entity");
+const invoice_module_1 = require("../invoice/invoice.module");
+const payments_module_1 = require("../payments/payments.module");
+const PurchasePaymentModule_1 = require("../purchase/PurchasePaymentModule");
 let SalesModule = class SalesModule {
 };
 exports.SalesModule = SalesModule;
@@ -22,6 +25,9 @@ exports.SalesModule = SalesModule = __decorate([
     (0, common_1.Module)({
         imports: [
             typeorm_1.TypeOrmModule.forFeature([sales_entity_1.Sale, property_entity_1.Property, unit_entity_1.Unit, tenant_entity_1.Tenant,]),
+            invoice_module_1.InvoiceModule,
+            payments_module_1.PaymentsModule,
+            PurchasePaymentModule_1.PurchasePaymentModule,
         ],
         controllers: [sales_controller_1.SalesController],
         providers: [sales_service_1.SalesService],

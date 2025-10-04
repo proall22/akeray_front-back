@@ -17,13 +17,19 @@ const common_1 = require("@nestjs/common");
 const typeorm_1 = require("@nestjs/typeorm");
 const typeorm_2 = require("typeorm");
 const business_setup_entity_1 = require("./business-setup.entity");
+const tenant_entity_1 = require("../tenant/entities/tenant.entity");
 const lease_entity_1 = require("../leases/lease.entity");
+const sales_entity_1 = require("../sales/sales.entity");
 let BusinessSetupService = class BusinessSetupService {
     businessRepo;
+    tenantRepository;
     leaseRepository;
-    constructor(businessRepo, leaseRepository) {
+    salesRepository;
+    constructor(businessRepo, tenantRepository, leaseRepository, salesRepository) {
         this.businessRepo = businessRepo;
+        this.tenantRepository = tenantRepository;
         this.leaseRepository = leaseRepository;
+        this.salesRepository = salesRepository;
     }
     async createOrUpdate(ownerId, dto) {
         let setup = await this.businessRepo.findOne({ where: { ownerId } });
@@ -35,14 +41,36 @@ let BusinessSetupService = class BusinessSetupService {
         }
         return await this.businessRepo.save(setup);
     }
-    async findOwnerByTenantId(tenantId) {
-        const lease = await this.leaseRepository.findOne({
-            where: { tenantId },
-            relations: ['property', 'property.owner']
-        });
-        if (!lease)
-            return null;
-        return lease.property.owner;
+    async getBusinessSetupWithTenants(ownerId) {
+        const setup = await this.businessRepo.findOne({ where: { ownerId } });
+        if (!setup) {
+            throw new common_1.NotFoundException(`Business setup not found for owner ${ownerId}`);
+        }
+        const leaseTenants = await this.leaseRepository
+            .createQueryBuilder('lease')
+            .leftJoinAndSelect('lease.tenant', 'tenant')
+            .leftJoin('lease.property', 'property')
+            .where('property.ownerId = :ownerId', { ownerId })
+            .select(['tenant.id', 'tenant.firstName', 'tenant.lastName', 'tenant.email'])
+            .getMany();
+        const leaseTenantEntities = leaseTenants.map(l => l.tenant);
+        const saleTenants = await this.salesRepository
+            .createQueryBuilder('sale')
+            .leftJoinAndSelect('sale.tenant', 'tenant')
+            .leftJoin('sale.property', 'property')
+            .where('property.ownerId = :ownerId', { ownerId })
+            .andWhere('sale.status = :status', { status: 'confirmed' })
+            .select(['tenant.id', 'tenant.firstName', 'tenant.lastName', 'tenant.email'])
+            .getMany();
+        const saleTenantEntities = saleTenants.map(s => s.tenant);
+        const combinedTenantsMap = new Map();
+        leaseTenantEntities.forEach(t => combinedTenantsMap.set(t.id, t));
+        saleTenantEntities.forEach(t => combinedTenantsMap.set(t.id, t));
+        const combinedTenants = Array.from(combinedTenantsMap.values());
+        return {
+            businessSetup: setup,
+            tenants: combinedTenants,
+        };
     }
     async getByOwner(ownerId) {
         const setup = await this.businessRepo.findOne({ where: { ownerId } });
@@ -56,8 +84,12 @@ exports.BusinessSetupService = BusinessSetupService;
 exports.BusinessSetupService = BusinessSetupService = __decorate([
     (0, common_1.Injectable)(),
     __param(0, (0, typeorm_1.InjectRepository)(business_setup_entity_1.BusinessSetup)),
-    __param(1, (0, typeorm_1.InjectRepository)(lease_entity_1.Lease)),
+    __param(1, (0, typeorm_1.InjectRepository)(tenant_entity_1.Tenant)),
+    __param(2, (0, typeorm_1.InjectRepository)(lease_entity_1.Lease)),
+    __param(3, (0, typeorm_1.InjectRepository)(sales_entity_1.Sale)),
     __metadata("design:paramtypes", [typeorm_2.Repository,
+        typeorm_2.Repository,
+        typeorm_2.Repository,
         typeorm_2.Repository])
 ], BusinessSetupService);
 //# sourceMappingURL=business-setup.service.js.map

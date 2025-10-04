@@ -110,7 +110,7 @@ export default function BuyRequestPage() {
 
 useEffect(() => {
   async function fetchData() {
-    if (!params.id) return;
+    if (!params.id) return; 
 
     const token =
       localStorage.getItem("token") || localStorage.getItem("accessToken");
@@ -120,10 +120,13 @@ useEffect(() => {
       return;
     }
 
-    const config = { headers: { Authorization: `Bearer ${token}` } };
+    const config = {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    };
 
     try {
-      // Fetch only property details
       const propertyRes = await axios.get<{
         id: number;
         name: string;
@@ -131,15 +134,43 @@ useEffect(() => {
         totalUnits: number;
         salePrice?: number;
         squareMeters?: number;
-		yearBuilt:number;
-		type:string;
-		pricePerUnit:number;
+        yearBuilt: number;
+        type: string;
+        pricePerUnit: number;
       }>(`http://localhost:5000/tenant/properties/${params.id}`, config);
 
       setProperty(propertyRes.data);
+
+      // Fetch tenant details
+      const tenantRes = await axios.get<{
+        firstname: string;
+        lastname: string;
+        phone?: string;
+        email: string;
+        occupation?: string;
+        emergencyContactName?: string;
+        emergencyContactPhone?: string;
+        emergencyContactRelation?: string;
+      }>(`http://localhost:5000/tenant/me`, config);
+
+      // Prefill tenant info into formData
+      setFormData((prev) => ({
+        ...prev,
+        fullName: `${tenantRes.data.firstname} ${tenantRes.data.lastname}`.trim(),
+        phone: tenantRes.data.phone || "",
+        email: tenantRes.data.email,
+        occupation: tenantRes.data.occupation || "",
+        emergencyContactName: tenantRes.data.emergencyContactName || "",
+        emergencyContactPhone: tenantRes.data.emergencyContactPhone || "",
+        emergencyContactRelation: tenantRes.data.emergencyContactRelation || "",
+      }));
+
+      setError("");
     } catch (err: any) {
       console.error("Fetch error:", err);
-      setError(err.response?.data?.message || "Failed to load property data.");
+      setError(
+        err.response?.data?.message || "Failed to load property or tenant data."
+      );
     }
   }
 

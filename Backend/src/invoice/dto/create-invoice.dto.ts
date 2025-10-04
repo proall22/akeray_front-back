@@ -1,5 +1,16 @@
-import { IsNotEmpty, IsNumber, IsOptional, IsBoolean, IsDateString, IsString } from 'class-validator';
+import { 
+  IsNotEmpty, 
+  IsNumber, 
+  IsOptional, 
+  IsBoolean, 
+  IsDate, 
+  IsString,
+  IsEnum,
+  Min,
+  Max,
+} from 'class-validator';
 import { Type } from 'class-transformer';
+import { InvoiceStatus } from '../../shared/enums/invoice-status.enum';
 
 export class CreateInvoiceDto {
   @IsNotEmpty()
@@ -20,15 +31,20 @@ export class CreateInvoiceDto {
   @IsNotEmpty()
   @IsString()
   invoiceType: string;
- 
- @IsNotEmpty()
-  @IsString()
-  status: string;
+
+  @IsNotEmpty()
+  @IsEnum(InvoiceStatus)
+  status: InvoiceStatus;
 
   @IsNotEmpty()
   @IsNumber()
   @Type(() => Number)
   amount: number;
+  
+    @IsNotEmpty()
+  @IsNumber()
+  @Type(() => Number)
+  vatAmount: number;
 
   @IsOptional()
   @IsString()
@@ -47,7 +63,19 @@ export class CreateInvoiceDto {
   sendImmediately?: boolean;
 
   @IsOptional()
-  @IsDateString()
-  dueDate?: string;
+  @Type(() => Date)
+  @IsDate()
+  dueDate?: Date;
 
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(12)
+  @Type(() => Number)
+  month?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Type(() => Number)
+  year?: number;
 }

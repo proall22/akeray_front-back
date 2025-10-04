@@ -3,6 +3,7 @@ import { Tenant } from './entities/tenant.entity';
 import { Payment } from '../payments/payment.entity';
 import { MaintenanceRequest } from './maintenance/maintenance.entity';
 import { Amenity } from '../amenity/amenity.entity';
+import { Notification } from '../notifications/notification.entity';
 import { MailService } from '../auth/email/mail.service';
 import { SignupDto } from './dto/create-tenant.dto';
 import { Landlord } from '../landlord/landlord.entity';
@@ -12,8 +13,9 @@ export declare class TenantService {
     private maintenanceRepo;
     private amenityRepo;
     private landlordRepo;
+    private notificationRepository;
     private mailService;
-    constructor(tenantRepo: Repository<Tenant>, paymentRepo: Repository<Payment>, maintenanceRepo: Repository<MaintenanceRequest>, amenityRepo: Repository<Amenity>, landlordRepo: Repository<Landlord>, mailService: MailService);
+    constructor(tenantRepo: Repository<Tenant>, paymentRepo: Repository<Payment>, maintenanceRepo: Repository<MaintenanceRequest>, amenityRepo: Repository<Amenity>, landlordRepo: Repository<Landlord>, notificationRepository: Repository<Notification>, mailService: MailService);
     private hashPassword;
     private generateOtp;
     private getOtpExpiry;
@@ -65,11 +67,13 @@ export declare class TenantService {
             amenities: string[];
         };
         unit: string | null;
-        leaseStart: Date;
-        leaseEnd: Date;
+        leaseStart: string | null;
+        leaseEnd: string | null;
         monthlyRent: number | null;
         deposit: number | null;
         status: import("../leases/lease.entity").LeaseStatus;
         digitalSignature: string | null;
     }>;
+    markNotificationsAsRead(tenantId: number, notificationIds: number[]): Promise<void>;
+    updatePassword(email: string, newHashedPassword: string): Promise<void>;
 }

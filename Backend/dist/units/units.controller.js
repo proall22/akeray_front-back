@@ -30,17 +30,18 @@ let UnitsController = class UnitsController {
         this.unitsService = unitsService;
     }
     async createUnit(propertyId, dto, files, req) {
-        if (files.unitImages) {
-            dto.images = files.unitImages.map((file) => `/uploads/${file.filename}`);
+        const images = files?.unitImages ?? [];
+        if (images.length) {
+            dto.images = images.map(file => `/uploads/units/${file.filename}`);
         }
         console.log('Authenticated User:', req.user);
         const unit = await this.unitsService.createUnit(propertyId, dto);
         return { message: 'Unit created successfully', unit };
     }
     async uploadUnitImages(propertyId, files) {
-        return (files.files?.map((file) => ({
+        return (files.files?.map(file => ({
             filename: file.filename,
-            url: `/uploads/${file.filename}`,
+            url: `/uploads/units/${file.filename}`,
         })) || []);
     }
     async getUnits(propertyId) {
@@ -65,7 +66,7 @@ __decorate([
     (0, common_1.Post)(),
     (0, common_1.UseInterceptors)((0, platform_express_1.FileFieldsInterceptor)([{ name: 'unitImages', maxCount: 10 }], {
         storage: (0, multer_1.diskStorage)({
-            destination: './uploads',
+            destination: './uploads/units',
             filename: (req, file, cb) => {
                 const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
                 cb(null, `${uniqueSuffix}${(0, path_1.extname)(file.originalname)}`);
@@ -91,7 +92,7 @@ __decorate([
     (0, common_1.Post)('upload'),
     (0, common_1.UseInterceptors)((0, platform_express_1.FileFieldsInterceptor)([{ name: 'files', maxCount: 5 }], {
         storage: (0, multer_1.diskStorage)({
-            destination: './uploads',
+            destination: './uploads/units',
             filename: (req, file, cb) => {
                 const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
                 cb(null, `${uniqueSuffix}${(0, path_1.extname)(file.originalname)}`);
@@ -105,6 +106,7 @@ __decorate([
         },
         limits: { fileSize: 5 * 1024 * 1024 },
     })),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.OWNER),
     __param(0, (0, common_1.Param)('propertyId', common_1.ParseIntPipe)),
     __param(1, (0, common_1.UploadedFiles)()),
     __metadata("design:type", Function),

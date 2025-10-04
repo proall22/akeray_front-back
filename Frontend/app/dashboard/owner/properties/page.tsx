@@ -1,6 +1,5 @@
 "use client";
 
-import axios from "axios";
 import { useState, useEffect } from "react";
 import {
 	Building,
@@ -34,7 +33,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 
 type Property = {
@@ -49,8 +48,11 @@ type Property = {
 	revenue: number;
 };
 
-interface Props {
-	id: string;
+interface Unit {
+	id: number;
+	status: "occupied" | "vacant" | "maintenance" | string;
+	propertyId: number;
+	monthlyRent: number;
 }
 
 interface Stats {
@@ -60,13 +62,37 @@ interface Stats {
 	activeTenants: number;
 }
 
-interface Unit {
-	id: number;
-	status: "occupied" | "vacant" | "maintenance" | string;
-	propertyId: number;
-	monthlyRent: number;
+function formatNumber(num: number): string {
+	if (num >= 1e9) return (num / 1e9).toFixed(1) + "B";
+	if (num >= 1e6) return (num / 1e6).toFixed(1) + "M";
+	if (num >= 1e3) return (num / 1e3).toFixed(0) + "K";
+	return num.toString();
 }
-export default function OwnerPropertiesPage(props: Props) {
+
+function formatCurrency(value: number): string {
+	if (value === 0) return "0 ETB";
+	return `${formatNumber(value)} ETB`;
+}
+
+function getOccupancyRate(occupied: number, total: number): number {
+	if (total === 0) return 0;
+	return Math.round((occupied / total) * 100);
+}
+
+function getStatusColor(status: string): string {
+	switch (status.toLowerCase()) {
+		case "active":
+			return "bg-emerald-100 text-emerald-800";
+		case "maintenance":
+			return "bg-orange-100 text-orange-800";
+		case "inactive":
+			return "bg-gray-100 text-gray-800";
+		default:
+			return "bg-gray-100 text-gray-800";
+	}
+}
+
+export default function OwnerPropertiesPage() {
 	const [properties, setProperties] = useState<Property[]>([]);
 	const [searchTerm, setSearchTerm] = useState("");
 	const [filterStatus, setFilterStatus] = useState("all");
@@ -74,18 +100,13 @@ export default function OwnerPropertiesPage(props: Props) {
 	const [error, setError] = useState("");
 	const router = useRouter();
 	const backendUrl = "http://localhost:5000";
-	const [stats, setStats] = useState<Stats>({
-		propertiesCount: 0,
-		totalRevenue: 0,
-		occupancyRate: 0,
-		activeTenants: 0,
-	});
 
 	useEffect(() => {
 		async function fetchPropertiesWithUnits() {
+			setLoading(true);
+			setError("");
 			try {
 				const propertyResp = await api.get<Property[]>("/owner/properties");
-
 				const propertiesWithUnits = await Promise.all(
 					propertyResp.data.map(async (property) => {
 						const unitsResp = await api.get<Unit[]>(
@@ -97,12 +118,10 @@ export default function OwnerPropertiesPage(props: Props) {
 						};
 					})
 				);
-
 				setProperties(propertiesWithUnits);
-				console.log(propertiesWithUnits);
 			} catch (err: any) {
-				console.error(err);
-				setError("Failed to load properties.");
+				console.error("Failed to load properties:", err);
+				setError("Failed to load properties. Please try again later.");
 			} finally {
 				setLoading(false);
 			}
@@ -111,74 +130,103 @@ export default function OwnerPropertiesPage(props: Props) {
 		fetchPropertiesWithUnits();
 	}, []);
 
-	const handleEdit = (id: number) => {
-		router.push(`/dashboard/owner/properties/${id}/edit`);
-	};
-
-	const handleView = (id: number) => {
-		router.push(`/dashboard/owner/properties/${id}`);
-	};
-
-	const filtered = properties.filter((p) => {
+	const filteredProperties = properties.filter((property) => {
 		const matchesSearch =
-			p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-			p.address.toLowerCase().includes(searchTerm.toLowerCase());
-		const matchesStatus = filterStatus === "all" || p.status === filterStatus;
-		return matchesSearch && matchesStatus;
+			property.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+			property.address.toLowerCase().includes(searchTerm.toLowerCase());
+		const matchesFilter =
+			filterStatus === "all" || property.status.toLowerCase() === filterStatus;
+		return matchesSearch && matchesFilter;
 	});
-
-	function getOccupancyRate(occupied: number, total: number) {
-		if (total === 0) return 0;
-		return Math.round((occupied / total) * 100);
-	}
 
 	const totalUnits = properties.reduce(
 		(sum, p) => sum + (p.totalUnits || 0),
 		0
 	);
-
-	const property = properties.find((p) => {});
-
-	const totalOccupied =
-		property?.units?.filter((u) => u.status.toLowerCase() === "occupied")
-			.length || 0;
-	console.log("totalOccupied:", totalOccupied);
-
-	const monthlyRevenue = properties.reduce((sum, property) => {
+	const totalOccupiedUnits = properties.reduce((sum, p) => {
+		const occupied =
+			p.units?.filter((u) => u.status.toLowerCase() === "occupied").length || 0;
+		return sum + occupied;
+	}, 0);
+	const totalRevenue = properties.reduce((sum, property) => {
 		const occupiedUnits =
-			property.units?.filter((unit) => unit.status === "occupied") || [];
+			property.units?.filter(
+				(unit) => unit.status.toLowerCase() === "occupied"
+			) || [];
 		const totalRent = occupiedUnits.reduce(
 			(acc, unit) => acc + (unit.monthlyRent || 0),
 			0
 		);
-
 		const expense = (property.pricePerUnit || 0) * occupiedUnits.length;
-
 		return sum + (totalRent - expense);
 	}, 0);
+	const avgOccupancy =
+		properties.length > 0
+			? Math.round((totalOccupiedUnits / totalUnits) * 100)
+			: 0;
 
-	const getStatusColor = (status: string) => {
-		switch (status) {
-			case "active":
-				return "bg-emerald-100 text-emerald-800";
-			case "maintenance":
-				return "bg-orange-100 text-orange-800";
-			case "inactive":
-			default:
-				return "bg-gray-100 text-gray-800";
-		}
-	};
+	const statsCards = [
+		{
+			title: "Total Properties",
+			value: formatNumber(properties.length),
+			icon: <Building className="h-8 w-8 text-emerald-600" />,
+			borderColor: "border-emerald-200",
+			bgColor: "bg-emerald-50",
+		},
+		{
+			title: "Total Units",
+			value: formatNumber(totalUnits),
+			icon: <Users className="h-8 w-8 text-blue-600" />,
+			borderColor: "border-blue-200",
+			bgColor: "bg-blue-50",
+		},
+		{
+			title: "Monthly Revenue",
+			value: formatCurrency(totalRevenue),
+			icon: <DollarSign className="h-8 w-8 text-purple-600" />,
+			borderColor: "border-purple-200",
+			bgColor: "bg-purple-50",
+		},
+		{
+			title: "Avg Occupancy",
+			value: `${avgOccupancy}%`,
+			icon: <TrendingUp className="h-8 w-8 text-orange-600" />,
+			borderColor: "border-orange-200",
+			bgColor: "bg-orange-50",
+		},
+	];
 
 	if (loading) {
 		return (
-			<div className="flex flex-col justify-center items-center h-64 space-y-4">
-				<div className="w-7 h-7 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
-					<div className="w-full h-full bg-white rounded-full m-1"></div>
+			<DashboardLayout>
+				<div className="flex flex-col justify-center items-center h-[50vh] space-y-4">
+					<div className="w-8 h-8 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
+						<div className="w-full h-full bg-white rounded-full m-1"></div>
+					</div>
+					<p className="text-lg text-gray-600 font-medium animate-pulse">
+						Loading your properties...
+					</p>
 				</div>
-				<p className="text-blue-600 text-sm font-medium animate-pulse">
-					<span className="animate-bounce">...</span>
-				</p>
-			</div>
+			</DashboardLayout>
+		);
+	}
+
+	if (error) {
+		return (
+			<DashboardLayout>
+				<div className="flex flex-col justify-center items-center h-[50vh] space-y-4">
+					<Building className="h-12 w-12 text-gray-400" />
+					<h3 className="text-lg font-medium text-gray-900">Error</h3>
+					<p className="text-gray-600">{error}</p>
+					<Button
+						variant="outline"
+						className="border-emerald-300 hover:bg-emerald-50 bg-transparent"
+						onClick={() => window.location.reload()}
+					>
+						Try Again
+					</Button>
+				</div>
+			</DashboardLayout>
 		);
 	}
 
@@ -186,113 +234,121 @@ export default function OwnerPropertiesPage(props: Props) {
 		<DashboardLayout>
 			<div className="space-y-8">
 				{/* Header */}
-				<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-					<div>
-						<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
-							My Properties
-						</h1>
-						<p className="text-lg text-gray-600">
-							Manage and monitor your property portfolio
-						</p>
-						<p className="text-sm text-gray-500">
-							Track performance, occupancy, and revenue across all properties
-						</p>
+				<div className="animate-in fade-in duration-1000">
+					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+						<div>
+							<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
+								My Properties
+							</h1>
+							<p className="text-lg text-gray-600">
+								Manage and monitor your property portfolio
+							</p>
+							<p className="text-sm text-gray-500">
+								Track performance, occupancy, and revenue across all properties
+							</p>
+						</div>
+						<Button
+							asChild
+							className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
+						>
+							<Link href="/dashboard/owner/properties/new">
+								<Plus className="h-4 w-4 mr-2" />
+								Add Property
+							</Link>
+						</Button>
 					</div>
-					<Button
-						asChild
-						className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
-					>
-						<Link href={`/dashboard/owner/properties/new`}>
-							<Plus className="h-4 w-4 mr-2" />
-							Add Property
-						</Link>
-					</Button>
 				</div>
 
 				{/* Stats Cards */}
 				<div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-					{/* Total Properties */}
-					<StatsCard
-						title="Total Properties"
-						value={properties.length}
-						icon={<Building className="h-8 w-8 text-emerald-600" />}
-					/>
-					{/* Total Units */}
-					<StatsCard
-						title="Total Units"
-						value={properties.reduce((sum, p) => sum + p.totalUnits, 0)}
-						icon={<Users className="h-8 w-8 text-blue-600" />}
-					/>
-
-					{/* Monthly Revenue */}
-					<StatsCard
-						title="Monthly Revenue"
-						value={`${monthlyRevenue.toLocaleString()} ETB`}
-						icon={<DollarSign className="h-8 w-8 text-purple-600" />}
-					/>
-
-					{/* Total Occupied Units */}
-					<StatsCard
-						title="Total Occupied Units"
-						value={
-							properties.length === 0
-								? "0"
-								: `${properties.reduce((sum, p) => {
-										const occupied =
-											p.units?.filter((unit) => unit.status === "occupied")
-												.length || 0;
-										return sum + occupied;
-								  }, 0)}`
-						}
-						icon={<TrendingUp className="h-8 w-8 text-indigo-600" />}
-					/>
+					{statsCards.map((stat, index) => (
+						<div
+							key={index}
+							className="animate-in fade-in slide-in-from-bottom-4 duration-700"
+							style={{
+								animationDelay: `${index * 150 + 300}ms`,
+								animationFillMode: "forwards",
+							}}
+						>
+							<Card
+								className={`hover:shadow-xl transition-all duration-500 border-l-4 ${stat.borderColor} group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm`}
+							>
+								<CardContent className="p-6">
+									<div className="flex items-center justify-between">
+										<div className="space-y-3">
+											<p className="text-sm font-semibold text-gray-600">
+												{stat.title}
+											</p>
+											<p className="text-3xl font-bold text-gray-900 truncate max-w-[120px]">
+												{stat.value}
+											</p>
+										</div>
+										<div
+											className={`p-4 rounded-3xl ${stat.bgColor} group-hover:scale-125 transition-transform duration-500 shadow-lg`}
+										>
+											{stat.icon}
+										</div>
+									</div>
+								</CardContent>
+							</Card>
+						</div>
+					))}
 				</div>
 
-				{/* Search & Filter */}
-				<div className="flex flex-col sm:flex-row gap-4">
-					<div className="relative flex-1">
-						<Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-						<Input
-							placeholder="Search properties by name or address..."
-							className="pl-10"
-							value={searchTerm}
-							onChange={(e) => setSearchTerm(e.target.value)}
-						/>
+				{/* Search and Filter */}
+				<div
+					className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-900"
+					style={{ animationFillMode: "forwards" }}
+				>
+					<div className="flex flex-col sm:flex-row gap-4">
+						<div className="relative flex-1">
+							<Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+							<Input
+								placeholder="Search properties by name or address..."
+								className="pl-10"
+								value={searchTerm}
+								onChange={(e) => setSearchTerm(e.target.value)}
+							/>
+						</div>
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<Button
+									variant="outline"
+									className="border-emerald-300 hover:bg-emerald-50 bg-transparent"
+								>
+									<Filter className="h-4 w-4 mr-2" />
+									Status: {filterStatus === "all" ? "All" : filterStatus}
+								</Button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end">
+								<DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
+								<DropdownMenuSeparator />
+								<DropdownMenuItem onClick={() => setFilterStatus("all")}>
+									All Properties
+								</DropdownMenuItem>
+								<DropdownMenuItem onClick={() => setFilterStatus("active")}>
+									Active
+								</DropdownMenuItem>
+								<DropdownMenuItem
+									onClick={() => setFilterStatus("maintenance")}
+								>
+									Under Maintenance
+								</DropdownMenuItem>
+								<DropdownMenuItem onClick={() => setFilterStatus("inactive")}>
+									Inactive
+								</DropdownMenuItem>
+							</DropdownMenuContent>
+						</DropdownMenu>
 					</div>
-					<DropdownMenu>
-						<DropdownMenuTrigger asChild>
-							<Button variant="outline">
-								<Filter className="h-4 w-4 mr-2" />
-								Status: {filterStatus === "all" ? "All" : filterStatus}
-							</Button>
-						</DropdownMenuTrigger>
-						<DropdownMenuContent align="end">
-							<DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
-							<DropdownMenuSeparator />
-							<DropdownMenuItem onClick={() => setFilterStatus("all")}>
-								All
-							</DropdownMenuItem>
-							<DropdownMenuItem onClick={() => setFilterStatus("active")}>
-								Active
-							</DropdownMenuItem>
-							<DropdownMenuItem onClick={() => setFilterStatus("maintenance")}>
-								Under Maintenance
-							</DropdownMenuItem>
-							<DropdownMenuItem onClick={() => setFilterStatus("inactive")}>
-								Inactive
-							</DropdownMenuItem>
-						</DropdownMenuContent>
-					</DropdownMenu>
 				</div>
 
-				{/* Property Cards */}
+				{/* Properties Grid */}
 				<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-					{filtered.map((property) => {
+					{filteredProperties.map((property, index) => {
 						const totalOccupied =
 							property.units?.filter(
 								(u) => u.status.toLowerCase() === "occupied"
 							).length || 0;
-
 						const revenue = (() => {
 							if (!property.units || property.units.length === 0) return 0;
 							const occupiedUnits = property.units.filter(
@@ -308,114 +364,122 @@ export default function OwnerPropertiesPage(props: Props) {
 						})();
 
 						return (
-							<Card
+							<div
 								key={property.id}
-								className="hover:shadow-lg group transition-all"
+								className="animate-in fade-in slide-in-from-bottom-4 duration-700"
+								style={{
+									animationDelay: `${index * 150 + 1100}ms`,
+									animationFillMode: "forwards",
+								}}
 							>
-								<div className="relative">
-									{property.images?.length ? (
-										<div className="grid grid-cols-2 gap-2 p-2">
-											{property.images.slice(0, 2).map((imgName, idx) => (
-												<img
-													key={idx}
-													src={`${backendUrl}/uploads/${imgName}`}
-													alt={`Property ${property.name} - Image ${idx + 1}`}
-													className="object-cover w-full h-40 rounded"
-													onError={(e) => {
-														console.error(
-															`Failed to load image: ${backendUrl}${imgName}`
-														);
-														e.currentTarget.src = "/default.jpg";
-													}}
-													onLoad={() => {
-														console.log(
-															`Successfully loaded image: ${backendUrl}${imgName}`
-														);
-													}}
-												/>
-											))}
-										</div>
-									) : (
-										<img
-											src="/default.jpg"
-											alt="Default property"
-											className="w-full h-48 object-cover rounded"
-											onError={(e) => {
-												console.error("Failed to load default image");
-												e.currentTarget.style.display = "none";
-											}}
-										/>
-									)}
-									<Badge
-										className={`absolute top-2 right-2 ${getStatusColor(
-											property.status
-										)}`}
-									>
-										{property.status}
-									</Badge>
-								</div>
-
-								<CardHeader>
-									<CardTitle>{property.name}</CardTitle>
-									<CardDescription className="flex items-center text-sm">
-										<MapPin className="h-4 w-4 mr-1" />
-										{property.address}
-									</CardDescription>
-								</CardHeader>
-
-								<CardContent className="space-y-2 border rounded p-4 mb-6">
-									<div className="grid grid-cols-3 text-center text-sm">
-										<div>
-											<p className="font-medium">{property.totalUnits}</p>
-											<p className="text-muted-foreground text-xs">
-												Total Units
-											</p>
-										</div>
-										<div>
-											<p className="font-medium">
-												{totalOccupied} of {property.totalUnits}
-											</p>
-											<p className="text-muted-foreground text-xs">
-												Occupied Units
-											</p>
-										</div>
-										<div>
-											<p className="font-medium">
-												{revenue.toLocaleString()} BIRR
-											</p>
-											<p className="text-muted-foreground text-xs">Revenue</p>
-										</div>
+								<Card className="hover:shadow-xl transition-all duration-500 group cursor-pointer transform hover:scale-105 bg-white/90 backdrop-blur-sm">
+									<div className="relative">
+										{property.images?.length ? (
+											<img
+												src={`${backendUrl}${property.images[0]}`}
+												alt={property.name}
+												className="w-full h-48 object-cover rounded-t-lg"
+											/>
+										) : (
+											<img
+												src="/default.jpg"
+												alt="Default property"
+												className="w-full h-48 object-cover rounded-t-lg"
+											/>
+										)}
+										<Badge
+											className={`absolute top-3 right-3 ${getStatusColor(
+												property.status
+											)}`}
+										>
+											{property.status}
+										</Badge>
 									</div>
 
-									<div className="flex gap-2 mt-4">
-										<Button
-											variant="outline"
-											size="sm"
-											className="flex-1"
-											onClick={() => handleView(property.id)}
-										>
-											<Eye className="h-4 w-4 mr-1" />
-											View
-										</Button>
-										<Button
-											variant="outline"
-											size="sm"
-											className="flex-1"
-											onClick={() => handleEdit(property.id)}
-										>
-											<Edit className="h-4 w-4 mr-1" />
-											Edit
-										</Button>
-									</div>
-								</CardContent>
-							</Card>
+									<CardHeader className="pb-3">
+										<div className="flex items-start justify-between">
+											<div>
+												<CardTitle className="text-lg font-semibold truncate max-w-[200px]">
+													{property.name}
+												</CardTitle>
+												<CardDescription className="flex items-center mt-1 truncate max-w-[200px]">
+													<MapPin className="h-4 w-4 mr-1 flex-shrink-0" />
+													{property.address}
+												</CardDescription>
+											</div>
+										</div>
+									</CardHeader>
+
+									<CardContent className="space-y-4">
+										<div className="grid grid-cols-3 gap-4 text-center">
+											<div>
+												<div className="flex items-center justify-center mb-1">
+													<Building className="h-4 w-4 text-gray-500" />
+												</div>
+												<p className="text-sm font-medium">
+													{formatNumber(property.totalUnits)}
+												</p>
+												<p className="text-xs text-gray-500">Total Units</p>
+											</div>
+											<div>
+												<div className="flex items-center justify-center mb-1">
+													<Users className="h-4 w-4 text-gray-500" />
+												</div>
+												<p className="text-sm font-medium">
+													{getOccupancyRate(totalOccupied, property.totalUnits)}
+													%
+												</p>
+												<p className="text-xs text-gray-500">Occupied</p>
+											</div>
+											<div>
+												<div className="flex items-center justify-center mb-1">
+													<DollarSign className="h-4 w-4 text-gray-500" />
+												</div>
+												<p className="text-sm font-medium truncate max-w-[80px]">
+													{formatCurrency(revenue)}
+												</p>
+												<p className="text-xs text-gray-500">Monthly Revenue</p>
+											</div>
+										</div>
+
+										<div className="flex space-x-2 pt-2">
+											<Button
+												variant="outline"
+												size="sm"
+												className="flex-1 bg-transparent border-emerald-300 hover:bg-emerald-50"
+												onClick={() =>
+													router.push(
+														`/dashboard/owner/properties/${property.id}`
+													)
+												}
+											>
+												<Eye className="h-4 w-4 mr-1" />
+												View Details
+											</Button>
+											<Button
+												variant="outline"
+												size="sm"
+												className="flex-1 bg-transparent border-emerald-300 hover:bg-emerald-50"
+												onClick={() =>
+													router.push(
+														`/dashboard/owner/properties/${property.id}/edit`
+													)
+												}
+											>
+												<Edit className="h-4 w-4 mr-1" />
+												Edit
+											</Button>
+										</div>
+									</CardContent>
+								</Card>
+							</div>
 						);
 					})}
 				</div>
 
 				{/* Empty State */}
-				{filtered.length === 0 && (
-					<Card className="text-center py-12">
+				{filteredProperties.length === 0 && (
+					<Card className="text-center py-12 bg-white/90 backdrop-blur-sm">
 						<CardContent>
 							<Building className="h-12 w-12 text-gray-400 mx-auto mb-4" />
 							<h3 className="text-lg font-medium text-gray-900 mb-2">
@@ -427,8 +491,11 @@ export default function OwnerPropertiesPage(props: Props) {
 									: "Get started by adding your first property."}
 							</p>
 							{!searchTerm && filterStatus === "all" && (
-								<Button asChild>
-									<Link href={`/dashboard/owner/properties/new`}>
+								<Button
+									asChild
+									className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg"
+								>
+									<Link href="/dashboard/owner/properties/new">
 										<Plus className="h-4 w-4 mr-2" />
 										Add Property
 									</Link>
@@ -439,27 +506,5 @@ export default function OwnerPropertiesPage(props: Props) {
 				)}
 			</div>
 		</DashboardLayout>
-	);
-}
-
-function StatsCard({
-	title,
-	value,
-	icon,
-}: {
-	title: string;
-	value: string | number;
-	icon: React.ReactNode;
-}) {
-	return (
-		<Card className="hover:shadow-md border-l-4 border-emerald-300 bg-white/90 transition-all">
-			<CardContent className="p-6 flex items-center justify-between">
-				<div>
-					<p className="text-sm text-gray-600">{title}</p>
-					<p className="text-2xl font-bold text-gray-900">{value}</p>
-				</div>
-				<div className="p-3 bg-emerald-50 rounded-full shadow">{icon}</div>
-			</CardContent>
-		</Card>
 	);
 }

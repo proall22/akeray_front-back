@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useInView } from "react-intersection-observer";
+import api from "@/lib/api";
 import {
 	Search,
 	Star,
@@ -23,6 +24,34 @@ import {
 	Mail,
 	Phone,
 } from "lucide-react";
+
+// Backend Property type
+type Property = {
+	id: number;
+	name: string;
+	address: string;
+	totalUnits: number;
+	availableUnits: number;
+	monthlyRent?: number;
+	salePrice?: number;
+	rating: number;
+	reviews: number;
+	amenities: string[];
+	images?: string[];
+	featured: boolean;
+	pricePerUnit: string;
+	units?: any[];
+	listingType?: "rent" | "sell" | "both";
+	minLeaseTerm?: number;
+	salePriceRange?: [number, number];
+	rentPriceRange?: [number, number];
+	squareMeters: number;
+	type?: string;
+	bedrooms?: number;
+	bathrooms?: number;
+	description?: string;
+	yearBuilt?: number;
+};
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

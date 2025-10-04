@@ -10,6 +10,7 @@ import { AccountStatus } from 'src/iam/users/enums/account-status.enum';
 import { Property } from 'src/properties/entities/property.entity';
 import { User } from 'src/iam/users/entities/user.entity';
 import { Unit } from '../../units/entities/unit.entity';
+import { CreateDateColumn, UpdateDateColumn } from 'typeorm'
 import { Invoice } from '../../invoice/invoice.entity';  
 
 @Entity('owners')
@@ -91,4 +92,15 @@ phone: string;
 
    @OneToMany(() => Unit, (unit) => unit.owner)
   units: Unit[];
+
+  @CreateDateColumn({ type: 'timestamp' })
+createdAt: Date;
+
+@UpdateDateColumn({ type: 'timestamp' })
+updatedAt: Date;
+
+@Column({ type: 'varchar', nullable: true })
+profileImage: string | null;
+
+
 }
