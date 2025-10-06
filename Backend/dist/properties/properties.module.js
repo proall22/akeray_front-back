@@ -17,6 +17,7 @@ const tenant_entity_1 = require("../tenant/entities/tenant.entity");
 const users_module_1 = require("../iam/users/users.module");
 const tenant_module_1 = require("../tenant/tenant.module");
 const properties_controller_1 = require("./properties.controller");
+const public_properties_controller_1 = require("./public-properties.controller");
 const properties_service_1 = require("./properties.service");
 const lease_entity_1 = require("../leases/lease.entity");
 const payment_entity_1 = require("../payments/payment.entity");
@@ -30,7 +31,7 @@ exports.PropertyModule = PropertyModule = __decorate([
             users_module_1.UsersModule,
             tenant_module_1.TenantModule,
         ],
-        controllers: [properties_controller_1.PropertiesController],
+        controllers: [properties_controller_1.PropertiesController, public_properties_controller_1.PublicPropertiesController],
         providers: [properties_service_1.OwnerPropertiesService],
         exports: [properties_service_1.OwnerPropertiesService],
     })

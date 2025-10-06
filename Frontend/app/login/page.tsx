@@ -88,12 +88,24 @@ const handleSubmit = async (e: React.FormEvent) => {
       axios.defaults.headers.common["Authorization"] = `Bearer ${accessToken}`;
 
       // Fetch profile
-      const profileResponse = await axios.get<Profile & { role: string }>(`${baseURL}/me`);
+      const profileResponse = await axios.get<Profile & { role: string; status?: string; rejectionReason?: string }>(`${baseURL}/me`);
       const profileData = profileResponse.data;
 
       if (!profileData.id || !profileData.role) {
         throw new Error("Profile data incomplete");
       }
+
+      // If rejected, redirect to correction flow instead of dashboard
+      if (profileData.status && profileData.status.toString().toLowerCase() === 'rejected') {
+        const rolePath = profileData.role.toLowerCase();
+        toast({
+          title: 'Action needed',
+          description: 'Your application was rejected. Please correct the required fields to resubmit.',
+        });
+        router.push(`/signup/${rolePath}/correction?email=${encodeURIComponent(formData.email)}`);
+        return;
+      }
+
       toast({
         title: "Login successful",
         description: `Welcome back, ${profileData.firstname ?? profileData.email}!`,

@@ -84,6 +84,8 @@ export class AuthController {
           lastname: (owner as any).lastname || '',
           id: owner.id,
           profileImage: getFullUrl((owner as any).profileImage),
+          status: (owner as any).status || null,
+          rejectionReason: (owner as any).rejectionReason || null,
         };
       }
 

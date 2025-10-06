@@ -316,7 +316,9 @@ export class OwnerService {
       'bio', 'company', 'businessLicense', 'taxId', 'profileImage',
       'bankAccount', 'bankName', 'tinNumber', 'businessName', 'vatNumber',
       'ownershipProofUrl', 'emergencyContact', 'emergencyPhone', 'rejectionReason',
-      'agreementsAccepted'
+      'agreementsAccepted',
+      // allow status and verified to be updated during reapply corrections
+      'status', 'verified'
     ];
 
     updatableFields.forEach((field) => {

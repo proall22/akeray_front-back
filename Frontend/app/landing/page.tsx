@@ -25,32 +25,29 @@ import {
 	Phone,
 } from "lucide-react";
 
-// Backend Property type
+// Frontend Property type
 type Property = {
 	id: number;
-	name: string;
-	address: string;
-	totalUnits: number;
-	availableUnits: number;
-	monthlyRent?: number;
-	salePrice?: number;
+	title: string;
+	type: string;
+	price: number;
 	rating: number;
 	reviews: number;
-	amenities: string[];
-	images?: string[];
+	bedrooms: number;
+	bathrooms: number;
+	area: string;
 	featured: boolean;
-	pricePerUnit: string;
+	images: string[];
+	amenities: string[];
+	description: string;
+	yearBuilt: number;
+	leaseTerms: string;
+	representative: {
+		name: string;
+		phone: string;
+		email: string;
+	};
 	units?: any[];
-	listingType?: "rent" | "sell" | "both";
-	minLeaseTerm?: number;
-	salePriceRange?: [number, number];
-	rentPriceRange?: [number, number];
-	squareMeters: number;
-	type?: string;
-	bedrooms?: number;
-	bathrooms?: number;
-	description?: string;
-	yearBuilt?: number;
 };
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,412 +70,6 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Link from "next/link";
-
-// Expanded property data with new multi-unit building
-const properties = [
-	{
-		id: 1,
-		title: "Modern 2BR Apartment in Bole",
-		type: "Apartment",
-		price: 25000,
-		rating: 4.8,
-		reviews: 24,
-		bedrooms: 2,
-		bathrooms: 2,
-		area: "85 sqm",
-		featured: true,
-		images: [
-			"https://images.pexels.com/photos/323780/pexels-photo-323780.jpeg?auto=compress&cs=tinysrgb&w=800",
-			"https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=800",
-		],
-		amenities: ["Parking", "WiFi", "Security", "Generator"],
-		description:
-			"Beautiful modern apartment with stunning city views, fully furnished.",
-		yearBuilt: 2020,
-		leaseTerms: "1-year minimum",
-		representative: {
-			name: "Abebe Kebede",
-			phone: "+251-911-123456",
-			email: "abebe@akeray.et",
-		},
-	},
-	{
-		id: 2,
-		title: "Luxury Condo in Kazanchis",
-		type: "Condo",
-		price: 38000,
-		rating: 4.9,
-		reviews: 30,
-		bedrooms: 3,
-		bathrooms: 2,
-		area: "120 sqm",
-		featured: true,
-		images: [
-			"https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=800",
-			"https://images.pexels.com/photos/1396132/pexels-photo-1396132.jpeg?auto=compress&cs=tinysrgb&w=800",
-		],
-		amenities: ["Pool", "Gym", "Security", "Parking"],
-		description: "Elegant condo with premium amenities in a prime location.",
-		yearBuilt: 2018,
-		leaseTerms: "6-month minimum",
-		representative: {
-			name: "Meron Tesfaye",
-			phone: "+251-922-987654",
-			email: "meron@akeray.et",
-		},
-	},
-	{
-		id: 3,
-		title: "Spacious Townhouse in Gerji",
-		type: "Townhouse",
-		price: 32000,
-		rating: 4.7,
-		reviews: 18,
-		bedrooms: 3,
-		bathrooms: 3,
-		area: "150 sqm",
-		featured: false,
-		images: [
-			"https://images.pexels.com/photos/106399/pexels-photo-106399.jpeg?auto=compress&cs=tinysrgb&w=800",
-		],
-		amenities: ["Garden", "Parking", "Security", "Balcony"],
-		description: "Modern townhouse with spacious rooms and private garden.",
-		yearBuilt: 2019,
-		leaseTerms: "1-year minimum",
-		representative: {
-			name: "Yared Alemayehu",
-			phone: "+251-933-456789",
-			email: "yared@akeray.et",
-		},
-	},
-	{
-		id: 4,
-		title: "Commercial Office Building in Piassa",
-		type: "Office",
-		price: 45000,
-		rating: 4.6,
-		reviews: 15,
-		bedrooms: 0,
-		bathrooms: 2,
-		area: "200 sqm",
-		featured: false,
-		images: [
-			"https://images.pexels.com/photos/2467558/pexels-photo-2467558.jpeg?auto=compress&cs=tinysrgb&w=800",
-		],
-		amenities: ["Elevator", "Parking", "Security", "Conference Room"],
-		description: "Prime office space in the heart of the business district.",
-		yearBuilt: 2017,
-		leaseTerms: "2-year minimum",
-		representative: {
-			name: "Selamawit Bekele",
-			phone: "+251-944-321098",
-			email: "selamawit@akeray.et",
-		},
-	},
-	{
-		id: 5,
-		title: "Cozy Studio in CMC",
-		type: "Apartment",
-		price: 15000,
-		rating: 4.4,
-		reviews: 10,
-		bedrooms: 1,
-		bathrooms: 1,
-		area: "40 sqm",
-		featured: false,
-		images: [
-			"https://images.pexels.com/photos/276724/pexels-photo-276724.jpeg?auto=compress&cs=tinysrgb&w=800",
-		],
-		amenities: ["WiFi", "Furnished", "Security"],
-		description: "Perfect studio for young professionals, fully equipped.",
-		yearBuilt: 2021,
-		leaseTerms: "6-month minimum",
-		representative: {
-			name: "Dawit Tadesse",
-			phone: "+251-955-654321",
-			email: "dawit@akeray.et",
-		},
-	},
-	{
-		id: 6,
-		title: "Family House in Sarbet",
-		type: "House",
-		price: 40000,
-		rating: 4.8,
-		reviews: 22,
-		bedrooms: 4,
-		bathrooms: 3,
-		area: "180 sqm",
-		featured: true,
-		images: [
-			"https://images.pexels.com/photos/1370704/pexels-photo-1370704.jpeg?auto=compress&cs=tinysrgb&w=800",
-		],
-		amenities: ["Garden", "Parking", "Security", "Pool"],
-		description: "Spacious family home with modern amenities and large garden.",
-		yearBuilt: 2016,
-		leaseTerms: "1-year minimum",
-		representative: {
-			name: "Lidya Asfaw",
-			phone: "+251-966-789123",
-			email: "lidya@akeray.et",
-		},
-	},
-	{
-		id: 7,
-		title: "Retail Shop in Merkato",
-		type: "Shop",
-		price: 20000,
-		rating: 4.5,
-		reviews: 12,
-		bedrooms: 0,
-		bathrooms: 1,
-		area: "60 sqm",
-		featured: false,
-		images: [
-			"https://images.pexels.com/photos/264636/pexels-photo-264636.jpeg?auto=compress&cs=tinysrgb&w=800",
-		],
-		amenities: ["Security", "Storage", "High Foot Traffic"],
-		description: "Prime retail space in the bustling Merkato market.",
-		yearBuilt: 2015,
-		leaseTerms: "1-year minimum",
-		representative: {
-			name: "Tewodros Getachew",
-			phone: "+251-977-123456",
-			email: "tewodros@akeray.et",
-		},
-	},
-	{
-		id: 8,
-		title: "Luxury Villa in Old Airport",
-		type: "Villa",
-		price: 55000,
-		rating: 4.9,
-		reviews: 28,
-		bedrooms: 5,
-		bathrooms: 4,
-		area: "250 sqm",
-		featured: true,
-		images: [
-			"https://images.pexels.com/photos/1918291/pexels-photo-1918291.jpeg?auto=compress&cs=tinysrgb&w=800",
-		],
-		amenities: ["Pool", "Garden", "Security", "Maid Quarters"],
-		description: "Exquisite villa with expansive grounds and luxury finishes.",
-		yearBuilt: 2020,
-		leaseTerms: "2-year minimum",
-		representative: {
-			name: "Hana Lemma",
-			phone: "+251-988-456789",
-			email: "hana@akeray.et",
-		},
-	},
-	{
-		id: 9,
-		title: "Modern 3BR Condo in Megenagna",
-		type: "Condo",
-		price: 34000,
-		rating: 4.7,
-		reviews: 20,
-		bedrooms: 3,
-		bathrooms: 2,
-		area: "110 sqm",
-		featured: false,
-		images: [
-			"https://images.pexels.com/photos/323772/pexels-photo-323772.jpeg?auto=compress&cs=tinysrgb&w=800",
-		],
-		amenities: ["Gym", "Parking", "Security", "Rooftop"],
-		description: "Stylish condo with modern amenities in a vibrant area.",
-		yearBuilt: 2019,
-		leaseTerms: "1-year minimum",
-		representative: {
-			name: "Elias Teshome",
-			phone: "+251-999-321098",
-			email: "elias@akeray.et",
-		},
-	},
-	{
-		id: 10,
-		title: "Compact Office in Bole Atlas",
-		type: "Office",
-		price: 28000,
-		rating: 4.3,
-		reviews: 8,
-		bedrooms: 0,
-		bathrooms: 1,
-		area: "80 sqm",
-		featured: false,
-		images: [
-			"https://images.pexels.com/photos/7031407/pexels-photo-7031407.jpeg?auto=compress&cs=tinysrgb&w=800",
-		],
-		amenities: ["Elevator", "WiFi", "Security"],
-		description: "Efficient office space perfect for startups.",
-		yearBuilt: 2022,
-		leaseTerms: "1-year minimum",
-		representative: {
-			name: "Bethel Solomon",
-			phone: "+251-911-654321",
-			email: "bethel@akeray.et",
-		},
-	},
-	{
-		id: 11,
-		title: "Charming 2BR House in Summit",
-		type: "House",
-		price: 30000,
-		rating: 4.6,
-		reviews: 15,
-		bedrooms: 2,
-		bathrooms: 2,
-		area: "100 sqm",
-		featured: false,
-		images: [
-			"https://images.pexels.com/photos/209296/pexels-photo-209296.jpeg?auto=compress&cs=tinysrgb&w=800",
-		],
-		amenities: ["Garden", "Parking", "Pet-Friendly"],
-		description: "Cozy house ideal for small families or professionals.",
-		yearBuilt: 2018,
-		leaseTerms: "6-month minimum",
-		representative: {
-			name: "Ruth Getachew",
-			phone: "+251-922-789123",
-			email: "ruth@akeray.et",
-		},
-	},
-	{
-		id: 12,
-		title: "Duplex Apartment in Ayat",
-		type: "Apartment",
-		price: 27000,
-		rating: 4.5,
-		reviews: 14,
-		bedrooms: 3,
-		bathrooms: 2,
-		area: "95 sqm",
-		featured: false,
-		images: [
-			"https://images.pexels.com/photos/2079234/pexels-photo-2079234.jpeg?auto=compress&cs=tinysrgb&w=800",
-		],
-		amenities: ["Balcony", "WiFi", "Security"],
-		description: "Spacious duplex with modern design and great views.",
-		yearBuilt: 2021,
-		leaseTerms: "1-year minimum",
-		representative: {
-			name: "Samuel Negash",
-			phone: "+251-933-123456",
-			email: "samuel@akeray.et",
-		},
-	},
-	{
-		id: 13,
-		title: "Executive Townhouse in CMC",
-		type: "Townhouse",
-		price: 36000,
-		rating: 4.8,
-		reviews: 19,
-		bedrooms: 3,
-		bathrooms: 3,
-		area: "140 sqm",
-		featured: true,
-		images: [
-			"https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=800",
-		],
-		amenities: ["Garage", "Garden", "Security", "Rooftop"],
-		description: "Elegant townhouse with premium features and ample space.",
-		yearBuilt: 2019,
-		leaseTerms: "1-year minimum",
-		representative: {
-			name: "Aster Mengistu",
-			phone: "+251-944-987654",
-			email: "aster@akeray.et",
-		},
-	},
-	{
-		id: 14,
-		title: "Bole Heights Building",
-		type: "Building",
-		price: 120000, // Total for all units
-		rating: 4.7,
-		reviews: 25,
-		bedrooms: 10, // Total across units
-		bathrooms: 8, // Total across units
-		area: "400 sqm",
-		featured: true,
-		images: [
-			"https://images.pexels.com/photos/259685/pexels-photo-259685.jpeg?auto=compress&cs=tinysrgb&w=800",
-			"https://images.pexels.com/photos/276671/pexels-photo-276671.jpeg?auto=compress&cs=tinysrgb&w=800",
-			"https://images.pexels.com/photos/259950/pexels-photo-259950.jpeg?auto=compress&cs=tinysrgb&w=800",
-		],
-		amenities: [
-			"Elevator",
-			"Parking",
-			"Security",
-			"Generator",
-			"Rooftop Terrace",
-		],
-		description:
-			"Modern multi-unit building with 4 rental units, ideal for families and professionals in Bole.",
-		yearBuilt: 2020,
-		leaseTerms: "1-year minimum per unit",
-		representative: {
-			name: "Fikru Tesfaye",
-			phone: "+251-911-555678",
-			email: "fikru@akeray.et",
-		},
-		units: [
-			{
-				unitId: "A1",
-				type: "2BR Apartment",
-				class: "Standard",
-				age: 5, // Years since built
-				floor: 2,
-				price: 30000,
-				bedrooms: 2,
-				bathrooms: 2,
-				area: "90 sqm",
-				status: "Available",
-				amenities: ["Balcony", "WiFi", "Parking"],
-			},
-			{
-				unitId: "A2",
-				type: "3BR Apartment",
-				class: "Premium",
-				age: 5,
-				floor: 3,
-				price: 35000,
-				bedrooms: 3,
-				bathrooms: 2,
-				area: "110 sqm",
-				status: "Occupied",
-				amenities: ["Balcony", "WiFi", "Parking", "Generator"],
-			},
-			{
-				unitId: "B1",
-				type: "2BR Apartment",
-				class: "Standard",
-				age: 5,
-				floor: 4,
-				price: 28000,
-				bedrooms: 2,
-				bathrooms: 1,
-				area: "85 sqm",
-				status: "Available",
-				amenities: ["WiFi", "Parking"],
-			},
-			{
-				unitId: "B2",
-				type: "3BR Penthouse",
-				class: "Luxury",
-				age: 5,
-				floor: 5,
-				price: 40000,
-				bedrooms: 3,
-				bathrooms: 3,
-				area: "125 sqm",
-				status: "Available",
-				amenities: ["Rooftop Terrace", "WiFi", "Parking", "Generator"],
-			},
-		],
-	},
-];
 
 // Expanded testimonials
 const testimonials = [
@@ -526,6 +117,80 @@ export default function LandingPage() {
 	const [filterPrice, setFilterPrice] = useState("all");
 	const [selectedProperty, setSelectedProperty] = useState<any>(null);
 	const [currentImageIndex, setCurrentImageIndex] = useState(0);
+	const [properties, setProperties] = useState<Property[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
+	const backendUrl = "http://localhost:5000";
+
+	useEffect(() => {
+		if (selectedProperty) {
+			setCurrentImageIndex(0);
+		}
+	}, [selectedProperty]);
+
+	useEffect(() => {
+		const fetchProperties = async () => {
+			try {
+				setLoading(true);
+				const response = await api.get("/public/properties");
+				const mapped: Property[] = (response.data as any[]).map((p: any) => {
+					const images: string[] = Array.isArray(p.images)
+						? p.images
+						: Array.isArray(p.units) &&
+						  p.units.length > 0 &&
+						  Array.isArray(p.units[0].images)
+						? p.units[0].images
+						: [];
+
+					const bedrooms = Number(p.bedrooms ?? p.units?.[0]?.bedrooms ?? 0);
+					const bathrooms = Number(p.bathrooms ?? p.units?.[0]?.bathrooms ?? 0);
+					const price = Number(
+						p.pricePerUnit ?? p.monthlyRent ?? p.units?.[0]?.monthlyRent ?? 0
+					);
+
+					return {
+						id: Number(p.id),
+						title: String(p.name ?? p.title ?? "Property"),
+						type: String(p.type ?? "Property"),
+						price,
+						rating: Number(p.rating ?? 0),
+						reviews: Number(p.reviews ?? 0),
+						bedrooms,
+						bathrooms,
+						area: String(p.area ?? p.city ?? ""),
+						featured: Boolean(p.featured),
+						images,
+						amenities: Array.isArray(p.amenities) ? p.amenities : [],
+						description: String(p.description ?? ""),
+						yearBuilt: Number(p.yearBuilt ?? 0),
+						leaseTerms: p.minLeaseTerm
+							? `${p.minLeaseTerm} months min`
+							: "Flexible",
+						representative: {
+							name:
+								p.owner?.firstname || p.owner?.lastname
+									? `${p.owner?.firstname ?? ""} ${
+											p.owner?.lastname ?? ""
+									  }`.trim()
+									: "Owner",
+							phone: p.owner?.phone ?? "",
+							email: p.owner?.email ?? "",
+						},
+						units: Array.isArray(p.units) ? p.units : [],
+					};
+				});
+				setProperties(mapped);
+				console.log(mapped);
+			} catch (err) {
+				console.error("Error fetching properties:", err);
+				setError("Failed to load properties. Please try again later.");
+			} finally {
+				setLoading(false);
+			}
+		};
+
+		fetchProperties();
+	}, []);
 
 	// Parallax for hero and sections
 	const heroRef = useRef(null);
@@ -690,11 +355,11 @@ export default function LandingPage() {
 			{/* Hero Section with Enhanced Parallax */}
 			<section ref={heroRef} className="relative overflow-hidden pt-20">
 				<motion.div
-					style={{ y: heroBgY }}
-					className="absolute inset-0 bg-cover bg-center"
 					style={{
+						y: heroBgY,
 						backgroundImage: `url('https://images.pexels.com/photos/259588/pexels-photo-259588.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2')`,
 					}}
+					className="absolute inset-0 bg-cover bg-center"
 				/>
 				<div className="absolute inset-0 bg-black/40" />
 				<div className="relative container mx-auto px-4 py-32 text-center">
@@ -887,11 +552,11 @@ export default function LandingPage() {
 					className="py-16 px-4 relative overflow-hidden"
 				>
 					<motion.div
-						style={{ y: useTransform(scrollY, [0, 1000], [0, 300]) }}
-						className="absolute inset-0 bg-cover bg-center opacity-20"
 						style={{
+							y: useTransform(scrollY, [0, 1000], [0, 300]),
 							backgroundImage: `url('https://images.pexels.com/photos/186077/pexels-photo-186077.jpeg?auto=compress&cs=tinysrgb&w=800')`,
 						}}
+						className="absolute inset-0 bg-cover bg-center opacity-20"
 					/>
 					<div className="relative container mx-auto">
 						<motion.div
@@ -933,9 +598,19 @@ export default function LandingPage() {
 										<Card className="group bg-white/95 border-[#4A90E2]/20 shadow-lg hover:shadow-xl transition-all duration-500">
 											<div className="relative overflow-hidden rounded-t-lg">
 												<img
-													src={property.images[0]}
+													src={
+														property.images?.[0]
+															? property.images[0].startsWith("http")
+																? property.images[0]
+																: `${backendUrl}${property.images[0]}`
+															: "/default.jpg"
+													}
 													alt={property.title}
 													className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500"
+													onError={(e) => {
+														(e.currentTarget as HTMLImageElement).src =
+															"/default.jpg";
+													}}
 												/>
 												<div className="absolute top-4 left-4">
 													<Badge className="bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] text-white">
@@ -1047,9 +722,19 @@ export default function LandingPage() {
 									<Card className="group bg-white/95 border-[#4A90E2]/20 shadow-md hover:shadow-xl transition-all duration-300">
 										<div className="relative overflow-hidden rounded-t-lg">
 											<img
-												src={property.images[0]}
+												src={
+													property.images?.[0]
+														? property.images[0].startsWith("http")
+															? property.images[0]
+															: `${backendUrl}${property.images[0]}`
+														: "/default.jpg"
+												}
 												alt={property.title}
 												className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-300"
+												onError={(e) => {
+													(e.currentTarget as HTMLImageElement).src =
+														"/default.jpg";
+												}}
 											/>
 											<div className="absolute top-4 right-4">
 												<Button
@@ -1124,11 +809,11 @@ export default function LandingPage() {
 			{/* Testimonial Section - Higher z-index and margin */}
 			<section className="py-16 px-4 bg-[#F5F7FA] relative overflow-hidden mt-20 z-50">
 				<motion.div
-					style={{ y: useTransform(scrollY, [0, 1200], [0, 250]) }}
-					className="absolute inset-0 bg-cover bg-center opacity-10"
 					style={{
+						y: useTransform(scrollY, [0, 1200], [0, 250]),
 						backgroundImage: `url('https://images.pexels.com/photos/276724/pexels-photo-276724.jpeg?auto=compress&cs=tinysrgb&w=800')`,
 					}}
+					className="absolute inset-0 bg-cover bg-center opacity-10"
 				/>
 				<div className="relative container mx-auto">
 					<motion.div
@@ -1458,7 +1143,7 @@ export default function LandingPage() {
 											{selectedProperty.units.map(
 												(unit: any, index: number) => (
 													<motion.div
-														key={unit.unitId}
+														key={unit.id || unit.unitId || index}
 														initial={{ opacity: 0, y: 20 }}
 														animate={{ opacity: 1, y: 0 }}
 														transition={{ duration: 0.4, delay: index * 0.2 }}
@@ -1466,16 +1151,19 @@ export default function LandingPage() {
 														<Card className="bg-white/95 border-[#4A90E2]/20 shadow-md">
 															<CardHeader>
 																<CardTitle className="text-lg font-semibold">
-																	{unit.unitId}: {unit.type}
+																	{unit.unitNumber || unit.unitId}:{" "}
+																	{unit.unitType || unit.type}
 																</CardTitle>
 																<Badge
 																	variant={
-																		unit.status === "Available"
+																		unit.status === "Available" ||
+																		unit.status === "vacant"
 																			? "default"
 																			: "destructive"
 																	}
 																	className={
-																		unit.status === "Available"
+																		unit.status === "Available" ||
+																		unit.status === "vacant"
 																			? "bg-green-500"
 																			: "bg-red-500"
 																	}
@@ -1486,33 +1174,9 @@ export default function LandingPage() {
 															<CardContent>
 																<div className="space-y-2">
 																	<div className="flex justify-between">
-																		<span className="text-gray-600">
-																			Class:
-																		</span>
+																		<span className="text-gray-600">Size:</span>
 																		<span className="font-medium text-gray-900">
-																			{unit.class}
-																		</span>
-																	</div>
-																	<div className="flex justify-between">
-																		<span className="text-gray-600">Age:</span>
-																		<span className="font-medium text-gray-900">
-																			{unit.age} years
-																		</span>
-																	</div>
-																	<div className="flex justify-between">
-																		<span className="text-gray-600">
-																			Floor:
-																		</span>
-																		<span className="font-medium text-gray-900">
-																			{unit.floor}
-																		</span>
-																	</div>
-																	<div className="flex justify-between">
-																		<span className="text-gray-600">
-																			Price:
-																		</span>
-																		<span className="font-medium text-gray-900">
-																			{unit.price.toLocaleString()} ETB/month
+																			{unit.size} m²
 																		</span>
 																	</div>
 																	<div className="flex justify-between">
@@ -1532,9 +1196,23 @@ export default function LandingPage() {
 																		</span>
 																	</div>
 																	<div className="flex justify-between">
-																		<span className="text-gray-600">Area:</span>
+																		<span className="text-gray-600">Rent:</span>
 																		<span className="font-medium text-gray-900">
-																			{unit.area}
+																			{typeof unit.monthlyRent === "number"
+																				? unit.monthlyRent.toLocaleString()
+																				: "N/A"}{" "}
+																			ETB/month
+																		</span>
+																	</div>
+																	<div className="flex justify-between">
+																		<span className="text-gray-600">
+																			Sale Price:
+																		</span>
+																		<span className="font-medium text-gray-900">
+																			{typeof unit.salePrice === "number"
+																				? unit.salePrice.toLocaleString()
+																				: "N/A"}{" "}
+																			ETB
 																		</span>
 																	</div>
 																	<div>
@@ -1542,7 +1220,7 @@ export default function LandingPage() {
 																			Amenities:
 																		</span>
 																		<div className="flex flex-wrap gap-2 mt-1">
-																			{unit.amenities.map(
+																			{selectedProperty.amenities.map(
 																				(amenity: string, i: number) => (
 																					<Badge
 																						key={i}
@@ -1571,7 +1249,15 @@ export default function LandingPage() {
 									<div className="relative">
 										<motion.img
 											key={currentImageIndex}
-											src={selectedProperty.images[currentImageIndex]}
+											src={
+												selectedProperty.images?.[currentImageIndex]
+													? selectedProperty.images[
+															currentImageIndex
+													  ].startsWith("http")
+														? selectedProperty.images[currentImageIndex]
+														: `${backendUrl}${selectedProperty.images[currentImageIndex]}`
+													: "/default.jpg"
+											}
 											alt={`${selectedProperty.title} ${currentImageIndex + 1}`}
 											className="w-full h-96 object-cover rounded-lg"
 											initial={{ opacity: 0 }}

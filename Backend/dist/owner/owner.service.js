@@ -271,7 +271,8 @@ let OwnerService = class OwnerService {
             'bio', 'company', 'businessLicense', 'taxId', 'profileImage',
             'bankAccount', 'bankName', 'tinNumber', 'businessName', 'vatNumber',
             'ownershipProofUrl', 'emergencyContact', 'emergencyPhone', 'rejectionReason',
-            'agreementsAccepted'
+            'agreementsAccepted',
+            'status', 'verified'
         ];
         updatableFields.forEach((field) => {
             if (data[field] !== undefined) {

@@ -10,19 +10,20 @@ import { Tenant } from '../tenant/entities/tenant.entity';
 import { UsersModule } from 'src/iam/users/users.module';
 import { TenantModule } from '../tenant/tenant.module';
 
-import { PropertiesController } from './properties.controller'; 
+import { PropertiesController } from './properties.controller';
+import { PublicPropertiesController } from './public-properties.controller';
 import { OwnerPropertiesService } from './properties.service';
 import { Lease } from '../leases/lease.entity';
 import { Payment } from '../payments/payment.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Property, Unit, Owner, Admin, Tenant,Lease,Payment]),
+    TypeOrmModule.forFeature([Property, Unit, Owner, Admin, Tenant, Lease, Payment]),
     UsersModule,
     TenantModule,
   ],
-  controllers: [PropertiesController], 
+  controllers: [PropertiesController, PublicPropertiesController],
   providers: [OwnerPropertiesService],
   exports: [OwnerPropertiesService],
 })
-export class PropertyModule {}
+export class PropertyModule { }

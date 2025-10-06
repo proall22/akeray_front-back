@@ -84,6 +84,8 @@ let AuthController = class AuthController {
                     lastname: owner.lastname || '',
                     id: owner.id,
                     profileImage: getFullUrl(owner.profileImage),
+                    status: owner.status || null,
+                    rejectionReason: owner.rejectionReason || null,
                 };
             }
             case 'tenant': {
