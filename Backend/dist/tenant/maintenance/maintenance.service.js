@@ -222,6 +222,12 @@ let MaintenanceRequestService = class MaintenanceRequestService {
         }
         return query.getMany();
     }
+    async delete(id) {
+        const result = await this.maintenanceRequestRepository.delete(id);
+        if (result.affected === 0) {
+            throw new common_1.NotFoundException(`Maintenance with ID ${id} not found`);
+        }
+    }
 };
 exports.MaintenanceRequestService = MaintenanceRequestService;
 exports.MaintenanceRequestService = MaintenanceRequestService = __decorate([

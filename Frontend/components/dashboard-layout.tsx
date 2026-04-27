@@ -149,12 +149,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
 	if (loading) {
 		return (
-			<div className="flex flex-col justify-center items-center h-64 space-y-4">
-				<div className="w-7 h-7 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
-					<div className="w-full h-full bg-white rounded-full m-1"></div>
-				</div>
-				<p className="text-blue-600 text-sm font-medium animate-pulse">
-					<span className="animate-bounce">...</span>
+			<div className="flex flex-col justify-center items-center min-h-screen space-y-4 bg-background">
+				<div className="w-10 h-10 border-4 border-primaryBlue-100 border-t-primaryBlue-600 rounded-full animate-spin"></div>
+				<p className="text-primaryBlue-600 text-sm font-bold animate-pulse">
+					Loading...
 				</p>
 			</div>
 		);
@@ -162,25 +160,23 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
 	if (!user) {
 		return (
-			<div className="flex items-center justify-center min-h-screen bg-gray-50 px-4">
-				<div className="bg-white shadow-xl rounded-lg p-6 sm:p-8 max-w-md w-full text-center space-y-6 border border-gray-200">
+			<div className="flex items-center justify-center min-h-screen bg-background px-4">
+				<div className="bg-card shadow-2xl rounded-2xl p-8 max-w-md w-full text-center space-y-6 border border-border">
 					<div className="flex justify-center">
-						<div className="w-8 h-8 border-4 border-transparent border-t-[#28e3fc] rounded-full animate-spin"></div>
+						<div className="w-8 h-8 border-4 border-transparent border-t-primary-500 rounded-full animate-spin"></div>
 					</div>
 					<div>
-						<h2 className="text-xl font-semibold text-gray-800 flex items-center justify-center gap-2">
+						<h2 className="text-xl font-bold text-foreground flex items-center justify-center gap-2">
 							🔒 Access Denied
 						</h2>
-						<p className="text-sm text-gray-600 mt-2">
+						<p className="text-sm text-muted-foreground mt-2">
 							You don’t have permission to view this page. If you believe this
 							is an error, please contact support.
 						</p>
 					</div>
-
-					{/* action button */}
 					<div>
 						<button
-							className="mt-4 px-4 py-2 bg-[#28e3fc] text-white text-sm font-medium rounded hover:bg-[#22c2d8] transition-colors"
+							className="mt-4 px-4 py-2 bg-primary-500 text-white text-sm font-medium rounded hover:bg-primary-600 transition-colors"
 							onClick={() => window.location.reload()}
 						>
 							Retry
@@ -232,7 +228,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 			},
 			{ name: "Settings", href: `/dashboard/admin/settings`, icon: Settings },
 		],
-
 		owner: userId
 			? [
 					{
@@ -287,7 +282,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 					},
 			  ]
 			: [],
-
 		tenant: userId
 			? [
 					{
@@ -311,8 +305,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 						icon: CreditCard,
 					},
 					{
-						name: "Purchase Requests ",
-						href: `/dashboard/tenant/purchase-requests `,
+						name: "Purchase Requests",
+						href: `/dashboard/tenant/purchase-requests`,
 						icon: ShoppingCart,
 					},
 					{
@@ -342,25 +336,25 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 	const navigation = navigationItems[user.role] || [];
 
 	return (
-		<div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50/30">
+		<div className="min-h-screen bg-background">
 			{/* Desktop Sidebar */}
-			<div className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-80 lg:flex-col">
-				<div className="flex grow flex-col gap-y-5 overflow-y-auto bg-gradient-to-b from-[#9D9360] to-[#4A90E2] to-blue-700 px-6 pb-4 shadow-2xl border-r border-emerald-600/50">
+			<div className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-64 lg:flex-col">
+				<div className="flex grow flex-col gap-y-5 overflow-y-auto bg-card border-r border-border px-4 py-4 shadow-xl">
 					{/* Logo */}
-					<div className="flex h-20 shrink-0 items-center">
-						<div className="flex items-center space-x-4">
-							<div className="w-12 h-12 bg-gradient-to-br from-emerald-600 via-blue-600 to-yellow-500 rounded-2xl flex items-center justify-center shadow-lg relative">
-								<Building2 className="h-6 w-6 text-white" />
+					<div className="flex h-16 shrink-0 items-center">
+						<div className="flex items-center space-x-3">
+							<div className="w-10 h-10 bg-primary-500 rounded-lg flex items-center justify-center shadow-sm relative hover:shadow-md transition-shadow">
+								<Building2 className="h-5 w-5 text-white" />
 								<div className="absolute -top-1 -right-1 w-4 h-4 bg-yellow-400 rounded-full flex items-center justify-center">
 									<span className="text-xs font-bold text-gray-800">A</span>
 								</div>
 							</div>
 							<div>
-								<span className="font-bold text-xl bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent">
+								<span className="font-bold text-lg text-primaryBlue-600">
 									Akeray PMS
 								</span>
-								<p className="text-xs text-emerald-100 font-medium">
-									Property Management System
+								<p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">
+									Real Estate Management
 								</p>
 							</div>
 						</div>
@@ -368,35 +362,28 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
 					{/* Navigation */}
 					<nav className="flex flex-1 flex-col">
-						<ul role="list" className="flex flex-1 flex-col gap-y-7">
+						<ul role="list" className="flex flex-1 flex-col gap-y-2">
 							<li>
-								<ul role="list" className="-mx-2 space-y-2">
-									{navigation.map((item, index) => {
+								<ul role="list" className="-mx-2 space-y-1">
+									{navigation.map((item) => {
 										const isActive = pathname === item.href;
 										return (
-											<li
-												key={item.name}
-												className="animate-in fade-in slide-in-from-left-4 duration-500"
-												style={{
-													animationDelay: `${index * 75}ms`,
-													animationFillMode: "forwards",
-												}}
-											>
+											<li key={item.name}>
 												<Link
 													href={item.href}
 													className={cn(
-														"group flex gap-x-3 rounded-2xl p-4 text-sm font-semibold leading-6 transition-all duration-300",
+														"group flex gap-x-3 rounded-lg p-2 text-sm font-medium leading-5 transition-all duration-200",
 														isActive
-															? "bg-gradient-to-r from-emerald-500 to-blue-500 text-white shadow-md transform scale-[1.02]"
-															: "text-emerald-100 hover:text-white hover:bg-emerald-600/30 hover:scale-[1.01]"
+															? "bg-primaryBlue-50 text-primaryBlue-600 dark:bg-primaryBlue-900/20"
+															: "text-muted-foreground hover:bg-muted hover:text-primaryBlue-600"
 													)}
 												>
 													<item.icon
 														className={cn(
-															"h-6 w-6 shrink-0 transition-colors",
+															"h-5 w-5 shrink-0 transition-colors",
 															isActive
-																? "text-white"
-																: "text-emerald-200 group-hover:text-white"
+																? "text-primary-500"
+																: "text-gray-400 group-hover:text-primary-500"
 														)}
 													/>
 													<span className="truncate">{item.name}</span>
@@ -415,10 +402,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 							<DropdownMenuTrigger asChild>
 								<Button
 									variant="ghost"
-									className="w-full justify-start p-4 h-auto hover:bg-emerald-600/30 rounded-2xl"
+									className="w-full justify-start p-2 h-auto hover:bg-muted rounded-xl transition-colors"
 								>
-									<div className="flex items-center space-x-3 w-full">
-										<Avatar className="h-12 w-12 ring-2 ring-emerald-200/50">
+									<div className="flex items-center space-x-2 w-full">
+										<Avatar className="h-9 w-9 ring-2 ring-border shadow-sm">
 											<AvatarImage
 												src={user.profileImage || "/placeholder-user.jpg"}
 												alt="User Avatar"
@@ -426,50 +413,52 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 													e.currentTarget.src = "/placeholder-user.jpg";
 												}}
 											/>
-											<AvatarFallback className="bg-gradient-to-br from-emerald-500 to-blue-500 text-white font-bold">
+											<AvatarFallback className="bg-primary-500 text-white font-medium text-sm">
 												{(user.firstname?.[0] ?? "") +
 													(user.lastname?.[0] ?? "")}
 											</AvatarFallback>
 										</Avatar>
-
 										<div className="flex-1 text-left">
-											<p className="text-sm font-semibold text-white truncate">
+											<p className="text-sm font-bold text-foreground truncate">
 												{displayName}
 											</p>
-											<div className="flex items-center space-x-2">
+											<div className="flex items-center space-x-1">
 												<Badge
-													className={cn(
-														"text-xs font-medium",
-														getRoleColor(user.role)
-													)}
+													className={cn("text-[10px] uppercase font-bold", getRoleColor(user.role))}
 												>
 													{getRoleLabel(user.role)}
 												</Badge>
 											</div>
 										</div>
-										<ChevronDown className="h-4 w-4 text-emerald-200" />
+										<ChevronDown className="h-4 w-4 text-muted-foreground" />
 									</div>
 								</Button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent
 								align="end"
-								className="w-64 bg-white/95 backdrop-blur-sm"
+								className="w-56 bg-card border-border shadow-2xl"
 							>
 								<DropdownMenuLabel className="text-center">
-									<div className="font-semibold">{displayName}</div>
-									<div className="text-xs text-gray-500 font-normal">
+									<div className="font-medium text-sm">{displayName}</div>
+									<div className="text-xs text-gray-500">
 										{user.email || `${user.role}@akeray.et`}
 									</div>
 								</DropdownMenuLabel>
 								<DropdownMenuSeparator />
 								<DropdownMenuItem className="cursor-pointer" asChild>
-									<Link href={`/dashboard/${user.role}/profile`}>
+									<Link
+										href={`/dashboard/${user.role}/profile`}
+										className="flex items-center"
+									>
 										<User className="mr-2 h-4 w-4" />
 										Profile
 									</Link>
 								</DropdownMenuItem>
 								<DropdownMenuItem className="cursor-pointer" asChild>
-									<Link href={`/dashboard/${user.role}/settings`}>
+									<Link
+										href={`/dashboard/${user.role}/settings`}
+										className="flex items-center"
+									>
 										<Settings className="mr-2 h-4 w-4" />
 										Settings
 									</Link>
@@ -492,23 +481,23 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 			<Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
 				<SheetContent
 					side="left"
-					className="w-80 p-0 bg-gradient-to-b from-emerald-700 to-blue-700"
+					className="w-64 p-0 bg-card border-r border-border"
 				>
-					<div className="flex grow flex-col gap-y-5 overflow-y-auto px-6 pb-4">
+					<div className="flex grow flex-col gap-y-5 overflow-y-auto px-4 py-4">
 						{/* Logo */}
-						<div className="flex h-20 shrink-0 items-center">
-							<div className="flex items-center space-x-4">
-								<div className="w-12 h-12 bg-gradient-to-br from-emerald-600 via-blue-600 to-yellow-500 rounded-2xl flex items-center justify-center shadow-lg relative">
-									<Building2 className="h-6 w-6 text-white" />
+						<div className="flex h-16 shrink-0 items-center">
+							<div className="flex items-center space-x-3">
+								<div className="w-10 h-10 bg-primary-500 rounded-lg flex items-center justify-center shadow-sm relative hover:shadow-md transition-shadow">
+									<Building2 className="h-5 w-5 text-white" />
 									<div className="absolute -top-1 -right-1 w-4 h-4 bg-yellow-400 rounded-full flex items-center justify-center">
 										<span className="text-xs font-bold text-gray-800">A</span>
 									</div>
 								</div>
 								<div>
-									<span className="font-bold text-xl text-emerald-100">
+									<span className="font-semibold text-lg text-primary-500">
 										Akeray PMS
 									</span>
-									<p className="text-xs text-emerald-100 font-medium">
+									<p className="text-xs text-gray-600">
 										Property Management System
 									</p>
 								</div>
@@ -517,9 +506,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
 						{/* Navigation */}
 						<nav className="flex flex-1 flex-col">
-							<ul role="list" className="flex flex-1 flex-col gap-y-7">
+							<ul role="list" className="flex flex-1 flex-col gap-y-2">
 								<li>
-									<ul role="list" className="-mx-2 space-y-2">
+									<ul role="list" className="-mx-2 space-y-1">
 										{navigation.map((item) => {
 											const isActive = pathname === item.href;
 											return (
@@ -527,19 +516,19 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 													<Link
 														href={item.href}
 														className={cn(
-															"group flex gap-x-3 rounded-2xl p-4 text-sm font-semibold leading-6 transition-all duration-300",
+															"group flex gap-x-3 rounded-lg p-2 text-sm font-medium leading-5 transition-all duration-200",
 															isActive
-																? "bg-gradient-to-r from-emerald-500 to-blue-500 text-white shadow-md"
-																: "text-emerald-100 hover:text-white hover:bg-emerald-600/30"
+																? "bg-primaryBlue-50 text-primaryBlue-600 dark:bg-primaryBlue-900/20"
+																: "text-muted-foreground hover:bg-muted hover:text-primaryBlue-600"
 														)}
 														onClick={() => setSidebarOpen(false)}
 													>
 														<item.icon
 															className={cn(
-																"h-6 w-6 shrink-0 transition-colors",
+																"h-5 w-5 shrink-0 transition-colors",
 																isActive
-																	? "text-white"
-																	: "text-emerald-200 group-hover:text-white"
+																	? "text-primary-500"
+																	: "text-gray-400 group-hover:text-primary-500"
 															)}
 														/>
 														<span className="truncate">{item.name}</span>
@@ -556,88 +545,97 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 			</Sheet>
 
 			{/* Main content */}
-			<div className="lg:pl-80">
+			<div className="lg:pl-64">
 				{/* Top header */}
-				<div className="sticky top-0 z-40 flex h-20 shrink-0 items-center gap-x-4 border-b border-gray-200/50 bg-white/80 backdrop-blur-sm px-4 shadow-sm sm:gap-x-6 sm:px-6 lg:px-8">
+				<div className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-x-4 border-b border-border bg-card/80 backdrop-blur-md px-2 sm:px-4 lg:px-6 shadow-sm">
 					<Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
 						<SheetTrigger asChild>
 							<Button
 								variant="ghost"
 								size="sm"
-								className="lg:hidden hover:bg-emerald-50"
+								className="lg:hidden hover:bg-gray-50"
 							>
-								<Menu className="h-6 w-6" />
+								<Menu className="h-5 w-5" />
 								<span className="sr-only">Open sidebar</span>
 							</Button>
 						</SheetTrigger>
 					</Sheet>
 
-					<div className="flex flex-1 gap-x-4 self-stretch lg:gap-x-6">
+					<div className="flex flex-1 gap-x-4 self-stretch sm:gap-x-6">
 						<div className="flex flex-1 items-center">
-							<div className="text-sm text-gray-600">
+							<div className="text-sm text-muted-foreground">
 								<span className="font-medium">Welcome,</span>{" "}
-								<span className="font-semibold text-emerald-600">
+								<span className="font-bold text-primaryBlue-600">
 									{displayName.split(" ")[0]}
 								</span>
 							</div>
 						</div>
-						<div className="flex items-center gap-x-4 lg:gap-x-6">
+						<div className="flex items-center gap-x-2 sm:gap-x-4">
 							<NotificationDropdown userRole={user.role} />
-
-							{/* Mobile Profile Dropdown */}
-							<div className="lg:hidden">
-								<DropdownMenu>
-									<DropdownMenuTrigger asChild>
-										<Button variant="ghost" size="sm" className="relative">
-											<Avatar className="h-8 w-8 ring-2 ring-emerald-200">
-												<AvatarImage src="/placeholder-user.jpg" />
-												<AvatarFallback className="bg-gradient-to-br from-emerald-500 to-blue-500 text-white font-bold text-xs">
-													{displayName
-														.split(" ")
-														.slice(-2)
-														.map((n) => n[0])
-														.join("")}
-												</AvatarFallback>
-											</Avatar>
-										</Button>
-									</DropdownMenuTrigger>
-									<DropdownMenuContent
-										align="end"
-										className="w-64 bg-white/95 backdrop-blur-sm"
+							<DropdownMenu>
+								<DropdownMenuTrigger asChild>
+									<Button
+										variant="ghost"
+										size="sm"
+										className="relative hover:bg-muted rounded-xl"
 									>
-										<DropdownMenuLabel className="text-center">
-											<div className="font-semibold text-sm">{displayName}</div>
-											<div className="text-xs text-gray-500 font-normal">
-												{user.email || `${user.role}@akeray.et`}
-											</div>
-										</DropdownMenuLabel>
-										<DropdownMenuSeparator />
-										<DropdownMenuItem className="cursor-pointer">
+										<Avatar className="h-8 w-8 ring-2 ring-border">
+											<AvatarImage
+												src={user.profileImage || "/placeholder-user.jpg"}
+											/>
+											<AvatarFallback className="bg-primary-500 text-white font-medium text-sm">
+												{(user.firstname?.[0] ?? "") +
+													(user.lastname?.[0] ?? "")}
+											</AvatarFallback>
+										</Avatar>
+									</Button>
+								</DropdownMenuTrigger>
+								<DropdownMenuContent
+									align="end"
+									className="w-56 bg-card border-border shadow-2xl"
+								>
+									<DropdownMenuLabel className="text-center">
+										<div className="font-medium text-sm">{displayName}</div>
+										<div className="text-xs text-gray-500">
+											{user.email || `${user.role}@akeray.et`}
+										</div>
+									</DropdownMenuLabel>
+									<DropdownMenuSeparator />
+									<DropdownMenuItem className="cursor-pointer" asChild>
+										<Link
+											href={`/dashboard/${user.role}/profile`}
+											className="flex items-center"
+										>
 											<User className="mr-2 h-4 w-4" />
 											Profile
-										</DropdownMenuItem>
-										<DropdownMenuItem className="cursor-pointer">
+										</Link>
+									</DropdownMenuItem>
+									<DropdownMenuItem className="cursor-pointer" asChild>
+										<Link
+											href={`/dashboard/${user.role}/settings`}
+											className="flex items-center"
+										>
 											<Settings className="mr-2 h-4 w-4" />
 											Settings
-										</DropdownMenuItem>
-										<DropdownMenuSeparator />
-										<DropdownMenuItem
-											className="text-red-600 cursor-pointer"
-											onClick={handleLogout}
-										>
-											<LogOut className="mr-2 h-4 w-4" />
-											Logout
-										</DropdownMenuItem>
-									</DropdownMenuContent>
-								</DropdownMenu>
-							</div>
+										</Link>
+									</DropdownMenuItem>
+									<DropdownMenuSeparator />
+									<DropdownMenuItem
+										className="text-red-600 cursor-pointer"
+										onClick={handleLogout}
+									>
+										<LogOut className="mr-2 h-4 w-4" />
+										Logout
+									</DropdownMenuItem>
+								</DropdownMenuContent>
+							</DropdownMenu>
 						</div>
 					</div>
 				</div>
 
 				{/* Page content */}
-				<main className="py-8">
-					<div className="px-4 sm:px-6 lg:px-8">{children}</div>
+				<main className="py-6 px-2 sm:px-4 lg:px-6">
+					<div>{children}</div>
 				</main>
 			</div>
 		</div>

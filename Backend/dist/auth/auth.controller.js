@@ -47,17 +47,7 @@ let AuthController = class AuthController {
         const getFullUrl = (imagePath) => {
             if (!imagePath)
                 return null;
-            if (imagePath.startsWith('http://localhost:5000/uploads/'))
-                return imagePath;
-            if (imagePath.startsWith('http://localhost:5000')) {
-                const match = imagePath.match(/(\/uploads\/.*)$/);
-                if (match)
-                    return `http://localhost:5000${match[1]}`;
-                return imagePath;
-            }
-            if (imagePath.startsWith('http'))
-                return imagePath;
-            return `http://localhost:5000${imagePath}`;
+            return imagePath.startsWith('http') ? imagePath : `http://localhost:5000${imagePath}`;
         };
         switch (user.role) {
             case 'admin': {
@@ -84,8 +74,6 @@ let AuthController = class AuthController {
                     lastname: owner.lastname || '',
                     id: owner.id,
                     profileImage: getFullUrl(owner.profileImage),
-                    status: owner.status || null,
-                    rejectionReason: owner.rejectionReason || null,
                 };
             }
             case 'tenant': {

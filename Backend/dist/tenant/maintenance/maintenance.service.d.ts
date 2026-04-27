@@ -30,4 +30,5 @@ export declare class MaintenanceRequestService {
     updateMaintenanceRequest(id: number, dto: UpdateMaintenanceRequestDto): Promise<MaintenanceRequest>;
     getRequestsByTenantPropertyUnit(tenantId: number, propertyId?: number, unitId?: number): Promise<MaintenanceRequest[]>;
     findByTenantAndPropertyUnit(tenantId: number, propertyId?: string, unitId?: string): Promise<MaintenanceRequest[]>;
+    delete(id: number): Promise<void>;
 }

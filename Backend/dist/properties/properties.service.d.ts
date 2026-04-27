@@ -61,7 +61,10 @@ export declare class OwnerPropertiesService {
         payForFeatured: boolean;
         featuredDuration: string;
         role: Role;
-        ownerId: number;
+        createdByAdminId: number;
+        ownerId?: number;
+        admins: Admin;
+        deletedAt?: Date;
         owner: Owner;
         units: Unit[];
         tenants: Tenant[];

@@ -244,10 +244,10 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], LeaseController.prototype, "getLeaseById", null);
 __decorate([
-    (0, common_1.Delete)(':id'),
-    __param(0, (0, common_1.Param)('id', common_1.ParseIntPipe)),
+    (0, common_1.Delete)('admin/leases/:id'),
+    __param(0, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Number]),
+    __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", Promise)
 ], LeaseController.prototype, "deleteLease", null);
 __decorate([

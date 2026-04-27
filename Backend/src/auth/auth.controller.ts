@@ -8,7 +8,7 @@ import {
   UploadedFile,
   BadRequestException,
   Req,
-  UseGuards, NotFoundException, InternalServerErrorException
+  UseGuards,NotFoundException,InternalServerErrorException
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthService } from './auth.service';
@@ -34,108 +34,96 @@ export class AuthController {
     private readonly ownerService: OwnerService,
     private readonly tenantService: TenantService,
     private readonly mailService: MailService,
-  ) { }
+  ) {}
 
-  @UseGuards(JwtAuthGuard)
-  @Get('me')
-  async getProfile(@Req() req: Request) {
-    const user = req.user as UserPayload;
+@UseGuards(JwtAuthGuard)
+@Get('me')
+async getProfile(@Req() req: Request) {
+  const user = req.user as UserPayload;
 
-    if (!user || !user.email || !user.role) {
-      throw new ForbiddenException('Invalid token or missing user information');
-    }
-
-    const getFullUrl = (imagePath?: string | null) => {
-      if (!imagePath) return null;
-      if (imagePath.startsWith('http://localhost:5000/uploads/')) return imagePath;
-      if (imagePath.startsWith('http://localhost:5000')) {
-        // Handle corrupted URLs with multiple prepended base URLs
-        const match = imagePath.match(/(\/uploads\/.*)$/);
-        if (match) return `http://localhost:5000${match[1]}`;
-        return imagePath;
-      }
-      if (imagePath.startsWith('http')) return imagePath;
-      return `http://localhost:5000${imagePath}`;
-    };
-
-    switch (user.role) {
-      case 'admin': {
-        const admin = await this.adminService.findByEmail(user.email);
-        if (!admin) throw new ForbiddenException('Admin not found');
-
-        return {
-          email: admin.email,
-          role: 'admin',
-          firstname: admin.firstname || '',
-          lastname: admin.lastname || '',
-          id: admin.id,
-          profileImage: getFullUrl((admin as any).profileImage),
-        };
-      }
-
-      case 'owner': {
-        const owner = await this.ownerService.findByEmail(user.email);
-        if (!owner) throw new ForbiddenException('Owner not found');
-
-        return {
-          email: owner.email,
-          role: 'owner',
-          firstname: (owner as any).firstname || '',
-          lastname: (owner as any).lastname || '',
-          id: owner.id,
-          profileImage: getFullUrl((owner as any).profileImage),
-          status: (owner as any).status || null,
-          rejectionReason: (owner as any).rejectionReason || null,
-        };
-      }
-
-      case 'tenant': {
-        const tenant = await this.tenantService.findByEmail(user.email);
-        if (!tenant) throw new ForbiddenException('Tenant not found');
-
-        return {
-          id: tenant.id,
-          email: tenant.email,
-          role: tenant.role || 'tenant',
-
-          firstname: tenant.firstname || '',
-          lastname: tenant.lastname || '',
-          phone: tenant.phone || '',
-          idNumber: tenant.idNumber || '',
-          occupation: tenant.occupation || '',
-          city: tenant.city || '',
-          emergencyContact: tenant.emergencyContact || '',
-          emergencyPhone: tenant.emergencyPhone || '',
-
-          verified: tenant.verified,
-          createdAt: tenant.createdAt,
-          updatedAt: tenant.updatedAt,
-          otp: tenant.otp,
-          otpExpiresAt: tenant.otpExpiresAt,
-          refreshToken: tenant.refreshToken,
-
-          unit: tenant.unit,
-          leaseStart: tenant.leaseStart,
-          leaseEnd: tenant.leaseEnd,
-          monthlyRent: tenant.monthlyRent,
-          deposit: tenant.deposit,
-          rejectionReason: tenant.rejectionReason,
-          status: tenant.status,
-          propertyId: tenant.propertyId ?? null,
-
-          address: tenant.property?.address || '',
-
-          profileImage: getFullUrl(tenant.profileImage),
-          bio: (tenant as any).bio || '',
-
-          emergencyContactName: (tenant as any).emergencyContactName || '',
-          emergencyContactPhone: (tenant as any).emergencyContactPhone || '',
-          emergencyContactRelation: (tenant as any).emergencyContactRelation || '',
-        };
-
-      }
-    }
+  if (!user || !user.email || !user.role) {
+    throw new ForbiddenException('Invalid token or missing user information');
   }
+
+  const getFullUrl = (imagePath?: string | null) => {
+    if (!imagePath) return null;
+    return imagePath.startsWith('http') ? imagePath : `http://localhost:5000${imagePath}`;
+  };
+
+  switch (user.role) {
+    case 'admin': {
+      const admin = await this.adminService.findByEmail(user.email);
+      if (!admin) throw new ForbiddenException('Admin not found');
+
+      return {
+        email: admin.email,
+        role: 'admin',
+        firstname: admin.firstname || '',
+        lastname: admin.lastname || '',
+        id: admin.id,
+        profileImage: getFullUrl((admin as any).profileImage),
+      };
+    }
+
+    case 'owner': {
+      const owner = await this.ownerService.findByEmail(user.email);
+      if (!owner) throw new ForbiddenException('Owner not found');
+
+      return {
+        email: owner.email,
+        role: 'owner',
+        firstname: (owner as any).firstname || '',
+        lastname: (owner as any).lastname || '',
+        id: owner.id,
+        profileImage: getFullUrl((owner as any).profileImage),
+      };
+    }
+
+   case 'tenant': {
+  const tenant = await this.tenantService.findByEmail(user.email);
+  if (!tenant) throw new ForbiddenException('Tenant not found');
+
+  return {
+    id: tenant.id,
+    email: tenant.email,
+    role: tenant.role || 'tenant',
+
+    firstname: tenant.firstname || '',
+    lastname: tenant.lastname || '',
+    phone: tenant.phone || '',
+    idNumber: tenant.idNumber || '',
+    occupation: tenant.occupation || '',
+    city: tenant.city || '',
+    emergencyContact: tenant.emergencyContact || '',
+    emergencyPhone: tenant.emergencyPhone || '',
+    
+    verified: tenant.verified,
+    createdAt:tenant.createdAt,
+    updatedAt:tenant.updatedAt,
+    otp: tenant.otp,
+    otpExpiresAt: tenant.otpExpiresAt,
+    refreshToken: tenant.refreshToken,
+
+    unit: tenant.unit,
+    leaseStart: tenant.leaseStart,
+    leaseEnd: tenant.leaseEnd,
+    monthlyRent: tenant.monthlyRent,
+    deposit: tenant.deposit,
+    rejectionReason: tenant.rejectionReason,
+    status: tenant.status,
+    propertyId: tenant.propertyId ?? null,
+    
+    address: tenant.property?.address || '',
+
+    profileImage: getFullUrl(tenant.profileImage),
+    bio: (tenant as any).bio || '',
+
+    emergencyContactName: (tenant as any).emergencyContactName || '',
+    emergencyContactPhone: (tenant as any).emergencyContactPhone || '',
+    emergencyContactRelation: (tenant as any).emergencyContactRelation || '',
+  };
+
+}}}
   @Post('admin/signup')
   async signupAdmin(@Body() dto: { email: string; password: string }) {
     const email = dto.email.trim().toLowerCase();
@@ -221,7 +209,7 @@ export class AuthController {
         await this.mailService.sendApprovalPendingEmail(email, 'OWNER');
       }
     } catch (e) {
-
+  
     }
 
     return {
@@ -229,62 +217,62 @@ export class AuthController {
     };
   }
 
-  @Post('tenant/signup')
-  async signupTenant(@Body() dto: {
-    email: string;
-    password: string;
-    firstname?: string;
-    lastname?: string;
-    idNumber?: string;
-    phone?: string;
-    occupation?: string;
-  }) {
-    const email = dto.email.trim().toLowerCase();
-    const existing = await this.tenantService.findByEmail(email);
-    let reapply = false;
-    let prevReason: string | null = existing ? (existing as any).rejectionReason || null : null;
+ @Post('tenant/signup')
+async signupTenant(@Body() dto: {
+  email: string;
+  password: string;
+  firstname?: string;
+  lastname?: string;
+  idNumber?: string;
+  phone?: string;
+  occupation?: string;
+}) {
+  const email = dto.email.trim().toLowerCase();
+  const existing = await this.tenantService.findByEmail(email);
+  let reapply = false;
+  let prevReason: string | null = existing ? (existing as any).rejectionReason || null : null;
 
-    if (existing) {
-      if ((existing as any).status && (existing as any).status.toString().toLowerCase() === AccountStatus.REJECTED) {
-        await this.tenantService.updateTenant(existing.id, {
-          firstname: dto.firstname || '',
-          lastname: dto.lastname || '',
-          idNumber: dto.idNumber || '',
-          phone: dto.phone || '',
-          occupation: dto.occupation || '',
-          status: AccountStatus.PENDING,
-          verified: false,
-        });
-        reapply = true;
-      } else {
-        throw new ForbiddenException('Email already registered');
-      }
-    } else {
-      await this.tenantService.createTenant({
-        email,
-        password: dto.password,
+  if (existing) {
+    if ((existing as any).status && (existing as any).status.toString().toLowerCase() === AccountStatus.REJECTED) {
+      await this.tenantService.updateTenant(existing.id, {
         firstname: dto.firstname || '',
         lastname: dto.lastname || '',
         idNumber: dto.idNumber || '',
         phone: dto.phone || '',
         occupation: dto.occupation || '',
-        role: 'tenant',
+        status: AccountStatus.PENDING,
         verified: false,
       });
+      reapply = true;
+    } else {
+      throw new ForbiddenException('Email already registered');
     }
-
-    try {
-      if (reapply) {
-        await this.mailService.sendReapplyPendingEmail(email, 'TENANT', prevReason || undefined);
-      } else {
-        await this.mailService.sendApprovalPendingEmail(email, 'TENANT');
-      }
-    } catch (e) {
-
-    }
-
-    return { message: 'Tenant registered. Please check your email and wait for admin approval.' };
+  } else {
+    await this.tenantService.createTenant({
+      email,
+      password: dto.password,
+      firstname: dto.firstname || '',
+      lastname: dto.lastname || '',
+      idNumber: dto.idNumber || '',
+      phone: dto.phone || '',
+      occupation: dto.occupation || '',
+      role: 'tenant',
+      verified: false,
+    });
   }
+
+  try {
+    if (reapply) {
+      await this.mailService.sendReapplyPendingEmail(email, 'TENANT', prevReason || undefined);
+    } else {
+      await this.mailService.sendApprovalPendingEmail(email, 'TENANT');
+    }
+  } catch (e) {
+  
+  }
+
+  return { message: 'Tenant registered. Please check your email and wait for admin approval.' };
+}
 
   @Post('admin/login')
   async loginAdmin(@Body() dto: { email: string; password: string }) {
@@ -293,13 +281,13 @@ export class AuthController {
   }
 
 
-  @Post('owner/login')
-  async loginOwner(@Body() dto: { email: string; password: string }) {
-    const email = dto.email.trim().toLowerCase();
-    return this.authService.loginOwner(email, dto.password);
-  }
+ @Post('owner/login')
+async loginOwner(@Body() dto: { email: string; password: string }) {
+  const email = dto.email.trim().toLowerCase();
+  return this.authService.loginOwner(email, dto.password);
+}
 
-
+  
   @Get('check-availability')
   async checkAvailability(@Req() req: Request) {
     const role = String((req.query as any).role || '').toLowerCase();
@@ -351,44 +339,44 @@ export class AuthController {
     return this.authService.loginTenant(email, dto.password);
   }
 
-  // auth.controller.ts
+// auth.controller.ts
 
-  @Post('forgot-password')
-  async forgotPassword(@Body('email') email: string) {
-    if (!email || !email.includes('@')) {
-      throw new BadRequestException('Invalid email');
-    }
-
-    const normalizedEmail = email.trim().toLowerCase();
-
-    const admin = await this.adminService.findByEmail(normalizedEmail);
-    const owner = await this.ownerService.findByEmail(normalizedEmail);
-    const tenant = await this.tenantService.findByEmail(normalizedEmail);
-
-    const user = admin || owner || tenant;
-
-    if (!user) {
-      throw new NotFoundException('Email does not exist');
-    }
-
-    const role = admin ? 'admin' : owner ? 'owner' : 'tenant';
-    await this.mailService.forgotPasswordEmail(normalizedEmail, role);
-
-    return { message: 'Password reset link sent' };
+@Post('forgot-password')
+async forgotPassword(@Body('email') email: string) {
+  if (!email || !email.includes('@')) {
+    throw new BadRequestException('Invalid email');
   }
 
+  const normalizedEmail = email.trim().toLowerCase();
 
-  @Post('reset-password')
-  async resetPassword(@Body() dto: ResetPasswordDto) {
-    if (dto.newPassword !== dto.confirmPassword) {
-      throw new BadRequestException('Passwords do not match');
-    }
+  const admin = await this.adminService.findByEmail(normalizedEmail);
+  const owner = await this.ownerService.findByEmail(normalizedEmail);
+  const tenant = await this.tenantService.findByEmail(normalizedEmail);
 
-    const { email } = await this.authService.verifyResetToken(dto.token);
-    await this.authService.updateUserPassword(email, dto.newPassword);
+  const user = admin || owner || tenant;
 
-    return { message: 'Password reset successfully' };
+  if (!user) {
+    throw new NotFoundException('Email does not exist');
   }
+
+  const role = admin ? 'admin' : owner ? 'owner' : 'tenant';
+  await this.mailService.forgotPasswordEmail(normalizedEmail, role);
+
+  return { message: 'Password reset link sent' };
+}
+
+
+@Post('reset-password')
+async resetPassword(@Body() dto: ResetPasswordDto) {
+  if (dto.newPassword !== dto.confirmPassword) {
+    throw new BadRequestException('Passwords do not match');
+  }
+
+  const { email } = await this.authService.verifyResetToken(dto.token);
+  await this.authService.updateUserPassword(email, dto.newPassword);
+
+  return { message: 'Password reset successfully' };
+}
 
 }
 

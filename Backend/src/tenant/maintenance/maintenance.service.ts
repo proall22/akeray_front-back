@@ -241,5 +241,12 @@ async findByTenantAndPropertyUnit(tenantId: number, propertyId?: string, unitId?
   return query.getMany();
 }
 
+async delete(id: number): Promise<void> {
+  const result = await this.maintenanceRequestRepository.delete(id);
+  if (result.affected === 0) {
+    throw new NotFoundException(`Maintenance with ID ${id} not found`);
+  }
+}
+
 
 }

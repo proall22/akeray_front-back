@@ -35,7 +35,7 @@ export declare class LeaseService {
         unitId: number;
     }[]>;
     findLeaseById(id: string): Promise<Lease>;
-    deleteLease(id: number): Promise<void>;
+    deleteLease(id: string): Promise<void>;
     findLeaseByPropertyAndUnit(propertyId: number, unitId: number): Promise<Lease>;
     findLeasesByOwner(ownerId: number): Promise<Lease[]>;
     findLeasesByTenant(tenantId: number): Promise<Lease[]>;

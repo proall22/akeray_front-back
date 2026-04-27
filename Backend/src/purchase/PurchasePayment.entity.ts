@@ -6,7 +6,7 @@ import {
   JoinColumn,
   CreateDateColumn,
 } from 'typeorm';
-import { Sale } from '../sales/sales.entity'; 
+import { Sale } from '../sales/sales.entity';
 
 @Entity('purchase_payments')
 export class PurchasePayment {
@@ -23,8 +23,8 @@ export class PurchasePayment {
   @Column('decimal', { precision: 12, scale: 2 })
   amount: number;
 
-@Column('decimal', { precision: 12, scale: 2, nullable: true })
-totalCost: number | null;
+  @Column('decimal', { precision: 12, scale: 2, nullable: true })
+  totalCost: number | null;
 
   @Column()
   paymentMethod: string;
@@ -32,19 +32,21 @@ totalCost: number | null;
   @Column()
   referenceNumber: string;
 
-@Column({ type: 'text', nullable: true })
-notes: string | null;
+  @Column({ type: 'text', nullable: true })
+  notes: string | null;
 
   @Column({ default: 'pending' })
   status: string;
 
-    @Column({ type: 'timestamp', nullable: true }) 
+  @Column({ type: 'timestamp', nullable: true })
   date?: Date;
 
   @CreateDateColumn()
   createdAt: Date;
 
- @Column({ type: 'text', nullable: true })
-rejectionReason: string | null;
+  @Column({ type: 'text', nullable: true })
+  rejectionReason: string | null;
 
+  @Column({ type: 'simple-array', nullable: true })
+  uploadedDocuments?: string[];
 }

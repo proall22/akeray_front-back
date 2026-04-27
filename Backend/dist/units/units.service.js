@@ -61,9 +61,6 @@ let UnitsService = class UnitsService {
         await this.unitRepo.update(id, dto);
         return this.getUnitById(id);
     }
-    async deleteUnit(id) {
-        await this.unitRepo.delete(id);
-    }
     async findById(id) {
         return this.unitRepository.findOne({ where: { id } });
     }
@@ -84,6 +81,12 @@ let UnitsService = class UnitsService {
             throw new common_1.NotFoundException('Owner not found for this unit');
         }
         return unit.owner;
+    }
+    async deleteUnit(id) {
+        const result = await this.unitRepository.softDelete(id);
+        if (result.affected === 0) {
+            throw new common_1.NotFoundException(`Unit with ID ${id} not found`);
+        }
     }
 };
 exports.UnitsService = UnitsService;

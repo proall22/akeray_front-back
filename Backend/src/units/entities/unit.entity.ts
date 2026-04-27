@@ -5,7 +5,7 @@ import {
   ManyToOne,
   OneToMany,
   JoinColumn,
-  Unique,
+  Unique,DeleteDateColumn
 } from 'typeorm';
 import { Property } from 'src/properties/entities/property.entity';
 import { Lease } from 'src/leases/lease.entity';
@@ -71,10 +71,16 @@ export class Unit {
     @Column({ type: 'date', nullable: false, default: () => 'CURRENT_DATE' })
   availableFrom: string;
 
-  @ManyToOne(() => Owner, (owner) => owner.units)
-  @JoinColumn({ name: 'ownerId' })
-  owner: Owner;
 
+  @ManyToOne(() => Owner, (owner) => owner.units, { nullable: true })
+@JoinColumn({ name: 'ownerId' })
+owner: Owner;
+
+@Column({ nullable: true })
+ownerId: number;
+
+  @DeleteDateColumn({ nullable: true })
+  deletedAt?: Date; 
   @Column({ type: 'varchar', default: 'vacant' })
    availability: string;
 

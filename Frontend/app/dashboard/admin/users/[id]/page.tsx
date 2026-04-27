@@ -98,8 +98,6 @@ export default function UserDetailsPage() {
 							? `Rejection reason: ${o.rejectionReason}`
 							: "",
 					});
-					console.log("Owner data loaded:", o);
-					console.log("User data set:", user);
 					setRole("owner");
 					try {
 						const propsRes = await api.get(`/properties/owner/${o.id}`);
@@ -164,26 +162,26 @@ export default function UserDetailsPage() {
 	const getRoleColor = (role: string) => {
 		switch (role) {
 			case "admin":
-				return "bg-purple-100 text-purple-800";
+				return "!bg-purple-100 !text-purple-800";
 			case "owner":
-				return "bg-blue-100 text-blue-800";
+				return "!bg-blue-100 !text-blue-800";
 			case "tenant":
-				return "bg-green-100 text-green-800";
+				return "!bg-green-100 !text-green-800";
 			default:
-				return "bg-gray-100 text-gray-800";
+				return "bg-gray-100 !text-gray-800";
 		}
 	};
 
 	const getStatusColor = (status: string) => {
 		switch (status) {
 			case "active":
-				return "bg-green-100 text-green-800";
+				return "!bg-green-100 !text-green-800";
 			case "inactive":
-				return "bg-red-100 text-red-800";
+				return "!bg-red-100 !text-red-800";
 			case "pending":
-				return "bg-yellow-100 text-yellow-800";
+				return "!bg-yellow-100 !text-yellow-800";
 			default:
-				return "bg-gray-100 text-gray-800";
+				return "bg-gray-100 !text-gray-800";
 		}
 	};
 
@@ -194,7 +192,9 @@ export default function UserDetailsPage() {
 				userName="አስተዳዳሪ አበበ / Admin Abebe"
 				userEmail="admin@akeray.et"
 			>
-				<div className="p-8 text-center text-gray-600">Loading user...</div>
+				<div className="px-2 sm:px-4 py-4 text-center text-gray-600">
+					Loading user...
+				</div>
 			</DashboardLayout>
 		);
 	}
@@ -206,7 +206,7 @@ export default function UserDetailsPage() {
 				userName="አስተዳዳሪ አበበ / Admin Abebe"
 				userEmail="admin@akeray.et"
 			>
-				<div className="p-8 text-center text-red-600">
+				<div className="px-2 sm:px-4 py-4 text-center text-red-600">
 					{error || "User not found"}
 				</div>
 			</DashboardLayout>
@@ -219,27 +219,36 @@ export default function UserDetailsPage() {
 			userName="አስተዳዳሪ አበበ / Admin Abebe"
 			userEmail="admin@akeray.et"
 		>
-			<div className="space-y-6">
+			<div className="space-y-6 px-2 sm:px-4">
 				{/* Header */}
-				<div className="flex items-center justify-between">
-					<div className="flex items-center space-x-4">
-						<Button variant="outline" size="sm" asChild>
+				<div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+					<div className="flex items-center space-x-3">
+						<Button
+							variant="outline"
+							size="sm"
+							asChild
+							className="hover:scale-105 transition-transform duration-200"
+						>
 							<Link href="/dashboard/admin/users">
 								<ArrowLeft className="h-4 w-4 mr-2" />
 								ተመለስ / Back
 							</Link>
 						</Button>
 						<div>
-							<h1 className="text-3xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent">
+							<h1 className="text-2xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-1">
 								የተጠቃሚ ዝርዝር / User Details
 							</h1>
-							<p className="text-gray-600 mt-1">
+							<p className="text-sm text-gray-600">
 								ሙሉ የተጠቃሚ መረጃ እና ታሪክ / Complete user information and history
 							</p>
 						</div>
 					</div>
 					<div className="flex space-x-3">
-						<Button variant="outline" asChild>
+						<Button
+							variant="outline"
+							asChild
+							className="border-emerald-300 hover:bg-emerald-50 hover:scale-105 transition-transform duration-200"
+						>
 							<Link href={`/dashboard/admin/users/${userId}/edit`}>
 								<Edit className="h-4 w-4 mr-2" />
 								አርም / Edit
@@ -249,7 +258,7 @@ export default function UserDetailsPage() {
 							<AlertDialogTrigger asChild>
 								<Button
 									variant="outline"
-									className="text-red-600 hover:text-red-700"
+									className="text-red-600 hover:text-red-700 hover:scale-105 transition-transform duration-200"
 								>
 									<Trash2 className="h-4 w-4 mr-2" />
 									አሰናክል / Deactivate
@@ -269,7 +278,7 @@ export default function UserDetailsPage() {
 									<AlertDialogCancel>ተወው / Cancel</AlertDialogCancel>
 									<AlertDialogAction
 										onClick={handleDeactivate}
-										className="bg-red-600 hover:bg-red-700"
+										className="bg-red-600 hover:bg-red-700 text-white"
 									>
 										አሰናክል / Deactivate
 									</AlertDialogAction>
@@ -279,51 +288,51 @@ export default function UserDetailsPage() {
 					</div>
 				</div>
 
-				<div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+				<div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
 					{/* User Profile */}
-					<Card className="lg:col-span-1">
-						<CardHeader className="text-center">
-							<Avatar className="h-24 w-24 mx-auto ring-4 ring-emerald-200">
+					<Card className="lg:col-span-1 hover:shadow-md transition-shadow duration-200">
+						<CardHeader className="text-center p-4">
+							<Avatar className="h-20 w-20 mx-auto ring-4 ring-emerald-200">
 								<AvatarImage src={user.avatar || "/placeholder-user.jpg"} />
-								<AvatarFallback className="bg-gradient-to-br from-emerald-500 to-blue-500 text-white font-bold text-xl">
+								<AvatarFallback className="bg-gradient-to-br from-emerald-500 to-blue-500 text-white font-bold text-lg">
 									{user.name
 										.split(" ")
 										.map((n: string) => n[0])
 										.join("")}
 								</AvatarFallback>
 							</Avatar>
-							<CardTitle className="text-xl">{user.name}</CardTitle>
-							<div className="flex justify-center space-x-2">
+							<CardTitle className="text-lg mt-2">{user.name}</CardTitle>
+							<div className="flex justify-center space-x-2 mt-1">
 								<Badge className={getRoleColor(user.role)}>{user.role}</Badge>
 								<Badge className={getStatusColor(user.status)}>
 									{user.status}
 								</Badge>
 							</div>
 						</CardHeader>
-						<CardContent className="space-y-4">
-							<div className="space-y-3">
-								<div className="flex items-center space-x-3">
+						<CardContent className="space-y-3 p-4">
+							<div className="space-y-2">
+								<div className="flex items-center space-x-2">
 									<Mail className="h-4 w-4 text-gray-400" />
 									<span className="text-sm">{user.email}</span>
 								</div>
-								<div className="flex items-center space-x-3">
+								<div className="flex items-center space-x-2">
 									<Phone className="h-4 w-4 text-gray-400" />
 									<span className="text-sm">{user.phone}</span>
 								</div>
-								<div className="flex items-center space-x-3">
+								<div className="flex items-center space-x-2">
 									<MapPin className="h-4 w-4 text-gray-400" />
 									<span className="text-sm">
 										{user.address || user.city || "No address"}
 									</span>
 								</div>
-								<div className="flex items-center space-x-3">
+								<div className="flex items-center space-x-2">
 									<Shield className="h-4 w-4 text-gray-400" />
 									<span className="text-sm">
 										{user.emergencyContact || "-"}{" "}
 										{user.emergencyPhone ? `(${user.emergencyPhone})` : ""}
 									</span>
 								</div>
-								<div className="flex items-center space-x-3">
+								<div className="flex items-center space-x-2">
 									<Calendar className="h-4 w-4 text-gray-400" />
 									<span className="text-sm">
 										Joined {new Date(user.joinDate).toLocaleDateString()}
@@ -333,7 +342,7 @@ export default function UserDetailsPage() {
 
 							<Separator />
 
-							<div className="space-y-3">
+							<div className="space-y-2">
 								<h4 className="font-semibold text-gray-900 flex items-center">
 									<Shield className="h-4 w-4 mr-2 text-red-500" />
 									የአደጋ ጊዜ መገናኛ / Emergency Contact
@@ -361,19 +370,19 @@ export default function UserDetailsPage() {
 					{/* User Activity */}
 					<div className="lg:col-span-2 space-y-6">
 						{/* Properties */}
-						<Card>
-							<CardHeader>
-								<CardTitle className="flex items-center space-x-2">
+						<Card className="hover:shadow-md transition-shadow duration-200">
+							<CardHeader className="p-4">
+								<CardTitle className="flex items-center space-x-2 text-lg">
 									<Building className="h-5 w-5 text-emerald-600" />
 									<span>ንብረቶች / Properties</span>
 								</CardTitle>
-								<CardDescription>
+								<CardDescription className="text-sm">
 									{role === "tenant"
 										? "የተከራዩ ንብረቶች / Rented properties"
 										: "የባለቤት ንብረቶች / Owned properties"}
 								</CardDescription>
 							</CardHeader>
-							<CardContent>
+							<CardContent className="p-4">
 								{properties.length === 0 ? (
 									<p className="text-sm text-gray-500">
 										{role === "tenant"
@@ -381,24 +390,27 @@ export default function UserDetailsPage() {
 											: "ባለቤት ንብረት የለውም / Owner has no properties."}
 									</p>
 								) : (
-									<div className="space-y-4">
+									<div className="space-y-3">
 										{properties.map((p: any) => (
-											<div key={p.id} className="p-4 border rounded-lg">
-												<div className="flex justify-between items-start">
+											<div
+												key={p.id}
+												className="p-3 border rounded-lg hover:bg-gray-50 transition-colors duration-200"
+											>
+												<div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
 													<div>
-														<h4 className="font-semibold">
+														<h4 className="font-semibold text-sm">
 															{p.name ||
 																p.title ||
 																p.address ||
 																`Property #${p.id}`}
 														</h4>
 														{p.unit && (
-															<p className="text-sm text-gray-600">
+															<p className="text-xs text-gray-600">
 																Unit {p.unit}
 															</p>
 														)}
 														{(p.leaseStart || p.lease_end || p.leaseEnd) && (
-															<p className="text-sm text-gray-500">
+															<p className="text-xs text-gray-500">
 																{p.leaseStart
 																	? new Date(p.leaseStart).toLocaleDateString()
 																	: ""}{" "}
@@ -411,8 +423,8 @@ export default function UserDetailsPage() {
 															</p>
 														)}
 													</div>
-													<div className="text-right">
-														<p className="font-bold text-emerald-600">
+													<div className="text-right mt-2 sm:mt-0">
+														<p className="font-bold text-emerald-600 text-sm">
 															{(p.monthlyRent || p.rent || 0).toLocaleString()}{" "}
 															ETB
 														</p>
@@ -429,52 +441,52 @@ export default function UserDetailsPage() {
 						</Card>
 
 						{/* Payment History */}
-						<Card>
-							<CardHeader>
-								<CardTitle className="flex items-center space-x-2">
+						<Card className="hover:shadow-md transition-shadow duration-200">
+							<CardHeader className="p-4">
+								<CardTitle className="flex items-center space-x-2 text-lg">
 									<FileText className="h-5 w-5 text-purple-600" />
 									<span>የክፍያ ታሪክ / Payment History</span>
 								</CardTitle>
-								<CardDescription>
-									የቅርብ ጊዜ ክ��ያዎች / Recent payments
+								<CardDescription className="text-sm">
+									የቅርብ ጊዜ ክፍያዎች / Recent payments
 								</CardDescription>
 							</CardHeader>
-							<CardContent>
+							<CardContent className="p-4">
 								{paymentHistory.length === 0 ? (
 									<p className="text-sm text-gray-500">
-										የክፍያ መረጃ የለም / No payment data available.
+										የክፍ�ya መረጃ የለም / No payment data available.
 									</p>
 								) : (
 									<Table>
 										<TableHeader>
 											<TableRow>
-												<TableHead>ወር / Month</TableHead>
-												<TableHead>መጠን / Amount</TableHead>
-												<TableHead>ሁኔታ / Status</TableHead>
-												<TableHead>ቀን / Date</TableHead>
+												<TableHead className="text-xs">ወር / Month</TableHead>
+												<TableHead className="text-xs">መጠን / Amount</TableHead>
+												<TableHead className="text-xs">ሁኔታ / Status</TableHead>
+												<TableHead className="text-xs">ቀን / Date</TableHead>
 											</TableRow>
 										</TableHeader>
 										<TableBody>
 											{paymentHistory.map((payment: any) => (
-												<TableRow key={payment.id}>
-													<TableCell className="font-medium">
+												<TableRow key={payment.id} className="hover:bg-gray-50">
+													<TableCell className="font-medium text-sm">
 														{payment.month || payment.description || "-"}
 													</TableCell>
-													<TableCell>
+													<TableCell className="text-sm">
 														{(payment.amount || 0).toLocaleString()} ETB
 													</TableCell>
-													<TableCell>
+													<TableCell className="text-sm">
 														<Badge
 															className={
 																payment.status === "paid"
-																	? "bg-green-100 text-green-800"
-																	: "bg-red-100 text-red-800"
+																	? "!bg-green-100 !text-green-800"
+																	: "!bg-red-100 !text-red-800"
 															}
 														>
 															{payment.status || "unknown"}
 														</Badge>
 													</TableCell>
-													<TableCell>
+													<TableCell className="text-sm">
 														{new Date(
 															payment.date || payment.createdAt || Date.now()
 														).toLocaleDateString()}
@@ -488,44 +500,46 @@ export default function UserDetailsPage() {
 						</Card>
 
 						{/* Maintenance Requests */}
-						<Card>
-							<CardHeader>
-								<CardTitle className="flex items-center space-x-2">
+						<Card className="hover:shadow-md transition-shadow duration-200">
+							<CardHeader className="p-4">
+								<CardTitle className="flex items-center space-x-2 text-lg">
 									<Wrench className="h-5 w-5 text-orange-600" />
 									<span>የጥገና ጥያቄዎች / Maintenance Requests</span>
 								</CardTitle>
-								<CardDescription>
+								<CardDescription className="text-sm">
 									የቅርብ ጊዜ የጥገና ጥያቄዎች / Recent maintenance requests
 								</CardDescription>
 							</CardHeader>
-							<CardContent>
+							<CardContent className="p-4">
 								{maintenanceRequests.length === 0 ? (
 									<p className="text-sm text-gray-500">
 										የጥገና መረጃ የለም / No maintenance data available.
 									</p>
 								) : (
-									<div className="space-y-4">
+									<div className="space-y-3">
 										{maintenanceRequests.map((request: any) => (
 											<div
 												key={request.id}
-												className="flex items-center justify-between p-4 border rounded-lg"
+												className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 border rounded-lg hover:bg-gray-50 transition-colors duration-200"
 											>
 												<div>
-													<h4 className="font-semibold">{request.title}</h4>
-													<p className="text-sm text-gray-500">
+													<h4 className="font-semibold text-sm">
+														{request.title}
+													</h4>
+													<p className="text-xs text-gray-500">
 														{new Date(
 															request.date || request.createdAt || Date.now()
 														).toLocaleDateString()}
 													</p>
 												</div>
-												<div className="flex space-x-2">
+												<div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2 mt-2 sm:mt-0">
 													<Badge
 														className={
 															request.priority === "high"
-																? "bg-red-100 text-red-800"
+																? "!bg-red-100 !text-red-800"
 																: request.priority === "medium"
-																? "bg-yellow-100 text-yellow-800"
-																: "bg-green-100 text-green-800"
+																? "!bg-yellow-100 !text-yellow-800"
+																: "!bg-green-100 !text-green-800"
 														}
 													>
 														{request.priority || "normal"}
@@ -533,10 +547,10 @@ export default function UserDetailsPage() {
 													<Badge
 														className={
 															request.status === "completed"
-																? "bg-green-100 text-green-800"
+																? "!bg-green-100 !text-green-800"
 																: request.status === "in_progress"
-																? "bg-yellow-100 text-yellow-800"
-																: "bg-red-100 text-red-800"
+																? "!bg-yellow-100 !text-yellow-800"
+																: "!bg-red-100 !text-red-800"
 														}
 													>
 														{request.status || "open"}

@@ -42,13 +42,12 @@ import {
 import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
 import api from "@/lib/api";
-import { UserIcon } from "@heroicons/react/24/solid";
 
 interface Lease {
 	id: number;
 	tenant: {
 		id: string;
-		profileImage: string;
+		profileImage?: string;
 		firstname?: string;
 		lastname?: string;
 	};
@@ -69,10 +68,6 @@ interface Lease {
 type LeaseStatus = "active" | "pending" | "terminated" | "expired" | "expiring";
 
 function formatCurrency(value: number): string {
-	if (value === 0) return "0 ETB";
-	if (value >= 1e9) return `${(value / 1e9).toFixed(1)}B ETB`;
-	if (value >= 1e6) return `${(value / 1e6).toFixed(1)}M ETB`;
-	if (value >= 1e3) return `${(value / 1e3).toFixed(0)}K ETB`;
 	return `${value.toLocaleString()} ETB`;
 }
 
@@ -90,6 +85,20 @@ export default function OwnerLeasesPage() {
 		const end = new Date(lease.endDate);
 		return start <= today && today <= end;
 	}).length;
+
+	const expiringLeases = leases.filter(
+		(lease) => lease.status === "expiring"
+	).length;
+
+	const totalRevenue = leases.reduce(
+		(sum, lease) =>
+			sum +
+			(lease.unit?.monthlyRent ||
+				lease.property?.monthlyRent ||
+				lease.rentAmount ||
+				0),
+		0
+	);
 
 	useEffect(() => {
 		const fetchLeases = async () => {
@@ -156,30 +165,12 @@ export default function OwnerLeasesPage() {
 		return matchesSearch && matchesStatus;
 	});
 
-	const activeLeases = filteredLeases.filter(
-		(l) => l.status === "active"
-	).length;
-	const expiringLeases = filteredLeases.filter(
-		(l) => l.status === "expiring"
-	).length;
-	const totalRevenue = filteredLeases.reduce(
-		(sum, lease) =>
-			sum +
-			(lease.unit?.monthlyRent ||
-				lease.property?.monthlyRent ||
-				lease.rentAmount ||
-				0),
-		0
-	);
-
 	if (loading) {
 		return (
 			<DashboardLayout>
-				<div className="flex flex-col justify-center items-center h-[50vh] space-y-4">
-					<div className="w-8 h-8 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
-						<div className="w-full h-full bg-white rounded-full m-1"></div>
-					</div>
-					<p className="text-lg text-gray-600 font-medium animate-pulse">
+				<div className="flex flex-col items-center justify-center h-[50vh]">
+					<FileText className="h-12 w-12 text-gray-600 animate-spin" />
+					<p className="mt-4 text-sm text-gray-600">
 						Loading lease agreements...
 					</p>
 				</div>
@@ -190,10 +181,9 @@ export default function OwnerLeasesPage() {
 	if (error) {
 		return (
 			<DashboardLayout>
-				<div className="flex flex-col justify-center items-center h-[50vh] space-y-4">
-					<FileText className="h-12 w-12 text-gray-400" />
-					<h3 className="text-lg font-medium text-gray-900">Error</h3>
-					<p className="text-gray-600">{error}</p>
+				<div className="flex flex-col items-center justify-center h-[50vh]">
+					<FileText className="h-12 w-12 text-gray-600" />
+					<p className="mt-4 text-sm text-red-600">{error}</p>
 				</div>
 			</DashboardLayout>
 		);
@@ -201,115 +191,94 @@ export default function OwnerLeasesPage() {
 
 	return (
 		<DashboardLayout>
-			<div className="space-y-8">
+			<div className="space-y-4 p-4">
 				{/* Header */}
-				<div className="animate-in fade-in duration-1000">
-					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-						<div>
-							<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
-								Lease Agreements
-							</h1>
-							<p className="text-lg text-gray-600">
-								Monitor all your rental lease agreements and tenant
-								relationships
-							</p>
-							<p className="text-sm text-gray-500">
-								Track lease terms, renewal dates, and rental income
-							</p>
-						</div>
+				<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+					<div>
+						<h1 className="text-lg font-semibold text-gray-900">
+							Lease Agreements
+						</h1>
+						<p className="text-sm text-gray-600">
+							Monitor all your rental lease agreements and tenant relationships
+						</p>
+						<p className="text-xs text-gray-500">
+							Track lease terms, renewal dates, and rental income
+						</p>
 					</div>
 				</div>
 
 				{/* Stats Cards */}
-				<div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-					<div
-						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-emerald-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
-							<CardContent className="p-6">
-								<div className="flex items-center justify-between">
-									<div className="space-y-3">
-										<p className="text-sm font-semibold text-gray-600">
-											Active Leases
-										</p>
-										<p className="text-3xl font-bold text-gray-900">
-											{activeLeasesCount}
-										</p>
-									</div>
-									<div className="p-4 rounded-3xl bg-emerald-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
-										<FileText className="h-8 w-8 text-emerald-600" />
-									</div>
+				<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+					<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+						<CardContent className="p-3">
+							<div className="flex items-center justify-between">
+								<div className="space-y-1">
+									<p className="text-sm font-medium text-gray-500">
+										Active Leases
+									</p>
+									<p className="text-base font-semibold text-gray-900">
+										{activeLeasesCount}
+									</p>
 								</div>
-							</CardContent>
-						</Card>
-					</div>
-					<div
-						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-450"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-yellow-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
-							<CardContent className="p-6">
-								<div className="flex items-center justify-between">
-									<div className="space-y-3">
-										<p className="text-sm font-semibold text-gray-600">
-											Expiring Soon
-										</p>
-										<p className="text-3xl font-bold text-gray-900">
-											{expiringLeases}
-										</p>
-									</div>
-									<div className="p-4 rounded-3xl bg-yellow-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
-										<Clock className="h-8 w-8 text-yellow-600" />
-									</div>
+								<div className="p-2 rounded-lg bg-emerald-50">
+									<FileText className="h-6 w-6 text-emerald-600" />
 								</div>
-							</CardContent>
-						</Card>
-					</div>
-					<div
-						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-600"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-blue-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
-							<CardContent className="p-6">
-								<div className="flex items-center justify-between">
-									<div className="space-y-3">
-										<p className="text-sm font-semibold text-gray-600">
-											Monthly Revenue
-										</p>
-										<p className="text-3xl font-bold text-gray-900 truncate max-w-[150px]">
-											{formatCurrency(totalRevenue)}
-										</p>
-									</div>
-									<div className="p-4 rounded-3xl bg-blue-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
-										<Building className="h-8 w-8 text-blue-600" />
-									</div>
+							</div>
+						</CardContent>
+					</Card>
+					<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+						<CardContent className="p-3">
+							<div className="flex items-center justify-between">
+								<div className="space-y-1">
+									<p className="text-sm font-medium text-gray-500">
+										Expiring Soon
+									</p>
+									<p className="text-base font-semibold text-gray-900">
+										{expiringLeases}
+									</p>
 								</div>
-							</CardContent>
-						</Card>
-					</div>
+								<div className="p-2 rounded-lg bg-yellow-50">
+									<Clock className="h-6 w-6 text-yellow-600" />
+								</div>
+							</div>
+						</CardContent>
+					</Card>
+					<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+						<CardContent className="p-3">
+							<div className="flex items-center justify-between">
+								<div className="space-y-1">
+									<p className="text-sm font-medium text-gray-500">
+										Monthly Revenue
+									</p>
+									<p className="text-base font-semibold text-gray-900 truncate max-w-[150px]">
+										{formatCurrency(totalRevenue)}
+									</p>
+								</div>
+								<div className="p-2 rounded-lg bg-blue-50">
+									<Building className="h-6 w-6 text-blue-600" />
+								</div>
+							</div>
+						</CardContent>
+					</Card>
 				</div>
 
 				{/* Search and Filter */}
-				<div
-					className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-750"
-					style={{ animationFillMode: "forwards" }}
-				>
-					<div className="flex flex-col sm:flex-row gap-4">
-						<div className="relative flex-1">
-							<Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-							<Input
-								placeholder="Search by tenant, property, or lease ID..."
-								className="pl-10"
-								value={searchTerm}
-								onChange={(e) => setSearchTerm(e.target.value)}
-							/>
-						</div>
+				<div className="space-y-4">
+					<div className="relative">
+						<Search className="absolute left-2 top-2 h-4 w-4 text-gray-400" />
+						<Input
+							placeholder="Search by tenant, property, or lease ID..."
+							className="pl-8 w-full"
+							value={searchTerm}
+							onChange={(e) => setSearchTerm(e.target.value)}
+						/>
+					</div>
+					<div className="flex flex-col sm:flex-row gap-2">
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button
 									variant="outline"
-									className="border-emerald-300 hover:bg-emerald-50 bg-transparent"
+									className="border-emerald-300 hover:bg-emerald-50 text-sm w-full sm:w-auto"
 								>
 									<Filter className="h-4 w-4 mr-2" />
 									Status:{" "}
@@ -345,33 +314,39 @@ export default function OwnerLeasesPage() {
 				</div>
 
 				{/* Leases Table */}
-				<div
-					className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-900"
-					style={{ animationFillMode: "forwards" }}
-				>
-					<Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-						<CardHeader>
-							<CardTitle className="text-xl">Lease Records</CardTitle>
-							<CardDescription>
-								Complete list of all your rental leases and their current status
-							</CardDescription>
-						</CardHeader>
-						<CardContent>
-							<Table>
-								<TableHeader>
+				<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+					<CardHeader>
+						<CardTitle className="text-base">Lease Records</CardTitle>
+						<CardDescription>
+							Complete list of all your rental leases and their current status
+						</CardDescription>
+					</CardHeader>
+					<CardContent className="p-3">
+						<Table>
+							<TableHeader>
+								<TableRow>
+									<TableHead>Lease ID</TableHead>
+									<TableHead>Tenant</TableHead>
+									<TableHead>Property & Unit</TableHead>
+									<TableHead>Start Date</TableHead>
+									<TableHead>End Date</TableHead>
+									<TableHead>Monthly Rent</TableHead>
+									<TableHead>Status</TableHead>
+									<TableHead className="text-right">Actions</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{filteredLeases.length === 0 ? (
 									<TableRow>
-										<TableHead>Lease ID</TableHead>
-										<TableHead>Tenant</TableHead>
-										<TableHead>Property & Unit</TableHead>
-										<TableHead>Start Date</TableHead>
-										<TableHead>End Date</TableHead>
-										<TableHead>Monthly Rent</TableHead>
-										<TableHead>Status</TableHead>
-										<TableHead className="text-right">Actions</TableHead>
+										<TableCell
+											colSpan={8}
+											className="text-center py-4 text-gray-500"
+										>
+											No leases found.
+										</TableCell>
 									</TableRow>
-								</TableHeader>
-								<TableBody>
-									{filteredLeases.map((lease) => (
+								) : (
+									filteredLeases.map((lease) => (
 										<TableRow key={lease.id} className="hover:bg-gray-50">
 											<TableCell>
 												<span className="font-mono text-sm font-medium">
@@ -379,7 +354,7 @@ export default function OwnerLeasesPage() {
 												</span>
 											</TableCell>
 											<TableCell>
-												<div className="flex items-center space-x-3">
+												<div className="flex items-center space-x-2">
 													<Avatar className="h-8 w-8">
 														<AvatarImage
 															src={
@@ -393,25 +368,26 @@ export default function OwnerLeasesPage() {
 																lease.tenant?.lastname ?? ""
 															}`}
 														/>
-														<AvatarFallback>
-															<UserIcon className="w-6 h-6 text-gray-400" />
+														<AvatarFallback className="bg-gray-100 text-gray-600">
+															{(lease.tenant?.firstname?.[0] ?? "") +
+																(lease.tenant?.lastname?.[0] ?? "")}
 														</AvatarFallback>
 													</Avatar>
 													<div>
-														<span className="font-medium">
-															{`${lease.tenant?.firstname ?? ""} ${
-																lease.tenant?.lastname ?? ""
+														<span className="text-sm font-medium">
+															{`${lease.tenant?.firstname ?? "N/A"} ${
+																lease.tenant?.lastname ?? "N/A"
 															}`}
 														</span>
 														<p className="text-xs text-gray-500">
-															ID: {lease.tenant?.id ?? "?"}
+															ID: {lease.tenant?.id ?? "N/A"}
 														</p>
 													</div>
 												</div>
 											</TableCell>
 											<TableCell>
 												<div>
-													<p className="font-medium text-sm">
+													<p className="text-sm font-medium truncate max-w-[150px]">
 														{lease.property?.name ?? "N/A"}
 													</p>
 													<p className="text-xs text-gray-500">
@@ -422,7 +398,7 @@ export default function OwnerLeasesPage() {
 												</div>
 											</TableCell>
 											<TableCell>
-												<div className="flex items-center space-x-2">
+												<div className="flex items-center space-x-1">
 													<Calendar className="h-4 w-4 text-gray-400" />
 													<span className="text-sm">
 														{new Date(lease.startDate).toLocaleDateString()}
@@ -431,35 +407,52 @@ export default function OwnerLeasesPage() {
 											</TableCell>
 											<TableCell>
 												<div className="flex flex-col space-y-1">
-													<span className="font-medium text-sm">
+													<span className="text-sm font-medium">
 														{format(new Date(lease.endDate), "dd/MM/yyyy")}
 													</span>
-													{(() => {
-														const days = Math.ceil(
-															(new Date(lease.endDate).getTime() - Date.now()) /
-																(1000 * 60 * 60 * 24)
-														);
-														const isExpired = days < 0;
-														return (
-															<span
-																className={`inline-block w-fit px-2 py-0.5 rounded-md text-xs font-semibold ${
-																	isExpired
-																		? "bg-gray-100 text-gray-500"
-																		: "bg-yellow-100 text-yellow-600"
-																}`}
-															>
-																{isExpired
-																	? `${Math.abs(days)} day${
-																			Math.abs(days) !== 1 ? "s" : ""
-																	  } ago`
-																	: `${days} day${days !== 1 ? "s" : ""} left`}
-															</span>
-														);
-													})()}
+													<span
+														className={`inline-block w-fit px-2 py-0.5 rounded-md text-xs font-semibold ${
+															new Date(lease.endDate) < today
+																? "bg-gray-100 text-gray-500"
+																: "bg-yellow-100 text-yellow-600"
+														}`}
+													>
+														{new Date(lease.endDate) < today
+															? `${Math.abs(
+																	Math.ceil(
+																		(new Date(lease.endDate).getTime() -
+																			today.getTime()) /
+																			(1000 * 60 * 60 * 24)
+																	)
+															  )} day${
+																	Math.abs(
+																		Math.ceil(
+																			(new Date(lease.endDate).getTime() -
+																				today.getTime()) /
+																				(1000 * 60 * 60 * 24)
+																		)
+																	) !== 1
+																		? "s"
+																		: ""
+															  } ago`
+															: `${Math.ceil(
+																	(new Date(lease.endDate).getTime() -
+																		today.getTime()) /
+																		(1000 * 60 * 60 * 24)
+															  )} day${
+																	Math.ceil(
+																		(new Date(lease.endDate).getTime() -
+																			today.getTime()) /
+																			(1000 * 60 * 60 * 24)
+																	) !== 1
+																		? "s"
+																		: ""
+															  } left`}
+													</span>
 												</div>
 											</TableCell>
 											<TableCell>
-												<span className="font-semibold truncate max-w-[150px]">
+												<span className="text-sm font-semibold truncate max-w-[150px]">
 													{formatCurrency(
 														lease.unit?.monthlyRent ||
 															lease.property?.monthlyRent ||
@@ -469,10 +462,8 @@ export default function OwnerLeasesPage() {
 												</span>
 											</TableCell>
 											<TableCell>
-												<Badge
-													className={getStatusColor(lease.status ?? "active")}
-												>
-													{getStatusLabel(lease.status ?? "active")}
+												<Badge className={getStatusColor(lease.status)}>
+													{getStatusLabel(lease.status)}
 												</Badge>
 											</TableCell>
 											<TableCell className="text-right">
@@ -488,22 +479,22 @@ export default function OwnerLeasesPage() {
 												</div>
 											</TableCell>
 										</TableRow>
-									))}
-								</TableBody>
-							</Table>
-						</CardContent>
-					</Card>
-				</div>
+									))
+								)}
+							</TableBody>
+						</Table>
+					</CardContent>
+				</Card>
 
 				{/* Empty State */}
 				{filteredLeases.length === 0 && (
-					<Card className="text-center py-12">
-						<CardContent>
-							<FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-							<h3 className="text-lg font-medium text-gray-900 mb-2">
+					<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+						<CardContent className="p-3 text-center">
+							<FileText className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+							<h3 className="text-base font-medium text-gray-900 mb-1">
 								No leases found
 							</h3>
-							<p className="text-gray-600 mb-4">
+							<p className="text-sm text-gray-600">
 								{searchTerm || filterStatus !== "all"
 									? "Try adjusting your search or filter criteria."
 									: "No lease agreements available."}

@@ -17,11 +17,16 @@ import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { Request } from 'express';
 import { RolesGuard } from 'src/auth/guards/roles.guard';
 import { Roles } from 'src/shared/decorators/roles.decorator';
+import { OwnerPropertiesService } from '../properties/properties.service'; 
+import { CreatePropertyDto } from 'src/properties/dto/create-property.dto';
+
 import { Role } from 'src/shared/enums/role.enum';
 import { ConfigService } from '@nestjs/config';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { UploadedFiles } from '@nestjs/common';
 
 
 @Controller('admin')
@@ -29,6 +34,7 @@ export class AdminController {
   constructor(
     private readonly adminService: AdminService,
     private readonly configService: ConfigService,
+     private readonly ownerPropertiesService: OwnerPropertiesService,
   ) {}
 
   @UseGuards(JwtAuthGuard)
@@ -39,6 +45,42 @@ export class AdminController {
 
     return this.adminService.getProfile(user.id);
   }
+
+
+@Post('properties')
+@UseInterceptors(
+  FilesInterceptor('images', 5, {
+    storage: diskStorage({
+      destination: './uploads/properties',
+      filename: (req, file, cb) => {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+        const ext = extname(file.originalname);
+        cb(null, `property-${uniqueSuffix}${ext}`);
+      },
+    }),
+    fileFilter: (req, file, cb) => {
+      if (!file.mimetype.startsWith('image/')) {
+        cb(new Error('Only image files are allowed'), false);
+      } else {
+        cb(null, true);
+      }
+    },
+  }),
+)
+async createPropertyAsAdmin(
+  @Req() req: Request & { user: any },
+  @Body() dto: CreatePropertyDto,
+  @UploadedFiles() files: Express.Multer.File[],
+) {
+  const adminId = req.user?.id;
+  if (!adminId) {
+    throw new UnauthorizedException('Admin ID not found in token');
+  }
+  dto.images = files.map(file => `/uploads/properties/${file.filename}`);
+
+  return this.ownerPropertiesService.createProperty(adminId, dto, Role.ADMIN);
+}
+
 
   @UseGuards(JwtAuthGuard)
   @Post('upload-profile-image')
@@ -94,16 +136,12 @@ export class AdminController {
     return this.adminService.getPropertyPerformance(startDate, endDate, ownerId);
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.OWNER, Role.ADMIN)
-  @Get('activities')
-  getAdminActivities(@Req() req: Request & { user: any }) {
-    const ownerId = req.user?.id;
-    if (!ownerId) {
-      throw new UnauthorizedException('Owner ID not found in token');
-    }
-    return this.adminService.getRecentActivities(ownerId);
-  }
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.ADMIN)
+@Get('/activities')
+getAllActivities() {
+  return this.adminService.getAllRecentActivities();
+}
 
 
 
@@ -135,23 +173,6 @@ async shutdown(@Body('secret') secret: string): Promise<string> {
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.OWNER, Role.ADMIN)
-@Get('dashboard/recent-activities')
-async getDashboardRecentActivities(
-  @Req() req: Request & { user: any },
-  @Query('limit') limitStr?: string,
-) {
-  const ownerId = req.user?.id;
-  if (!ownerId) {
-    throw new UnauthorizedException('Owner ID not found in token');
-  }
-
-  const limit = limitStr ? parseInt(limitStr, 10) : 10;
-
-  return this.adminService.getRecentActivities(ownerId, limit);
-}
-
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.OWNER, Role.ADMIN)
 @Get('dashboard/occupancy-overview')
 async getOccupancyOverview(
   @Req() req: Request & { user: any },
@@ -174,28 +195,22 @@ async updateProfile(@Req() req: Request, @Body() body: any) {
   return this.adminService.updateProfile(user.id, body);
 }
 
-// @UseGuards(JwtAuthGuard, RolesGuard)
-// @Roles(Role.ADMIN, Role.OWNER)  // allow only admin/owner to delete
-// @Delete('notifications/:id')
-// async deleteNotification(
-//   @Req() req: Request & { user: any },
-//   @Param('id') id: string,
-// ) {
-//   const user = req.user;
-//   const result = await this.adminService.deleteNotification(id, user.id, user.role);
-
-//   if (!result) {
-//     throw new NotFoundException('Notification not found');
-//   }
-
-//   return { message: 'Notification deleted successfully' };
-// }
-
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)
-@Get('/admin/activities')
-getAllPropertyActivities(@Req() req: Request & { user: any }) {
+@Get('/activities')
+getAllPropertyActivities() {
   return this.adminService.getAllRecentActivities();
 }
+
+
+
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.ADMIN, Role.OWNER)
+@Delete('notifications/:id')
+async deleteNotification(@Param('id') id: string) {
+  await this.adminService.deleteNotification(id);
+  return { message: 'Notification deleted successfully' };
+}
+
 
 }

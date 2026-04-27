@@ -119,20 +119,10 @@ async signupTenant(dto: {
       }
 
       if ((user as any).status && (user as any).status !== AccountStatus.APPROVED) {
-        const status = (user as any).status;
-        if (status === AccountStatus.PENDING) {
-          this.logger.warn(`Tenant pending approval: ${email}`);
-          throw new ForbiddenException('Account pending admin approval');
-        }
-        if (status === AccountStatus.REJECTED) {
-          this.logger.warn(`Tenant rejected; allowing login for correction: ${email}`);
-          // Allow login to proceed so frontend can redirect to correction flow
-        } else {
-          this.logger.warn(`Tenant not approved: ${email}`);
-          throw new ForbiddenException('Account pending admin approval');
-        }
-      }
-
+        this.logger.warn(`Tenant not approved yet: ${email}`);
+        throw new ForbiddenException('Account pending admin approval');
+      }      
+                             
       const tokens = await this.getTokens(user.id, user.email, 'tenant');
       await this.tenantService.updateRefreshToken(user.id, tokens.refreshToken);
 
@@ -237,18 +227,8 @@ async signupTenant(dto: {
       }
 
       if (owner.status && owner.status !== AccountStatus.APPROVED) {
-        const status = owner.status;
-        if (status === AccountStatus.PENDING) {
-          this.logger.warn(`Owner pending approval: ${email}`);
-          throw new ForbiddenException('Account pending admin approval');
-        }
-        if (status === AccountStatus.REJECTED) {
-          this.logger.warn(`Owner rejected; allowing login for correction: ${email}`);
-          // Allow login to proceed so frontend can redirect to correction flow
-        } else {
-          this.logger.warn(`Owner not approved: ${email}`);
-          throw new ForbiddenException('Account pending admin approval');
-        }
+        this.logger.warn(`Owner not approved yet: ${email}`);
+        throw new ForbiddenException('Account pending admin approval');
       }
 
       const tokens = await this.getTokens(owner.id, owner.email, 'owner');

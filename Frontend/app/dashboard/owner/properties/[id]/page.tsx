@@ -15,6 +15,7 @@ import {
 	ChevronRight,
 	ZoomIn,
 	ZoomOut,
+	AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -110,18 +111,6 @@ interface Lease {
 	endDate: string;
 	rentAmount: number;
 	monthlyRent?: number;
-}
-
-function formatNumber(num: number): string {
-	if (num >= 1e9) return (num / 1e9).toFixed(1) + "B";
-	if (num >= 1e6) return (num / 1e6).toFixed(1) + "M";
-	if (num >= 1e3) return (num / 1e3).toFixed(0) + "K";
-	return num.toString();
-}
-
-function formatCurrency(value: number): string {
-	if (value === 0) return "0 ETB";
-	return `${formatNumber(value)} ETB`;
 }
 
 export default function PropertyDetailsPage() {
@@ -232,22 +221,22 @@ export default function PropertyDetailsPage() {
 
 	const handleImageClick = () => {
 		setIsFullScreenImageOpen(true);
-		setZoomLevel(1); // Reset zoom when opening
+		setZoomLevel(1);
 	};
 
 	const handleCloseFullScreenImage = () => {
 		setIsFullScreenImageOpen(false);
-		setZoomLevel(1); // Reset zoom when closing
+		setZoomLevel(1);
 	};
 
 	const handleZoomIn = (e: React.MouseEvent) => {
 		e.stopPropagation();
-		setZoomLevel((prev) => Math.min(prev + 0.2, 3)); // Max zoom: 3x
+		setZoomLevel((prev) => Math.min(prev + 0.2, 3));
 	};
 
 	const handleZoomOut = (e: React.MouseEvent) => {
 		e.stopPropagation();
-		setZoomLevel((prev) => Math.max(prev - 0.2, 1)); // Min zoom: 1x
+		setZoomLevel((prev) => Math.max(prev - 0.2, 1));
 	};
 
 	const handlePrevImage = (e: React.MouseEvent) => {
@@ -255,7 +244,7 @@ export default function PropertyDetailsPage() {
 		setSelectedImage((prev) =>
 			prev === 0 ? (property?.images?.length || 1) - 1 : prev - 1
 		);
-		setZoomLevel(1); // Reset zoom when changing image
+		setZoomLevel(1);
 	};
 
 	const handleNextImage = (e: React.MouseEvent) => {
@@ -263,49 +252,36 @@ export default function PropertyDetailsPage() {
 		setSelectedImage((prev) =>
 			prev === (property?.images?.length || 1) - 1 ? 0 : prev + 1
 		);
-		setZoomLevel(1); // Reset zoom when changing image
+		setZoomLevel(1);
 	};
 
 	const handleWheel = (e: React.WheelEvent) => {
 		e.stopPropagation();
 		if (e.deltaY < 0) {
-			// Scroll up: zoom in
 			setZoomLevel((prev) => Math.min(prev + 0.1, 3));
 		} else {
-			// Scroll down: zoom out
 			setZoomLevel((prev) => Math.max(prev - 0.1, 1));
 		}
 	};
 
-	if (loading) {
-		return (
-			<DashboardLayout>
-				<div className="flex flex-col justify-center items-center h-[50vh] space-y-4">
-					<div className="w-8 h-8 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
-						<div className="w-full h-full bg-white rounded-full m-1"></div>
-					</div>
-					<p className="text-lg text-gray-600 font-medium animate-pulse">
+	return (
+		<DashboardLayout>
+			{loading ? (
+				<div className="flex flex-col items-center justify-center h-[50vh]">
+					<Building className="h-12 w-12 text-gray-600 animate-spin" />
+					<p className="mt-4 text-sm text-gray-600">
 						Loading property details...
 					</p>
 				</div>
-			</DashboardLayout>
-		);
-	}
-
-	if (error || !property) {
-		return (
-			<DashboardLayout>
-				<div className="flex flex-col justify-center items-center h-[50vh] space-y-4">
-					<Building className="h-12 w-12 text-gray-400" />
-					<h3 className="text-lg font-medium text-gray-900">
-						{error ? "Error" : "Property Not Found"}
-					</h3>
-					<p className="text-gray-600">
-						{error || "The requested property could not be found."}
+			) : error || !property ? (
+				<div className="flex flex-col items-center justify-center h-[50vh]">
+					<AlertTriangle className="h-12 w-12 text-red-600" />
+					<p className="mt-4 text-sm text-red-600">
+						{error || "Property Not Found"}
 					</p>
 					<Button
 						variant="outline"
-						className="!border-emerald-300 hover:bg-emerald-50 bg-transparent"
+						className="border-gray-300 hover:bg-gray-50 mt-4"
 						asChild
 					>
 						<Link href="/dashboard/owner/properties">
@@ -314,37 +290,31 @@ export default function PropertyDetailsPage() {
 						</Link>
 					</Button>
 				</div>
-			</DashboardLayout>
-		);
-	}
-
-	return (
-		<DashboardLayout>
-			<div className="space-y-8">
-				{/* Header */}
-				<div className="animate-in fade-in duration-1000">
-					<div className="flex items-center space-x-4 mb-6">
-						<Button
-							variant="outline"
-							asChild
-							className="!border-emerald-300 hover:bg-emerald-50"
-						>
-							<Link href="/dashboard/owner/properties">
-								<ArrowLeft className="h-4 w-4 mr-2" />
-								Back to Properties
-							</Link>
-						</Button>
-					</div>
+			) : (
+				<div className="space-y-4 p-4">
+					{/* Header */}
 					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 						<div>
-							<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2 truncate max-w-[300px]">
+							<Button
+								variant="outline"
+								className="border-gray-300 hover:bg-gray-50"
+								asChild
+							>
+								<Link href="/dashboard/owner/properties">
+									<ArrowLeft className="h-4 w-4 mr-2" />
+									Back to Properties
+								</Link>
+							</Button>
+						</div>
+						<div>
+							<h1 className="text-lg font-semibold text-gray-900 truncate max-w-[200px] sm:max-w-[300px]">
 								{property.name}
 							</h1>
-							<p className="text-lg text-gray-600 flex items-center truncate max-w-[300px]">
-								<MapPin className="h-5 w-5 mr-2 flex-shrink-0" />
+							<p className="text-sm text-gray-600 flex items-center truncate max-w-[150px] sm:max-w-[250px]">
+								<MapPin className="h-4 w-4 mr-2 flex-shrink-0" />
 								{property.address}
 							</p>
-							<div className="flex items-center space-x-4 mt-2">
+							<div className="flex items-center space-x-2 mt-2">
 								<Badge className="bg-emerald-100 text-emerald-800">
 									{property.type}
 								</Badge>
@@ -358,11 +328,11 @@ export default function PropertyDetailsPage() {
 								)}
 							</div>
 						</div>
-						<div className="flex space-x-3">
+						<div className="flex space-x-2">
 							<Button
 								variant="outline"
+								className="border-gray-300 hover:bg-gray-50"
 								asChild
-								className="!border-emerald-300 hover:bg-emerald-50"
 							>
 								<Link href={`/dashboard/owner/properties/${id}/edit`}>
 									<Edit className="h-4 w-4 mr-2" />
@@ -401,39 +371,32 @@ export default function PropertyDetailsPage() {
 							</AlertDialog>
 						</div>
 					</div>
-				</div>
 
-				{/* Property Overview */}
-				<div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-					{/* Images and Details */}
-					<div className="xl:col-span-2 space-y-8">
-						{/* Image Gallery */}
-						<div
-							className="animate-in fade-in slide-in-from-left-4 duration-700 delay-300"
-							style={{ animationFillMode: "forwards" }}
-						>
-							<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
+					{/* Property Overview */}
+					<div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+						{/* Images and Details */}
+						<div className="xl:col-span-2 space-y-4">
+							{/* Image Gallery */}
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
 								<CardHeader>
-									<CardTitle className="text-xl font-bold text-gray-900">
+									<CardTitle className="text-base font-semibold">
 										Property Images
 									</CardTitle>
 									<CardDescription>
 										Visual showcase of your property
 									</CardDescription>
 								</CardHeader>
-								<CardContent>
-									<div className="space-y-4">
+								<CardContent className="p-3">
+									<div className="space-y-2">
 										<div className="relative">
 											<img
 												src={
 													property.images && property.images.length > 0
-														? `${backendUrl.replace(/\/$/, "")}${
-																property.images[selectedImage]
-														  }`
+														? `${backendUrl}${property.images[selectedImage]}`
 														: "/default.jpg"
 												}
 												alt={`${property.name} - Image ${selectedImage + 1}`}
-												className="w-full h-96 object-cover rounded-2xl shadow-lg cursor-pointer"
+												className="w-full h-48 object-cover rounded-lg"
 												onError={(e) => {
 													(e.currentTarget as HTMLImageElement).src =
 														"/default.jpg";
@@ -441,38 +404,27 @@ export default function PropertyDetailsPage() {
 												onClick={handleImageClick}
 											/>
 											{property.images && property.images.length > 0 && (
-												<>
-													<div className="absolute top-4 left-4">
-														<Badge className="bg-white/90 text-gray-800 font-semibold">
-															{selectedImage + 1} / {property.images.length}
-														</Badge>
-													</div>
-													<button
-														onClick={handleImageClick}
-														className="absolute top-4 right-4 p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
-														aria-label="View image in full screen"
-													>
-														<Eye className="h-5 w-5 text-gray-600" />
-													</button>
-												</>
+												<Badge className="absolute top-2 right-2 bg-white/90 text-gray-800 font-semibold">
+													{selectedImage + 1} / {property.images.length}
+												</Badge>
 											)}
 										</div>
 										{property.images && property.images.length > 0 && (
-											<div className="grid grid-cols-4 gap-3">
+											<div className="grid grid-cols-4 gap-2">
 												{property.images.map((image, index) => (
 													<button
 														key={index}
 														onClick={() => setSelectedImage(index)}
-														className={`relative rounded-lg overflow-hidden transition-all duration-300 ${
+														className={`relative rounded-lg overflow-hidden transition-transform duration-200 ${
 															selectedImage === index
-																? "ring-4 ring-emerald-500 scale-105"
-																: "hover:scale-105 hover:shadow-lg"
+																? "ring-2 ring-emerald-500"
+																: "hover:ring-1 hover:ring-gray-300"
 														}`}
 													>
 														<img
-															src={`${backendUrl.replace(/\/$/, "")}${image}`}
+															src={`${backendUrl}${image}`}
 															alt={`Thumbnail ${index + 1}`}
-															className="w-full h-20 object-cover"
+															className="w-full h-16 object-cover"
 															onError={(e) => {
 																(e.currentTarget as HTMLImageElement).src =
 																	"/default.jpg";
@@ -485,75 +437,82 @@ export default function PropertyDetailsPage() {
 									</div>
 								</CardContent>
 							</Card>
-						</div>
 
-						{/* Property Description */}
-						<div
-							className="animate-in fade-in slide-in-from-left-4 duration-700 delay-600"
-							style={{ animationFillMode: "forwards" }}
-						>
-							<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
+							{/* Property Description */}
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
 								<CardHeader>
-									<CardTitle className="text-xl font-bold text-gray-900">
+									<CardTitle className="text-base font-semibold">
 										Property Description
 									</CardTitle>
 								</CardHeader>
-								<CardContent>
-									<p className="text-gray-700 leading-relaxed text-lg">
+								<CardContent className="p-3">
+									<p className="text-gray-700 text-sm leading-relaxed">
 										{property.description || "No description available."}
 									</p>
-									<div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
-										<div className="text-center p-4 rounded-xl bg-emerald-50 border border-emerald-200">
-											<Building className="h-8 w-8 text-emerald-600 mx-auto mb-2" />
-											<p className="text-2xl font-bold text-emerald-600">
-												{formatNumber(property.totalUnits)}
-											</p>
-											<p className="text-sm text-emerald-700">Total Units</p>
-										</div>
-											<div className="text-center p-4 rounded-xl bg-blue-50 border border-blue-200">
-											<Users className="h-8 w-8 text-blue-600 mx-auto mb-2" />
-											<p className="text-2xl font-bold text-blue-600">
-												{occupiedUnitsCount}%
-											</p>
-											<p className="text-sm text-blue-700">Occupied</p>
-										</div>
-											<div className="text-center p-4 rounded-xl bg-purple-50 border border-purple-200">
-											<DollarSign className="h-8 w-8 text-purple-600 mx-auto mb-2" />
-											<p className="text-2xl font-bold text-purple-600">
-											{formatCurrency(monthlyRevenue)}
-											</p>
-											<p className="text-sm text-purple-700">Monthly Revenue</p>
-										</div>
-				
-										<div className="text-center p-4 rounded-xl bg-yellow-50 border border-yellow-200">
-											<Star className="h-8 w-8 text-yellow-600 mx-auto mb-2" />
-											<p className="text-2xl font-bold text-yellow-600">
-												{property.rating}
-											</p>
-											<p className="text-sm text-yellow-700">
-												{property.reviews} Reviews
-											</p>
-										</div>
+									<div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-2">
+										<Card className="border border-emerald-200 hover:shadow-md transition-shadow duration-200">
+											<CardContent className="p-2 text-center">
+												<div className="flex items-center justify-center mb-1">
+													<Building className="h-4 w-4 text-emerald-600" />
+												</div>
+												<p className="text-sm font-medium truncate max-w-[50px] sm:max-w-[80px]">
+													{property.totalUnits}
+												</p>
+												<p className="text-xs text-emerald-700">Total Units</p>
+											</CardContent>
+										</Card>
+										<Card className="border border-blue-200 hover:shadow-md transition-shadow duration-200">
+											<CardContent className="p-2 text-center">
+												<div className="flex items-center justify-center mb-1">
+													<Users className="h-4 w-4 text-blue-600" />
+												</div>
+												<p className="text-sm font-medium truncate max-w-[50px] sm:max-w-[80px]">
+													{occupiedUnitsCount}%
+												</p>
+												<p className="text-xs text-blue-700">Occupied</p>
+											</CardContent>
+										</Card>
+										<Card className="border border-purple-200 hover:shadow-md transition-shadow duration-200">
+											<CardContent className="p-2 text-center">
+												<div className="flex items-center justify-center mb-1">
+													<DollarSign className="h-4 w-4 text-purple-600" />
+												</div>
+												<p className="text-sm font-medium truncate max-w-[50px] sm:max-w-[80px]">
+													{monthlyRevenue.toLocaleString()} ETB
+												</p>
+												<p className="text-xs text-purple-700">
+													Monthly Revenue
+												</p>
+											</CardContent>
+										</Card>
+										<Card className="border border-yellow-200 hover:shadow-md transition-shadow duration-200">
+											<CardContent className="p-2 text-center">
+												<div className="flex items-center justify-center mb-1">
+													<Star className="h-4 w-4 text-yellow-600" />
+												</div>
+												<p className="text-sm font-medium truncate max-w-[50px] sm:max-w-[80px]">
+													{property.rating}
+												</p>
+												<p className="text-xs text-yellow-700">
+													{property.reviews} Reviews
+												</p>
+											</CardContent>
+										</Card>
 									</div>
 								</CardContent>
 							</Card>
-						</div>
 
-						{/* Current Tenants */}
-						<div
-							className="animate-in fade-in slide-in-from-left-4 duration-700 delay-900"
-							style={{ animationFillMode: "forwards" }}
-						>
-							<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
+							{/* Current Tenants */}
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
 								<CardHeader>
-									<CardTitle className="text-xl font-bold text-gray-900">
+									<CardTitle className="text-base font-semibold">
 										Current Tenants
 									</CardTitle>
 									<CardDescription>
 										Active tenants in this property
 									</CardDescription>
 								</CardHeader>
-								<CardContent>
+								<CardContent className="p-3">
 									<Table>
 										<TableHeader>
 											<TableRow>
@@ -577,8 +536,8 @@ export default function PropertyDetailsPage() {
 															className="hover:bg-gray-50"
 														>
 															<TableCell>
-																<div className="flex items-center space-x-3">
-																	<Avatar className="h-10 w-10">
+																<div className="flex items-center space-x-2">
+																	<Avatar className="h-8 w-8">
 																		<AvatarImage
 																			src={
 																				tenant.profileImage
@@ -586,10 +545,7 @@ export default function PropertyDetailsPage() {
 																							"http"
 																					  )
 																						? tenant.profileImage
-																						: `${backendUrl.replace(
-																								/\/$/,
-																								""
-																						  )}${tenant.profileImage}`
+																						: `${backendUrl}${tenant.profileImage}`
 																					: "/placeholder-user.jpg"
 																			}
 																			alt={`${tenant.firstname} ${tenant.lastname}`.trim()}
@@ -601,10 +557,10 @@ export default function PropertyDetailsPage() {
 																		</AvatarFallback>
 																	</Avatar>
 																	<div>
-																		<p className="font-medium text-gray-900 truncate max-w-[150px]">
+																		<p className="font-medium text-sm truncate max-w-[80px] sm:max-w-[120px]">
 																			{`${tenant.firstname} ${tenant.lastname}`.trim()}
 																		</p>
-																		<p className="text-sm text-gray-500">
+																		<p className="text-xs text-gray-500 truncate max-w-[60px] sm:max-w[100px]">
 																			{tenant.phone}
 																		</p>
 																	</div>
@@ -617,14 +573,14 @@ export default function PropertyDetailsPage() {
 															</TableCell>
 															<TableCell>
 																<div className="text-sm">
-																	<p className="font-medium">
+																	<p className="font-medium truncate max-w-[80px] sm:max-w-[120px]">
 																		{lease?.startDate
 																			? new Date(
 																					lease.startDate
 																			  ).toLocaleDateString()
 																			: "N/A"}
 																	</p>
-																	<p className="text-gray-500">
+																	<p className="text-gray-500 truncate max-w-[80px] sm:max-w-[120px]">
 																		to{" "}
 																		{lease?.endDate
 																			? new Date(
@@ -635,10 +591,8 @@ export default function PropertyDetailsPage() {
 																</div>
 															</TableCell>
 															<TableCell>
-																<span className="font-semibold">
-																	{lease?.rentAmount
-																		? formatCurrency(lease.rentAmount)
-																		: "N/A"}
+																<span className="font-semibold truncate max-w-[80px] sm:max-w-[120px]">
+																	{lease?.rentAmount.toLocaleString()} ETB
 																</span>
 															</TableCell>
 															<TableCell>
@@ -660,8 +614,10 @@ export default function PropertyDetailsPage() {
 												})
 											) : (
 												<TableRow>
-													<TableCell colSpan={6} className="text-center py-4">
-														<p className="text-gray-600">No tenants found.</p>
+													<TableCell colSpan={6} className="text-center py-2">
+														<p className="text-gray-600 text-sm">
+															No tenants found.
+														</p>
 													</TableCell>
 												</TableRow>
 											)}
@@ -669,251 +625,242 @@ export default function PropertyDetailsPage() {
 									</Table>
 								</CardContent>
 							</Card>
-						</div>
 
-						{/* Tenant Modal */}
-						{isModalOpen && selectedTenant && (
-							<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-								<div className="bg-white w-full max-w-md rounded-lg shadow-xl">
-									<div className="bg-gradient-to-r from-emerald-600 to-blue-600 text-white px-6 py-4 rounded-t-lg flex justify-between items-center">
-										<h3 className="text-lg font-semibold">
-											Tenant Information
-										</h3>
-										<button
-											onClick={handleCloseModal}
-											className="text-white hover:text-gray-200 text-xl"
-											aria-label="Close modal"
-										>
-											×
-										</button>
-									</div>
-									<div className="flex justify-center -mt-8">
-										<Avatar className="h-20 w-20 ring-4 ring-white shadow-md">
-											<AvatarImage
-												src={
-													selectedTenant.profileImage
-														? selectedTenant.profileImage.startsWith("http")
-															? selectedTenant.profileImage
-															: `${backendUrl.replace(/\/$/, "")}${
-																	selectedTenant.profileImage
-															  }`
-														: "/placeholder-user.jpg"
-												}
-												alt={`${selectedTenant.firstname} ${selectedTenant.lastname}`}
-											/>
-											<AvatarFallback className="bg-gradient-to-br from-emerald-500 to-blue-500 text-white font-bold text-lg">
-												{`${selectedTenant.firstname?.[0] ?? "U"}${
-													selectedTenant.lastname?.[0] ?? ""
-												}`.toUpperCase()}
-											</AvatarFallback>
-										</Avatar>
-									</div>
-									<div className="p-6 space-y-3 text-center">
-										<div className="flex justify-between border-b pb-1">
-											<span className="text-sm text-gray-500">Full Name</span>
-											<span className="text-sm font-medium text-gray-800">
-												{`${selectedTenant.firstname} ${selectedTenant.lastname}`.trim()}
-											</span>
+							{/* Tenant Modal */}
+							{isModalOpen && selectedTenant && (
+								<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+									<div className="bg-white w-full max-w-md rounded-lg shadow-lg p-4">
+										<div className="flex justify-between items-center mb-4">
+											<h3 className="text-lg font-semibold text-gray-900">
+												Tenant Information
+											</h3>
+											<button
+												onClick={handleCloseModal}
+												className="text-gray-600 hover:text-gray-800 text-xl"
+												aria-label="Close modal"
+											>
+												×
+											</button>
 										</div>
-										<div className="flex justify-between border-b pb-1">
-											<span className="text-sm text-gray-500">Role</span>
-											<span className="text-sm font-medium text-gray-800">
-												{selectedTenant.role}
-											</span>
+										<div className="flex justify-center -mt-8 mb-4">
+											<Avatar className="h-16 w-16 ring-2 ring-white shadow-md">
+												<AvatarImage
+													src={
+														selectedTenant.profileImage
+															? selectedTenant.profileImage.startsWith("http")
+																? selectedTenant.profileImage
+																: `${backendUrl}${selectedTenant.profileImage}`
+															: "/placeholder-user.jpg"
+													}
+													alt={`${selectedTenant.firstname} ${selectedTenant.lastname}`}
+												/>
+												<AvatarFallback className="bg-emerald-100 text-emerald-800 font-bold text-lg">
+													{`${selectedTenant.firstname?.[0] ?? "U"}${
+														selectedTenant.lastname?.[0] ?? ""
+													}`.toUpperCase()}
+												</AvatarFallback>
+											</Avatar>
 										</div>
-										{selectedTenant.occupation && (
-											<div className="flex justify-between border-b pb-1">
-												<span className="text-sm text-gray-500">
-													Occupation
-												</span>
-												<span className="text-sm font-medium text-gray-800">
-													{selectedTenant.occupation}
+										<div className="space-y-2 text-sm text-gray-700">
+											<div className="flex justify-between">
+												<span className="text-gray-500">Full Name</span>
+												<span className="font-medium">
+													{`${selectedTenant.firstname} ${selectedTenant.lastname}`.trim()}
 												</span>
 											</div>
+											<div className="flex justify-between">
+												<span className="text-gray-500">Role</span>
+												<span className="font-medium">
+													{selectedTenant.role}
+												</span>
+											</div>
+											{selectedTenant.occupation && (
+												<div className="flex justify-between">
+													<span className="text-gray-500">Occupation</span>
+													<span className="font-medium">
+														{selectedTenant.occupation}
+													</span>
+												</div>
+											)}
+											<div className="flex justify-between">
+												<span className="text-gray-500">Phone</span>
+												<span className="font-medium">
+													{selectedTenant.phone}
+												</span>
+											</div>
+											<div className="flex justify-between">
+												<span className="text-gray-500">Email</span>
+												<span className="font-medium">
+													{selectedTenant.email}
+												</span>
+											</div>
+											<div className="flex justify-between">
+												<span className="text-gray-500">Status</span>
+												<span className="font-medium">
+													{selectedTenant.status}
+												</span>
+											</div>
+											<div className="flex justify-between">
+												<span className="text-gray-500">Tenant ID</span>
+												<span className="font-medium">
+													#{selectedTenant.id}
+												</span>
+											</div>
+										</div>
+									</div>
+								</div>
+							)}
+
+							{/* Full-Screen Image Viewer */}
+							{isFullScreenImageOpen && (
+								<div
+									className="fixed inset-0 z-50 flex items-center justify-center bg-black/80"
+									onClick={handleCloseFullScreenImage}
+								>
+									<div className="relative flex items-center justify-center">
+										<img
+											src={
+												property.images && property.images.length > 0
+													? `${backendUrl}${property.images[selectedImage]}`
+													: "/default.jpg"
+											}
+											alt={`${property.name} - Full Screen Image ${
+												selectedImage + 1
+											}`}
+											className="max-w-[90vw] max-h-[90vh] object-contain transition-transform duration-200"
+											style={{ transform: `scale(${zoomLevel})` }}
+											onError={(e) => {
+												(e.currentTarget as HTMLImageElement).src =
+													"/default.jpg";
+											}}
+											onClick={(e) => e.stopPropagation()}
+											onWheel={handleWheel}
+										/>
+										{property.images && property.images.length > 1 && (
+											<>
+												<button
+													onClick={handlePrevImage}
+													className="absolute left-4 top-1/2 transform -translate-y-1/2 p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
+													aria-label="Previous image"
+												>
+													<ChevronLeft className="h-5 w-5 text-gray-600" />
+												</button>
+												<button
+													onClick={handleNextImage}
+													className="absolute right-4 top-1/2 transform -translate-y-1/2 p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
+													aria-label="Next image"
+												>
+													<ChevronRight className="h-5 w-5 text-gray-600" />
+												</button>
+											</>
 										)}
-										<div className="flex justify-between border-b pb-1">
-											<span className="text-sm text-gray-500">Phone</span>
-											<span className="text-sm font-medium text-gray-800">
-												{selectedTenant.phone}
-											</span>
-										</div>
-										<div className="flex justify-between border-b pb-1">
-											<span className="text-sm text-gray-500">Email</span>
-											<span className="text-sm font-medium text-gray-800">
-												{selectedTenant.email}
-											</span>
-										</div>
-										<div className="flex justify-between border-b pb-1">
-											<span className="text-sm text-gray-500">Status</span>
-											<span className="text-sm font-medium text-gray-800">
-												{selectedTenant.status}
-											</span>
-										</div>
-										<div className="flex justify-between border-b pb-1">
-											<span className="text-sm text-gray-500">Tenant ID</span>
-											<span className="text-sm font-medium text-gray-800">
-												#{selectedTenant.id}
-											</span>
+										<div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
+											<button
+												onClick={handleZoomIn}
+												className="p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
+												aria-label="Zoom in"
+											>
+												<ZoomIn className="h-5 w-5 text-gray-600" />
+											</button>
+											<button
+												onClick={handleZoomOut}
+												className="p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
+												aria-label="Zoom out"
+											>
+												<ZoomOut className="h-5 w-5 text-gray-600" />
+											</button>
+											<Badge className="bg-white/90 text-gray-800 font-semibold">
+												{selectedImage + 1} / {property.images?.length || 1}
+											</Badge>
 										</div>
 									</div>
 								</div>
-							</div>
-						)}
+							)}
+						</div>
 
-						{/* Full-Screen Image Viewer */}
-						{isFullScreenImageOpen && (
-							<div
-								className="fixed inset-0 z-50 flex items-center justify-center bg-black/80"
-								onClick={handleCloseFullScreenImage}
-							>
-								<div className="relative flex items-center justify-center">
-									<img
-										src={
-											property.images && property.images.length > 0
-												? `${backendUrl.replace(/\/$/, "")}${
-														property.images[selectedImage]
-												  }`
-												: "/default.jpg"
-										}
-										alt={`${property.name} - Full Screen Image ${
-											selectedImage + 1
-										}`}
-										className="max-w-[90vw] max-h-[90vh] object-contain transition-transform duration-200"
-										style={{ transform: `scale(${zoomLevel})` }}
-										onError={(e) => {
-											(e.currentTarget as HTMLImageElement).src =
-												"/default.jpg";
-										}}
-										onClick={(e) => e.stopPropagation()}
-										onWheel={handleWheel}
-									/>
-									{property.images && property.images.length > 1 && (
-										<>
-											<button
-												onClick={handlePrevImage}
-												className="absolute left-4 top-1/2 transform -translate-y-1/2 p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
-												aria-label="Previous image"
-											>
-												<ChevronLeft className="h-5 w-5 text-gray-600" />
-											</button>
-											<button
-												onClick={handleNextImage}
-												className="absolute right-4 top-1/2 transform -translate-y-1/2 p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
-												aria-label="Next image"
-											>
-												<ChevronRight className="h-5 w-5 text-gray-600" />
-											</button>
-										</>
-									)}
-									<div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
-										<button
-											onClick={handleZoomIn}
-											className="p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
-											aria-label="Zoom in"
-										>
-											<ZoomIn className="h-5 w-5 text-gray-600" />
-										</button>
-										<button
-											onClick={handleZoomOut}
-											className="p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
-											aria-label="Zoom out"
-										>
-											<ZoomOut className="h-5 w-5 text-gray-600" />
-										</button>
-										<Badge className="bg-white/90 text-gray-800 font-semibold">
-											{selectedImage + 1} / {property.images?.length || 1}
-										</Badge>
-									</div>
-								</div>
-							</div>
-						)}
-					</div>
-
-					{/* Sidebar */}
-					<div className="xl:col-span-1 space-y-8">
-						{/* Property Stats */}
-						<div
-							className="animate-in fade-in slide-in-from-right-4 duration-700 delay-600"
-							style={{ animationFillMode: "forwards" }}
-						>
-							<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm sticky top-8">
+						{/* Sidebar */}
+						<div className="xl:col-span-1 space-y-4">
+							{/* Property Stats */}
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200 sticky top-4">
 								<CardHeader>
-									<CardTitle className="text-xl font-bold text-gray-900">
+									<CardTitle className="text-base font-semibold">
 										Property Statistics
 									</CardTitle>
 									<CardDescription>
 										Performance metrics and details
 									</CardDescription>
 								</CardHeader>
-								<CardContent className="space-y-6">
-									<div className="space-y-3">
-										<div className="flex justify-between items-center">
-											<span className="text-sm font-medium text-gray-700">
+								<CardContent className="p-3 space-y-3">
+									<div>
+										<div className="flex items-center justify-between">
+											<span className="text-sm font-medium text-gray-600">
 												Occupancy Rate
 											</span>
-											<span className="text-lg font-bold text-emerald-600">
+											<span className="text-sm font-semibold text-emerald-600">
 												{occupiedUnitsCount}%
 											</span>
 										</div>
-										<Progress value={occupiedUnitsCount} className="h-3" />
+										<Progress value={occupiedUnitsCount} className="h-2 mt-1" />
 										<p className="text-xs text-gray-500">
 											{occupiedUnitsCount} of {property.totalUnits} units
 											occupied
 										</p>
 									</div>
 									<Separator />
-									<div className="space-y-4">
-										<h4 className="font-semibold text-gray-900">
+									<div>
+										<h4 className="text-sm font-semibold text-gray-900">
 											Financial Overview
 										</h4>
-										<div className="space-y-3">
+										<div className="space-y-2 mt-2">
 											<div className="flex justify-between">
 												<span className="text-sm text-gray-600">
 													Monthly Revenue:
 												</span>
-												<span className="font-semibold text-emerald-600 truncate max-w-[150px]">
-													{formatCurrency(monthlyRevenue)}
+												<span className="text-sm font-semibold text-emerald-600 truncate max-w-[100px] sm:max-w-[150px]">
+													{monthlyRevenue.toLocaleString()} ETB
 												</span>
 											</div>
 											<div className="flex justify-between">
 												<span className="text-sm text-gray-600">
 													Price per Unit:
 												</span>
-												<span className="font-medium truncate max-w-[150px]">
-													{formatCurrency(property.pricePerUnit ?? 0)}
+												<span className="text-sm font-medium truncate max-w-[100px] sm:max-w-[150px]">
+													{property.pricePerUnit.toLocaleString()} ETB
 												</span>
 											</div>
 											<div className="flex justify-between">
 												<span className="text-sm text-gray-600">
 													Annual Revenue:
 												</span>
-												<span className="font-semibold text-emerald-600 truncate max-w-[150px]">
-													{formatCurrency(annualRevenue)}
+												<span className="text-sm font-semibold text-emerald-600 truncate max-w-[100px] sm:max-w-[150px]">
+													{annualRevenue.toLocaleString()} ETB
 												</span>
 											</div>
 										</div>
 									</div>
 									<Separator />
-									<div className="space-y-4">
-										<h4 className="font-semibold text-gray-900">
+									<div>
+										<h4 className="text-sm font-semibold text-gray-900">
 											Property Details
 										</h4>
-										<div className="space-y-3">
+										<div className="space-y-2 mt-2">
 											<div className="flex justify-between">
 												<span className="text-sm text-gray-600">Bedrooms:</span>
-												<span className="font-medium">{property.bedrooms}</span>
+												<span className="text-sm font-medium">
+													{property.bedrooms}
+												</span>
 											</div>
 											<div className="flex justify-between">
 												<span className="text-sm text-gray-600">
 													Bathrooms:
 												</span>
-												<span className="font-medium">
+												<span className="text-sm font-medium">
 													{property.bathrooms}
 												</span>
 											</div>
 											<div className="flex justify-between">
 												<span className="text-sm text-gray-600">Area:</span>
-												<span className="font-medium">
+												<span className="text-sm font-medium">
 													{property.squareMeters} sqm
 												</span>
 											</div>
@@ -921,24 +868,28 @@ export default function PropertyDetailsPage() {
 												<span className="text-sm text-gray-600">Rating:</span>
 												<div className="flex items-center space-x-1">
 													<Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-													<span className="font-medium">{property.rating}</span>
+													<span className="text-sm font-medium">
+														{property.rating}
+													</span>
 												</div>
 											</div>
 										</div>
 									</div>
 									<Separator />
-									<div className="space-y-4">
-										<h4 className="font-semibold text-gray-900">Amenities</h4>
-										<div className="grid grid-cols-1 gap-2">
+									<div>
+										<h4 className="text-sm font-semibold text-gray-900">
+											Amenities
+										</h4>
+										<div className="grid grid-cols-1 gap-1 mt-2">
 											{Array.isArray(property.amenities) &&
 											property.amenities.length > 0 ? (
 												property.amenities.map((amenity, index) => (
 													<div
 														key={index}
-														className="flex items-center space-x-2 p-2 rounded-lg bg-emerald-50 border border-emerald-100"
+														className="flex items-center space-x-2 p-1 bg-emerald-50 border border-emerald-100 rounded"
 													>
-														<div className="w-2 h-2 bg-emerald-500 rounded-full" />
-														<span className="text-sm text-emerald-700">
+														<div className="w-1.5 h-1.5 bg-emerald-500 rounded-full" />
+														<span className="text-xs text-emerald-700 truncate max-w-[80px] sm:max-w-[120px]">
 															{amenity}
 														</span>
 													</div>
@@ -952,34 +903,27 @@ export default function PropertyDetailsPage() {
 									</div>
 								</CardContent>
 							</Card>
-						</div>
 
-						{/* Recent Activities */}
-						<div
-							className="animate-in fade-in slide-in-from-right-4 duration-700 delay-900"
-							style={{ animationFillMode: "forwards" }}
-						>
-							<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
+							{/* Recent Activities */}
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
 								<CardHeader>
-									<CardTitle className="text-xl font-bold text-gray-900">
+									<CardTitle className="text-base font-semibold">
 										Recent Activities
 									</CardTitle>
 									<CardDescription>
 										Latest updates for this property
 									</CardDescription>
 								</CardHeader>
-								<CardContent>
-									<div className="space-y-4">
-										<p className="text-sm text-gray-600">
-											No recent activities available.
-										</p>
-									</div>
+								<CardContent className="p-3">
+									<p className="text-sm text-gray-600">
+										No recent activities available.
+									</p>
 								</CardContent>
 							</Card>
 						</div>
 					</div>
 				</div>
-			</div>
+			)}
 		</DashboardLayout>
 	);
 }

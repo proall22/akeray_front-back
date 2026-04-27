@@ -3,35 +3,35 @@
 import { useState } from "react";
 import axios from "axios";
 import {
-  Building,
-  Upload,
-  MapPin,
-  DollarSign,
-  Users,
-  ArrowLeft,
-  Save,
-  Plus,
-  X,
-  Camera,
+	Building,
+	Upload,
+	MapPin,
+	DollarSign,
+	Users,
+	ArrowLeft,
+	Save,
+	Plus,
+	X,
+	Camera,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {useParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -42,173 +42,165 @@ import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2 } from 'lucide-react'; 
+import { Trash2 } from "lucide-react";
 
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 
-
 const propertyTypes = [
-  { value: 'apartment', label: 'Apartment', icon: '🏢' },
-  { value: 'house', label: 'House', icon: '🏠' },
-  { value: 'villa', label: 'Villa', icon: '🏡' },
-  { value: 'shop', label: 'Shop', icon: '🏪' },
-  { value: 'office', label: 'Office', icon: '🏢' },
-  { value: 'warehouse', label: 'Warehouse', icon: '🏭' },
+	{ value: "apartment", label: "Apartment", icon: "🏢" },
+	{ value: "house", label: "House", icon: "🏠" },
+	{ value: "villa", label: "Villa", icon: "🏡" },
+	{ value: "shop", label: "Shop", icon: "🏪" },
+	{ value: "office", label: "Office", icon: "🏢" },
+	{ value: "warehouse", label: "Warehouse", icon: "🏭" },
 ];
 
 const amenitiesList = [
-  '24/7 Security',
-  'Parking Space',
-  'WiFi Ready',
-  'Backup Generator',
-  'Water Tank',
-  'Elevator',
-  'Garden/Yard',
-  'Swimming Pool',
-  'Gym/Fitness Center',
-  'Balcony/Terrace',
-  'Air Conditioning',
-  'Fully Furnished',
-  'Modern Kitchen',
-  'Laundry Room',
-  'Storage Space',
-  'CCTV Surveillance',
+	"24/7 Security",
+	"Parking Space",
+	"WiFi Ready",
+	"Backup Generator",
+	"Water Tank",
+	"Elevator",
+	"Garden/Yard",
+	"Swimming Pool",
+	"Gym/Fitness Center",
+	"Balcony/Terrace",
+	"Air Conditioning",
+	"Fully Furnished",
+	"Modern Kitchen",
+	"Laundry Room",
+	"Storage Space",
+	"CCTV Surveillance",
 ];
 
 const ethiopianCities = [
-  'Addis Ababa',
-  'Dire Dawa',
-  'Mekelle',
-  'Gondar',
-  'Hawassa',
-  'Bahir Dar',
-  'Dessie',
-  'Jimma',
-  'Jijiga',
-  'Shashamane',
+	"Addis Ababa",
+	"Dire Dawa",
+	"Mekelle",
+	"Gondar",
+	"Hawassa",
+	"Bahir Dar",
+	"Dessie",
+	"Jimma",
+	"Jijiga",
+	"Shashamane",
 ];
 
 const addisAbabaAreas = [
-  'Bole',
-  'Kazanchis',
-  'Piassa',
-  'CMC',
-  'Gerji',
-  'Megenagna',
-  'Sarbet',
-  'Arat Kilo',
-  '6 Kilo',
-  '22 Mazoria',
-  'Hayat',
-  'Lebu',
+	"Bole",
+	"Kazanchis",
+	"Piassa",
+	"CMC",
+	"Gerji",
+	"Megenagna",
+	"Sarbet",
+	"Arat Kilo",
+	"6 Kilo",
+	"22 Mazoria",
+	"Hayat",
+	"Lebu",
 ];
 
-interface CreatePropertyDto{
-  name: string;
-  description: string;
-  type: string;
-  address: string;
-  city: string;
-  area: string;
-  googleMapLink: string;
-  hasUnits: boolean;
-  totalUnits: string;
-  listingType: "rent" | "sell" | "both";
-  monthlyRent: string;
-  pricePerUnit:number;
-  deposit: string;
-  minLeaseTerm: string;
-  salePrice: string;
-  pricePerSqm: string;
-  bedrooms: string;
-  bathrooms: string;
-  squareMeters: string;
-  amenities: string[];
-  images: File[];
-  status: string;
-  payForFeatured: boolean;
-  featuredDuration: string;
-  yearBuilt?: string | number; 
-  role: "admin" | "owner" | "tenant"; 
-  units: Array<{
-    unitNumber: string;
-    unitType: string;
-    size: string;
-    bedrooms: string;
-    bathrooms: string;
-    listingType: string;
-    monthlyRent: string;
-    salePrice: string;
-    minLeaseTerm: string;
-    status: string;
-    description: string;
-    images: File[];
-  }>;
+interface CreatePropertyDto {
+	name: string;
+	description: string;
+	type: string;
+	address: string;
+	city: string;
+	area: string;
+	googleMapLink: string;
+	hasUnits: boolean;
+	totalUnits: string;
+	listingType: "rent" | "sell" | "both";
+	monthlyRent: string;
+	pricePerUnit: number;
+	deposit: string;
+	minLeaseTerm: string;
+	salePrice: string;
+	pricePerSqm: string;
+	bedrooms: string;
+	bathrooms: string;
+	squareMeters: string;
+	amenities: string[];
+	images: File[];
+	status: string;
+	payForFeatured: boolean;
+	featuredDuration: string;
+	yearBuilt?: string | number;
+	role: "admin" | "owner" | "tenant";
+	units: Array<{
+		unitNumber: string;
+		unitType: string;
+		size: string;
+		bedrooms: string;
+		bathrooms: string;
+		listingType: string;
+		monthlyRent: string;
+		salePrice: string;
+		minLeaseTerm: string;
+		status: string;
+		description: string;
+		images: File[];
+	}>;
 }
-
 
 export default function AdminAddPropertyPage() {
-const [formData, setFormData] = useState<CreatePropertyDto>({
-  name: "",
-  description: "",
-  type: "",
-  address: "",
-  city: "Addis Ababa / አዲስ አበባ",
-  area: "",
-  googleMapLink: "",
-  hasUnits: false,
-  totalUnits: "0",
-  listingType: "rent",
-  monthlyRent: "",
-   pricePerUnit: 1,
-  deposit: "",
-  minLeaseTerm: "",
-  salePrice: "",
-  pricePerSqm: "",
-  bedrooms: "1",
-  bathrooms: "1",
-  squareMeters: "",
-  amenities: [],
-  images: [],
-  status: "active",
-  payForFeatured: false,
-  featuredDuration: "30",
-  yearBuilt: "1990", 
-  role: "owner", 
-  units: [],
-});
+	const [formData, setFormData] = useState<CreatePropertyDto>({
+		name: "",
+		description: "",
+		type: "",
+		address: "",
+		city: "Addis Ababa / አዲስ አበባ",
+		area: "",
+		googleMapLink: "",
+		hasUnits: false,
+		totalUnits: "0",
+		listingType: "rent",
+		monthlyRent: "",
+		pricePerUnit: 1,
+		deposit: "",
+		minLeaseTerm: "",
+		salePrice: "",
+		pricePerSqm: "",
+		bedrooms: "1",
+		bathrooms: "1",
+		squareMeters: "",
+		amenities: [],
+		images: [],
+		status: "active",
+		payForFeatured: false,
+		featuredDuration: "30",
+		yearBuilt: "1990",
+		role: "owner",
+		units: [],
+	});
 
+	const [isLoading, setIsLoading] = useState(false);
+	const [error, setError] = useState("");
+	const router = useRouter();
+	const { toast } = useToast();
+	const params = useParams();
+	const ownerId = params.ownerId;
+	const propertyId = params.id;
 
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
-  const router = useRouter();
-  const { toast } = useToast();
-    const params = useParams();
-  const ownerId = params.ownerId;
-  const propertyId = params.id;
+	function handleChange(
+		e: React.ChangeEvent<
+			HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+		>
+	) {
+		const { name, value, type } = e.target;
+		setFormData((prev) => ({
+			...prev,
+			[name]: type === "number" ? Number(value) : value,
+		}));
+	}
 
-  function handleChange(
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >
-  ) {
-    const { name, value, type } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]:
-        type === 'number'
-          ? Number(value)
-          : value,
-    }));
-  }
-
-
-  
-function handleCheckboxChange(key: string, value: boolean) {
-	setFormData((prev) => ({ ...prev, [key]: value }));
-}
-const addUnit = () => {
+	function handleCheckboxChange(key: string, value: boolean) {
+		setFormData((prev) => ({ ...prev, [key]: value }));
+	}
+	const addUnit = () => {
 		const totalUnitsNum = parseInt(formData.totalUnits) || 0;
 		if (!formData.hasUnits) {
 			toast({
@@ -249,272 +241,272 @@ const addUnit = () => {
 		}));
 	};
 
+	function removeUnit(index: number) {
+		setFormData((prev) => ({
+			...prev,
+			units: prev.units.filter((_, i) => i !== index),
+		}));
+	}
 
-function removeUnit(index: number) {
-	setFormData((prev) => ({
-		...prev,
-		units: prev.units.filter((_, i) => i !== index),
-	}));
-}
+	function toggleAmenity(amenity: string) {
+		setFormData((prev) => {
+			const has = prev.amenities.includes(amenity);
+			return {
+				...prev,
+				amenities: has
+					? prev.amenities.filter((a) => a !== amenity)
+					: [...prev.amenities, amenity],
+			};
+		});
+	}
 
+	const handleInputChange = (key: string, value: string) => {
+		setFormData((prev) => ({
+			...prev,
+			[key]: value,
+		}));
+	};
 
-  function toggleAmenity(amenity: string) {
-    setFormData((prev) => {
-      const has = prev.amenities.includes(amenity);
-      return {
-        ...prev,
-        amenities: has
-          ? prev.amenities.filter((a) => a !== amenity)
-          : [...prev.amenities, amenity],
-      };
-    });
-  }
+	const removeUnitImage = (unitIndex: number, imageIndex: number) => {
+		setFormData((prev) => {
+			const updatedUnits = [...prev.units];
+			const updatedImages = [...(updatedUnits[unitIndex].images || [])];
 
-const handleInputChange = (key: string, value: string) => {
-	setFormData(prev => ({
-		...prev,
-		[key]: value,
-	}));
-};
+			updatedImages.splice(imageIndex, 1);
 
-const removeUnitImage = (unitIndex: number, imageIndex: number) => {
-  setFormData((prev) => {
-    const updatedUnits = [...prev.units];
-    const updatedImages = [...(updatedUnits[unitIndex].images || [])];
+			updatedUnits[unitIndex] = {
+				...updatedUnits[unitIndex],
+				images: updatedImages,
+			};
 
-    updatedImages.splice(imageIndex, 1);
+			return { ...prev, units: updatedUnits };
+		});
+	};
 
-    updatedUnits[unitIndex] = {
-      ...updatedUnits[unitIndex],
-      images: updatedImages,
-    };
+	function handleUnitChange(index: number, field: string, value: string) {
+		setFormData((prev) => {
+			const updatedUnits = [...prev.units];
+			updatedUnits[index] = {
+				...updatedUnits[index],
+				[field]: value,
+			};
+			return { ...prev, units: updatedUnits };
+		});
+	}
 
-    return { ...prev, units: updatedUnits };
-  });
-};
+	const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+		const files = e.target.files ? Array.from(e.target.files) : [];
+		if (files.length + formData.images.length > 10) {
+			setError("Maximum 10 images allowed");
+			return;
+		}
+		setFormData((prev) => ({ ...prev, images: [...prev.images, ...files] }));
+	};
 
+	const handleAmenityChange = (amenity: string, isChecked: boolean) => {
+		setFormData((prev) => {
+			const amenities = new Set(prev.amenities);
 
-function handleUnitChange(index: number, field: string, value: string) {
-  setFormData(prev => {
-    const updatedUnits = [...prev.units];
-    updatedUnits[index] = {
-      ...updatedUnits[index],
-      [field]: value,
-    };
-    return { ...prev, units: updatedUnits };
-  });
-}
+			if (isChecked) {
+				amenities.add(amenity);
+			} else {
+				amenities.delete(amenity);
+			}
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files ? Array.from(e.target.files) : [];
-    if (files.length + formData.images.length > 10) {
-      setError('Maximum 10 images allowed');
-      return;
-    }
-    setFormData((prev) => ({ ...prev, images: [...prev.images, ...files] }));
-  };
+			return { ...prev, amenities: Array.from(amenities) };
+		});
+	};
 
-  const handleAmenityChange = (amenity: string, isChecked: boolean) => {
-  setFormData((prev) => {
-    const amenities = new Set(prev.amenities);
+	const handleUnitImageUpload = (
+		index: number,
+		e: React.ChangeEvent<HTMLInputElement>
+	) => {
+		const files = e.target.files ? Array.from(e.target.files) : [];
 
-    if (isChecked) {
-      amenities.add(amenity);
-    } else {
-      amenities.delete(amenity);
-    }
+		setFormData((prev) => {
+			const updatedUnits = [...prev.units];
+			const currentUnitImages = updatedUnits[index].images || [];
 
-    return { ...prev, amenities: Array.from(amenities) };
-  });
-};
+			if (files.length + currentUnitImages.length > 10) {
+				setError("Maximum 10 images allowed per unit");
+				return prev;
+			}
 
-  const handleUnitImageUpload = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
-  const files = e.target.files ? Array.from(e.target.files) : [];
-  
-  setFormData(prev => {
-    const updatedUnits = [...prev.units];
-    const currentUnitImages = updatedUnits[index].images || [];
+			updatedUnits[index] = {
+				...updatedUnits[index],
+				images: [...currentUnitImages, ...files],
+			};
 
-    if (files.length + currentUnitImages.length > 10) {
-      setError('Maximum 10 images allowed per unit');
-      return prev;
-    }
+			return { ...prev, units: updatedUnits };
+		});
+	};
 
-    updatedUnits[index] = {
-      ...updatedUnits[index],
-      images: [...currentUnitImages, ...files],
-    };
+	const removeImage = (i: number) => {
+		setFormData((prev) => ({
+			...prev,
+			images: prev.images.filter((_, idx) => idx !== i),
+		}));
+	};
 
-    return { ...prev, units: updatedUnits };
-  });
-};
+	const handleSubmit = async (e: React.FormEvent) => {
+		e.preventDefault();
+		setIsLoading(true);
+		setError("");
 
+		if (formData.units && formData.units.length > 0) {
+			const unitNumbers = formData.units.map((u) => u.unitNumber);
+			const duplicates = unitNumbers.filter(
+				(n, i) => unitNumbers.indexOf(n) !== i
+			);
 
-  const removeImage = (i: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      images: prev.images.filter((_, idx) => idx !== i),
-    }));
-  };
+			if (duplicates.length > 0) {
+				setError(
+					`Unit number ${duplicates[0]} is duplicated. Please use a different unit number.`
+				);
+				setIsLoading(false);
+				return;
+			}
+		}
+		if (
+			!formData.name ||
+			!formData.type ||
+			!formData.address ||
+			!formData.city ||
+			!formData.area
+		) {
+			setError("Please fill in all required fields / እባክዎ ሁሉንም አስፈላጊ መስኮች ይሙሉ");
+			setIsLoading(false);
+			return;
+		}
 
-  
-const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setIsLoading(true);
-  setError("");
+		if (formData.images.length === 0) {
+			setError(
+				"Please upload at least one property image / እባክዎ ቢያንስ አንድ የንብረት ምስል ይጫኑ"
+			);
+			setIsLoading(false);
+			return;
+		}
 
- if (formData.units && formData.units.length > 0) {
-    const unitNumbers = formData.units.map(u => u.unitNumber);
-    const duplicates = unitNumbers.filter((n, i) => unitNumbers.indexOf(n) !== i);
+		if (
+			(formData.listingType === "rent" || formData.listingType === "both") &&
+			(!formData.monthlyRent || parseFloat(formData.monthlyRent) <= 0)
+		) {
+			setError(
+				"Please provide a valid monthly rent amount / እባክዎ ትክክለኛ ወርሃዊ ክራይ መጠን ያቅርቡ"
+			);
+			setIsLoading(false);
+			return;
+		}
 
-    if (duplicates.length > 0) {
-      setError(`Unit number ${duplicates[0]} is duplicated. Please use a different unit number.`);
-      setIsLoading(false);
-      return; 
-    }
-  }
-  if (
-    !formData.name ||
-    !formData.type ||
-    !formData.address ||
-    !formData.city ||
-    !formData.area
-  ) {
-    setError("Please fill in all required fields / እባክዎ ሁሉንም አስፈላጊ መስኮች ይሙሉ");
-    setIsLoading(false);
-    return;
-  }
+		if (
+			(formData.listingType === "sell" || formData.listingType === "both") &&
+			(!formData.salePrice || parseFloat(formData.salePrice) <= 0)
+		) {
+			setError("Please provide a valid sale price / እባክዎ ትክክለኛ የሽያጭ ዋጋ ያቅርቡ");
+			setIsLoading(false);
+			return;
+		}
 
-  if (formData.images.length === 0) {
-    setError(
-      "Please upload at least one property image / እባክዎ ቢያንስ አንድ የንብረት ምስል ይጫኑ"
-    );
-    setIsLoading(false);
-    return;
-  }
+		const totalUnitsNum = parseInt(formData.totalUnits) || 0;
+		if (
+			formData.hasUnits &&
+			totalUnitsNum > 0 &&
+			formData.units.length !== totalUnitsNum
+		) {
+			setError(
+				`Please add exactly ${totalUnitsNum} unit(s) for this property / እባክዎ ለዚህ ንብረት በትክክል ${totalUnitsNum} ክፍሎችን ይጨምሩ`
+			);
+			setIsLoading(false);
+			return;
+		}
 
-  if (
-    (formData.listingType === "rent" || formData.listingType === "both") &&
-    (!formData.monthlyRent || parseFloat(formData.monthlyRent) <= 0)
-  ) {
-    setError(
-      "Please provide a valid monthly rent amount / እባክዎ ትክክለኛ ወርሃዊ ክራይ መጠን ያቅርቡ"
-    );
-    setIsLoading(false);
-    return;
-  }
+		try {
+			const token = localStorage.getItem("accessToken");
+			if (!token) throw new Error("User not authenticated");
 
-  if (
-    (formData.listingType === "sell" || formData.listingType === "both") &&
-    (!formData.salePrice || parseFloat(formData.salePrice) <= 0)
-  ) {
-    setError(
-      "Please provide a valid sale price / እባክዎ ትክክለኛ የሽያጭ ዋጋ ያቅርቡ"
-    );
-    setIsLoading(false);
-    return;
-  }
+			const data = new FormData();
 
-  const totalUnitsNum = parseInt(formData.totalUnits) || 0;
-  if (
-    formData.hasUnits &&
-    totalUnitsNum > 0 &&
-    formData.units.length !== totalUnitsNum
-  ) {
-    setError(
-      `Please add exactly ${totalUnitsNum} unit(s) for this property / እባክዎ ለዚህ ንብረት በትክክል ${totalUnitsNum} ክፍሎችን ይጨምሩ`
-    );
-    setIsLoading(false);
-    return;
-  }
+			// --- Property fields ---
+			data.append("name", formData.name);
+			data.append("description", formData.description);
+			data.append("type", formData.type);
+			data.append("address", formData.address);
+			data.append("city", formData.city);
+			data.append("area", formData.area);
+			data.append("googleMapLink", formData.googleMapLink || "");
+			data.append("totalUnits", formData.totalUnits);
+			data.append("listingType", formData.listingType);
+			data.append("monthlyRent", formData.monthlyRent);
+			data.append("pricePerUnit", `${formData.pricePerUnit}`);
+			data.append("yearBuilt", `${formData.yearBuilt}`);
+			data.append("deposit", formData.deposit);
+			data.append("minLeaseTerm", formData.minLeaseTerm);
+			data.append("salePrice", formData.salePrice);
+			data.append("pricePerSqm", formData.pricePerSqm);
+			data.append("bedrooms", formData.bedrooms);
+			data.append("bathrooms", formData.bathrooms);
+			data.append("squareMeters", formData.squareMeters);
+			data.append("status", formData.status);
+			data.append("payForFeatured", String(formData.payForFeatured));
+			data.append("featuredDuration", formData.featuredDuration);
+			if (formData.yearBuilt)
+				data.append("yearBuilt", String(formData.yearBuilt));
 
-  try {
-    const token = localStorage.getItem("accessToken");
-    if (!token) throw new Error("User not authenticated");
+			// --- Amenities ---
+			formData.amenities.forEach((a) => data.append("amenities", a));
 
-    const data = new FormData();
+			// --- Property images ---
+			formData.images.forEach((img) => data.append("images", img));
 
-    // --- Property fields ---
-    data.append("name", formData.name);
-    data.append("description", formData.description);
-    data.append("type", formData.type);
-    data.append("address", formData.address);
-    data.append("city", formData.city);
-    data.append("area", formData.area);
-    data.append("googleMapLink", formData.googleMapLink || "");
-    data.append("totalUnits", formData.totalUnits);
-    data.append("listingType", formData.listingType);
-    data.append("monthlyRent", formData.monthlyRent);
-    data.append("pricePerUnit", `${formData.pricePerUnit}`);
-	 data.append("yearBuilt", `${formData.yearBuilt}`);
-    data.append("deposit", formData.deposit);
-data.append("minLeaseTerm", formData.minLeaseTerm);
-    data.append("salePrice", formData.salePrice);
-    data.append("pricePerSqm", formData.pricePerSqm);
-    data.append("bedrooms", formData.bedrooms);
-    data.append("bathrooms", formData.bathrooms);
-    data.append("squareMeters", formData.squareMeters);
-    data.append("status", formData.status);
-    data.append("payForFeatured", String(formData.payForFeatured));
-    data.append("featuredDuration", formData.featuredDuration);
-    if (formData.yearBuilt)
-      data.append("yearBuilt", String(formData.yearBuilt));
+			// --- Units ---
+			formData.units.forEach((unit, index) => {
+				data.append(`units[${index}][unitNumber]`, unit.unitNumber);
+				data.append(`units[${index}][unitType]`, unit.unitType);
+				data.append(`units[${index}][size]`, unit.size);
+				data.append(`units[${index}][bedrooms]`, unit.bedrooms);
+				data.append(`units[${index}][bathrooms]`, unit.bathrooms);
+				data.append(`units[${index}][listingType]`, unit.listingType);
+				data.append(`units[${index}][monthlyRent]`, unit.monthlyRent);
+				data.append(`units[${index}][salePrice]`, unit.salePrice);
+				data.append(`units[${index}][minLeaseTerm]`, unit.minLeaseTerm);
+				data.append(`units[${index}][status]`, unit.status);
+				data.append(`units[${index}][description]`, unit.description);
 
-    // --- Amenities ---
-    formData.amenities.forEach((a) => data.append("amenities", a));
+				// Unit images
+				unit.images.forEach((imgFile) => {
+					data.append(`units[${index}][images]`, imgFile);
+				});
+			});
 
-    // --- Property images ---
-    formData.images.forEach((img) => data.append("images", img));
+			// --- API Request ---
+			await axios.post("http://localhost:5000/properties", data, {
+				headers: {
+					Authorization: `Bearer ${token}`,
+					"Content-Type": "multipart/form-data",
+				},
+			});
 
-    // --- Units ---
-    formData.units.forEach((unit, index) => {
-      data.append(`units[${index}][unitNumber]`, unit.unitNumber);
-      data.append(`units[${index}][unitType]`, unit.unitType);
-      data.append(`units[${index}][size]`, unit.size);
-      data.append(`units[${index}][bedrooms]`, unit.bedrooms);
-      data.append(`units[${index}][bathrooms]`, unit.bathrooms);
-      data.append(`units[${index}][listingType]`, unit.listingType);
-      data.append(`units[${index}][monthlyRent]`, unit.monthlyRent);
-      data.append(`units[${index}][salePrice]`, unit.salePrice);
-      data.append(`units[${index}][minLeaseTerm]`, unit.minLeaseTerm);
-      data.append(`units[${index}][status]`, unit.status);
-      data.append(`units[${index}][description]`, unit.description);
+			toast({
+				title: "ንብረት ተጨምሯል / Property Added Successfully",
+				description: `${formData.name} has been added to your portfolio with ${formData.totalUnits} unit(s) / ${formData.name} ከ${formData.totalUnits} ክፍሎች ጋር ወደ ፖርትፎሊዮዎ ተጨምሯል`,
+			});
 
-      // Unit images
-      unit.images.forEach((imgFile) => {
-        data.append(`units[${index}][images]`, imgFile);
-      });
-    });
+			router.push("/dashboard/admin/properties");
+		} catch (err: any) {
+			setError(
+				err?.response?.data?.message ||
+					err.message ||
+					"Failed to create property"
+			);
+		} finally {
+			setIsLoading(false);
+		}
+	};
 
-    // --- API Request ---
-    await axios.post("http://localhost:5000/properties", data, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "multipart/form-data",
-      },
-    });
+	const featuredCost = Number(formData.totalUnits) * 500;
 
-    toast({
-      title: "ንብረት ተጨምሯል / Property Added Successfully",
-      description: `${formData.name} has been added to your portfolio with ${formData.totalUnits} unit(s) / ${formData.name} ከ${formData.totalUnits} ክፍሎች ጋር ወደ ፖርትፎሊዮዎ ተጨምሯል`,
-    });
-
-    router.push("/dashboard/admin/properties");
-  } catch (err: any) {
-    setError(
-      err?.response?.data?.message || err.message || "Failed to create property"
-    );
-  } finally {
-    setIsLoading(false);
-  }
-};
-
-
-
- const featuredCost = Number(formData.totalUnits) * 500;
-
-  return(
-			<DashboardLayout>
+	return (
+		<DashboardLayout>
 			<div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
 				{/* Header */}
 				<div className="animate-in fade-in duration-1000 mb-6">
@@ -725,12 +717,12 @@ data.append("minLeaseTerm", formData.minLeaseTerm);
 													}
 												/>
 											</div>
-	                             <div className="space-y-2">
+											<div className="space-y-2">
 												<Label
 													htmlFor="pricePerUnit"
 													className="text-sm font-semibold text-gray-700"
 												>
-													Price Per Unit 
+													Price Per Unit
 												</Label>
 												<Input
 													id="pricePerUnit"
@@ -745,23 +737,24 @@ data.append("minLeaseTerm", formData.minLeaseTerm);
 												/>
 											</div>
 											<div className="space-y-2">
-  <Label
-    htmlFor="yearBuilt"
-    className="text-sm font-semibold text-gray-700"
-  >
-    Year Built
-  </Label>
-  <Input
-    id="yearBuilt"
-    type="number"
-    min="1800"
-    placeholder="2020"
-    className="h-12 rounded-xl border-2 border-gray-200 focus:border-emerald-500 transition-all duration-300"
-    value={formData.yearBuilt}
-    onChange={(e) => handleInputChange("yearBuilt", e.target.value)}
-  />
-</div>
-
+												<Label
+													htmlFor="yearBuilt"
+													className="text-sm font-semibold text-gray-700"
+												>
+													Year Built
+												</Label>
+												<Input
+													id="yearBuilt"
+													type="number"
+													min="1800"
+													placeholder="2020"
+													className="h-12 rounded-xl border-2 border-gray-200 focus:border-emerald-500 transition-all duration-300"
+													value={formData.yearBuilt}
+													onChange={(e) =>
+														handleInputChange("yearBuilt", e.target.value)
+													}
+												/>
+											</div>
 										</div>
 										<div className="space-y-2">
 											<div className="flex items-center space-x-2">
@@ -1111,50 +1104,51 @@ data.append("minLeaseTerm", formData.minLeaseTerm);
 														<Label className="text-sm font-semibold text-gray-700">
 															Unit Listing Type / የክፍል ዝርዝር አይነት *
 														</Label>
-													<RadioGroup
-  value={unit.listingType}
-  onValueChange={(value) =>
-    handleUnitChange(index, "listingType", value)
-  }
-  className="flex flex-col sm:flex-row gap-4"
->
-  {(formData.listingType === "rent" || formData.listingType === "both") && (
-    <div className="flex items-center space-x-2">
-      <RadioGroupItem
-        value="rent"
-        id={`rent-${index}`}
-      />
-      <Label htmlFor={`rent-${index}`}>
-        For Rent / ለኪራይ
-      </Label>
-    </div>
-  )}
+														<RadioGroup
+															value={unit.listingType}
+															onValueChange={(value) =>
+																handleUnitChange(index, "listingType", value)
+															}
+															className="flex flex-col sm:flex-row gap-4"
+														>
+															{(formData.listingType === "rent" ||
+																formData.listingType === "both") && (
+																<div className="flex items-center space-x-2">
+																	<RadioGroupItem
+																		value="rent"
+																		id={`rent-${index}`}
+																	/>
+																	<Label htmlFor={`rent-${index}`}>
+																		For Rent / ለኪራይ
+																	</Label>
+																</div>
+															)}
 
-  {(formData.listingType === "sell" || formData.listingType === "both") && (
-    <div className="flex items-center space-x-2">
-      <RadioGroupItem
-        value="sell"
-        id={`sell-${index}`}
-      />
-      <Label htmlFor={`sell-${index}`}>
-        For Sale / ለሽያጭ
-      </Label>
-    </div>
-  )}
+															{(formData.listingType === "sell" ||
+																formData.listingType === "both") && (
+																<div className="flex items-center space-x-2">
+																	<RadioGroupItem
+																		value="sell"
+																		id={`sell-${index}`}
+																	/>
+																	<Label htmlFor={`sell-${index}`}>
+																		For Sale / ለሽያጭ
+																	</Label>
+																</div>
+															)}
 
-  {formData.listingType === "both" && (
-    <div className="flex items-center space-x-2">
-      <RadioGroupItem
-        value="both"
-        id={`both-${index}`}
-      />
-      <Label htmlFor={`both-${index}`}>
-        Both / ለኪራይ እና ለሽያጭ
-      </Label>
-    </div>
-  )}
-</RadioGroup>
-
+															{formData.listingType === "both" && (
+																<div className="flex items-center space-x-2">
+																	<RadioGroupItem
+																		value="both"
+																		id={`both-${index}`}
+																	/>
+																	<Label htmlFor={`both-${index}`}>
+																		Both / ለኪራይ እና ለሽያጭ
+																	</Label>
+																</div>
+															)}
+														</RadioGroup>
 													</div>
 													<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 														<div className="space-y-2">

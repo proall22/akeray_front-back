@@ -42,4 +42,5 @@ export declare class InvoiceService {
     getInvoicesByOwner(ownerId: number): Promise<Invoice[]>;
     getOwnerById(ownerId: number): Promise<Owner>;
     getInvoicesByTenant(tenantId: number): Promise<Invoice[]>;
+    deleteInvoice(invoiceId: string): Promise<void>;
 }

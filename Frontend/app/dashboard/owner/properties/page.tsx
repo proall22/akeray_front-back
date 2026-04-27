@@ -62,18 +62,6 @@ interface Stats {
 	activeTenants: number;
 }
 
-function formatNumber(num: number): string {
-	if (num >= 1e9) return (num / 1e9).toFixed(1) + "B";
-	if (num >= 1e6) return (num / 1e6).toFixed(1) + "M";
-	if (num >= 1e3) return (num / 1e3).toFixed(0) + "K";
-	return num.toString();
-}
-
-function formatCurrency(value: number): string {
-	if (value === 0) return "0 ETB";
-	return `${formatNumber(value)} ETB`;
-}
-
 function getOccupancyRate(occupied: number, total: number): number {
 	if (total === 0) return 0;
 	return Math.round((occupied / total) * 100);
@@ -168,88 +156,71 @@ export default function OwnerPropertiesPage() {
 	const statsCards = [
 		{
 			title: "Total Properties",
-			value: formatNumber(properties.length),
-			icon: <Building className="h-8 w-8 text-emerald-600" />,
+			value: properties.length,
+			icon: <Building className="h-4 w-4 text-emerald-600" />,
 			borderColor: "border-emerald-200",
 			bgColor: "bg-emerald-50",
 		},
 		{
 			title: "Total Units",
-			value: formatNumber(totalUnits),
-			icon: <Users className="h-8 w-8 text-blue-600" />,
+			value: totalUnits,
+			icon: <Users className="h-4 w-4 text-blue-600" />,
 			borderColor: "border-blue-200",
 			bgColor: "bg-blue-50",
 		},
 		{
 			title: "Monthly Revenue",
-			value: formatCurrency(totalRevenue),
-			icon: <DollarSign className="h-8 w-8 text-purple-600" />,
+			value: `${totalRevenue.toLocaleString()} ETB`,
+			icon: <DollarSign className="h-4 w-4 text-purple-600" />,
 			borderColor: "border-purple-200",
 			bgColor: "bg-purple-50",
 		},
 		{
 			title: "Avg Occupancy",
 			value: `${avgOccupancy}%`,
-			icon: <TrendingUp className="h-8 w-8 text-orange-600" />,
+			icon: <TrendingUp className="h-4 w-4 text-orange-600" />,
 			borderColor: "border-orange-200",
 			bgColor: "bg-orange-50",
 		},
 	];
 
-	if (loading) {
-		return (
-			<DashboardLayout>
-				<div className="flex flex-col justify-center items-center h-[50vh] space-y-4">
-					<div className="w-8 h-8 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
-						<div className="w-full h-full bg-white rounded-full m-1"></div>
-					</div>
-					<p className="text-lg text-gray-600 font-medium animate-pulse">
-						Loading your properties...
-					</p>
+	return (
+		<DashboardLayout>
+			{loading ? (
+				<div className="flex flex-col items-center justify-center h-[50vh]">
+					<TrendingUp className="h-12 w-12 text-gray-600 animate-spin" />
+					<p className="mt-4 text-sm text-gray-600">Loading properties...</p>
 				</div>
-			</DashboardLayout>
-		);
-	}
-
-	if (error) {
-		return (
-			<DashboardLayout>
-				<div className="flex flex-col justify-center items-center h-[50vh] space-y-4">
-					<Building className="h-12 w-12 text-gray-400" />
-					<h3 className="text-lg font-medium text-gray-900">Error</h3>
-					<p className="text-gray-600">{error}</p>
+			) : error ? (
+				<div className="flex flex-col items-center justify-center h-[50vh]">
+					<AlertTriangle className="h-12 w-12 text-red-600" />
+					<p className="mt-4 text-sm text-red-600">{error}</p>
 					<Button
 						variant="outline"
-						className="border-emerald-300 hover:bg-emerald-50 bg-transparent"
+						className="border-gray-300 hover:bg-gray-50 mt-4"
 						onClick={() => window.location.reload()}
 					>
 						Try Again
 					</Button>
 				</div>
-			</DashboardLayout>
-		);
-	}
-
-	return (
-		<DashboardLayout>
-			<div className="space-y-8">
-				{/* Header */}
-				<div className="animate-in fade-in duration-1000">
+			) : (
+				<div className="space-y-4 p-4">
+					{/* Header */}
 					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 						<div>
-							<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
+							<h1 className="text-lg font-semibold text-gray-900">
 								My Properties
 							</h1>
-							<p className="text-lg text-gray-600">
+							<p className="text-sm text-gray-600">
 								Manage and monitor your property portfolio
 							</p>
-							<p className="text-sm text-gray-500">
+							<p className="text-xs text-gray-500">
 								Track performance, occupancy, and revenue across all properties
 							</p>
 						</div>
 						<Button
 							asChild
-							className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
+							className="border-emerald-300 hover:bg-emerald-50 text-emerald-600"
 						>
 							<Link href="/dashboard/owner/properties/new">
 								<Plus className="h-4 w-4 mr-2" />
@@ -257,49 +228,36 @@ export default function OwnerPropertiesPage() {
 							</Link>
 						</Button>
 					</div>
-				</div>
 
-				{/* Stats Cards */}
-				<div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-					{statsCards.map((stat, index) => (
-						<div
-							key={index}
-							className="animate-in fade-in slide-in-from-bottom-4 duration-700"
-							style={{
-								animationDelay: `${index * 150 + 300}ms`,
-								animationFillMode: "forwards",
-							}}
-						>
+					{/* Stats Cards */}
+					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+						{statsCards.map((stat, index) => (
 							<Card
-								className={`hover:shadow-xl transition-all duration-500 border-l-4 ${stat.borderColor} group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm`}
+								key={index}
+								className={`border ${stat.borderColor} hover:shadow-md transition-shadow duration-200`}
 							>
-								<CardContent className="p-6">
+								<CardContent className="p-3">
 									<div className="flex items-center justify-between">
-										<div className="space-y-3">
-											<p className="text-sm font-semibold text-gray-600">
+										<div className="space-y-1">
+											<p className="text-sm font-medium text-gray-600">
 												{stat.title}
 											</p>
-											<p className="text-3xl font-bold text-gray-900 truncate max-w-[120px]">
+											<p className="text-lg font-semibold text-gray-900 truncate max-w-[100px] sm:max-w-[150px]">
 												{stat.value}
 											</p>
 										</div>
 										<div
-											className={`p-4 rounded-3xl ${stat.bgColor} group-hover:scale-125 transition-transform duration-500 shadow-lg`}
+											className={`w-8 h-8 ${stat.bgColor} flex items-center justify-center`}
 										>
 											{stat.icon}
 										</div>
 									</div>
 								</CardContent>
 							</Card>
-						</div>
-					))}
-				</div>
+						))}
+					</div>
 
-				{/* Search and Filter */}
-				<div
-					className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-900"
-					style={{ animationFillMode: "forwards" }}
-				>
+					{/* Search and Filter */}
 					<div className="flex flex-col sm:flex-row gap-4">
 						<div className="relative flex-1">
 							<Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
@@ -314,7 +272,7 @@ export default function OwnerPropertiesPage() {
 							<DropdownMenuTrigger asChild>
 								<Button
 									variant="outline"
-									className="border-emerald-300 hover:bg-emerald-50 bg-transparent"
+									className="border-gray-300 hover:bg-gray-50"
 								>
 									<Filter className="h-4 w-4 mr-2" />
 									Status: {filterStatus === "all" ? "All" : filterStatus}
@@ -340,39 +298,33 @@ export default function OwnerPropertiesPage() {
 							</DropdownMenuContent>
 						</DropdownMenu>
 					</div>
-				</div>
 
-				{/* Properties Grid */}
-				<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-					{filteredProperties.map((property, index) => {
-						const totalOccupied =
-							property.units?.filter(
-								(u) => u.status.toLowerCase() === "occupied"
-							).length || 0;
-						const revenue = (() => {
-							if (!property.units || property.units.length === 0) return 0;
-							const occupiedUnits = property.units.filter(
-								(u) => u.status.toLowerCase() === "occupied"
-							);
-							const totalRent = occupiedUnits.reduce(
-								(sum, unit) => sum + (unit.monthlyRent ?? 0),
-								0
-							);
-							const totalCost =
-								occupiedUnits.length * (property.pricePerUnit || 0);
-							return totalRent - totalCost;
-						})();
+					{/* Properties Grid */}
+					<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+						{filteredProperties.map((property, index) => {
+							const totalOccupied =
+								property.units?.filter(
+									(u) => u.status.toLowerCase() === "occupied"
+								).length || 0;
+							const revenue = (() => {
+								if (!property.units || property.units.length === 0) return 0;
+								const occupiedUnits = property.units.filter(
+									(u) => u.status.toLowerCase() === "occupied"
+								);
+								const totalRent = occupiedUnits.reduce(
+									(sum, unit) => sum + (unit.monthlyRent ?? 0),
+									0
+								);
+								const totalCost =
+									occupiedUnits.length * (property.pricePerUnit || 0);
+								return totalRent - totalCost;
+							})();
 
-						return (
-							<div
-								key={property.id}
-								className="animate-in fade-in slide-in-from-bottom-4 duration-700"
-								style={{
-									animationDelay: `${index * 150 + 1100}ms`,
-									animationFillMode: "forwards",
-								}}
-							>
-								<Card className="hover:shadow-xl transition-all duration-500 group cursor-pointer transform hover:scale-105 bg-white/90 backdrop-blur-sm">
+							return (
+								<Card
+									key={property.id}
+									className="border border-gray-200 hover:shadow-md transition-shadow duration-200"
+								>
 									<div className="relative">
 										{property.images?.length ? (
 											<img
@@ -395,37 +347,35 @@ export default function OwnerPropertiesPage() {
 											{property.status}
 										</Badge>
 									</div>
-
-									<CardHeader className="pb-3">
+									<CardHeader className="pb-2">
 										<div className="flex items-start justify-between">
 											<div>
-												<CardTitle className="text-lg font-semibold truncate max-w-[200px]">
+												<CardTitle className="text-base font-semibold truncate max-w-[100px] sm:max-w-[150px]">
 													{property.name}
 												</CardTitle>
-												<CardDescription className="flex items-center mt-1 truncate max-w-[200px]">
-													<MapPin className="h-4 w-4 mr-1 flex-shrink-0" />
+												<CardDescription className="flex items-center mt-1 truncate max-w-[80px] sm:max-w-[120px]">
+													<MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
 													{property.address}
 												</CardDescription>
 											</div>
 										</div>
 									</CardHeader>
-
-									<CardContent className="space-y-4">
-										<div className="grid grid-cols-3 gap-4 text-center">
+									<CardContent className="p-3 space-y-2">
+										<div className="grid grid-cols-3 gap-2 text-center">
 											<div>
 												<div className="flex items-center justify-center mb-1">
-													<Building className="h-4 w-4 text-gray-500" />
+													<Building className="h-3 w-3 text-gray-500" />
 												</div>
-												<p className="text-sm font-medium">
-													{formatNumber(property.totalUnits)}
+												<p className="text-sm font-medium truncate max-w-[30px] sm:max-w-[50px]">
+													{property.totalUnits}
 												</p>
 												<p className="text-xs text-gray-500">Total Units</p>
 											</div>
 											<div>
 												<div className="flex items-center justify-center mb-1">
-													<Users className="h-4 w-4 text-gray-500" />
+													<Users className="h-3 w-3 text-gray-500" />
 												</div>
-												<p className="text-sm font-medium">
+												<p className="text-sm font-medium truncate max-w-[30px] sm:max-w-[50px]">
 													{getOccupancyRate(totalOccupied, property.totalUnits)}
 													%
 												</p>
@@ -433,78 +383,77 @@ export default function OwnerPropertiesPage() {
 											</div>
 											<div>
 												<div className="flex items-center justify-center mb-1">
-													<DollarSign className="h-4 w-4 text-gray-500" />
+													<DollarSign className="h-3 w-3 text-gray-500" />
 												</div>
-												<p className="text-sm font-medium truncate max-w-[80px]">
-													{formatCurrency(revenue)}
+												<p className="text-sm font-medium truncate max-w-[30px] sm:max-w-[50px]">
+													{revenue.toLocaleString()} ETB
 												</p>
 												<p className="text-xs text-gray-500">Monthly Revenue</p>
 											</div>
 										</div>
-
-										<div className="flex space-x-2 pt-2">
+										<div className="flex space-x-2">
 											<Button
 												variant="outline"
 												size="sm"
-												className="flex-1 bg-transparent border-emerald-300 hover:bg-emerald-50"
+												className="flex-1 border-gray-300 hover:bg-gray-50"
 												onClick={() =>
 													router.push(
 														`/dashboard/owner/properties/${property.id}`
 													)
 												}
 											>
-												<Eye className="h-4 w-4 mr-1" />
+												<Eye className="h-3 w-3 mr-1" />
 												View Details
 											</Button>
 											<Button
 												variant="outline"
 												size="sm"
-												className="flex-1 bg-transparent border-emerald-300 hover:bg-emerald-50"
+												className="flex-1 border-gray-300 hover:bg-gray-50"
 												onClick={() =>
 													router.push(
 														`/dashboard/owner/properties/${property.id}/edit`
 													)
 												}
 											>
-												<Edit className="h-4 w-4 mr-1" />
+												<Edit className="h-3 w-3 mr-1" />
 												Edit
 											</Button>
 										</div>
 									</CardContent>
 								</Card>
-							</div>
-						);
-					})}
-				</div>
+							);
+						})}
+					</div>
 
-				{/* Empty State */}
-				{filteredProperties.length === 0 && (
-					<Card className="text-center py-12 bg-white/90 backdrop-blur-sm">
-						<CardContent>
-							<Building className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-							<h3 className="text-lg font-medium text-gray-900 mb-2">
-								No properties found
-							</h3>
-							<p className="text-gray-600 mb-4">
-								{searchTerm || filterStatus !== "all"
-									? "Try adjusting your search or filter criteria."
-									: "Get started by adding your first property."}
-							</p>
-							{!searchTerm && filterStatus === "all" && (
-								<Button
-									asChild
-									className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg"
-								>
-									<Link href="/dashboard/owner/properties/new">
-										<Plus className="h-4 w-4 mr-2" />
-										Add Property
-									</Link>
-								</Button>
-							)}
-						</CardContent>
-					</Card>
-				)}
-			</div>
+					{/* Empty State */}
+					{filteredProperties.length === 0 && (
+						<Card className="border border-gray-200 text-center py-6">
+							<CardContent>
+								<Building className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+								<h3 className="text-lg font-medium text-gray-900 mb-2">
+									No properties found
+								</h3>
+								<p className="text-gray-600 mb-4">
+									{searchTerm || filterStatus !== "all"
+										? "Try adjusting your search or filter criteria."
+										: "Get started by adding your first property."}
+								</p>
+								{!searchTerm && filterStatus === "all" && (
+									<Button
+										asChild
+										className="border-emerald-300 hover:bg-emerald-50 text-emerald-600"
+									>
+										<Link href="/dashboard/owner/properties/new">
+											<Plus className="h-4 w-4 mr-2" />
+											Add Property
+										</Link>
+									</Button>
+								)}
+							</CardContent>
+						</Card>
+					)}
+				</div>
+			)}
 		</DashboardLayout>
 	);
 }

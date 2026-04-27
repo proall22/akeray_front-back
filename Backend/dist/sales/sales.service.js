@@ -109,7 +109,11 @@ let SalesService = class SalesService {
             const titleTransferFee = saleWithRelations.agreement?.titleTransferFee ?? 0;
             const totalCost = salePrice + registrationFee + legalFee + titleTransferFee;
             const vatAmount = totalCost * 0.15;
-            await this.invoiceService.createInvoice(saleWithRelations.property.ownerId, {
+            const ownerId = saleWithRelations.property.ownerId;
+            if (!ownerId) {
+                throw new Error('Cannot create invoice: Property has no owner.');
+            }
+            await this.invoiceService.createInvoice(ownerId, {
                 tenantId: Number(saleWithRelations.tenantId),
                 propertyId: saleWithRelations.propertyId,
                 unitId: saleWithRelations.unitId ?? null,

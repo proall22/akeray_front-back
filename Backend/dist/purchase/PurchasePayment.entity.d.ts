@@ -12,4 +12,5 @@ export declare class PurchasePayment {
     date?: Date;
     createdAt: Date;
     rejectionReason: string | null;
+    uploadedDocuments?: string[];
 }

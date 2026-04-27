@@ -1,12 +1,10 @@
 "use client";
 
-import { useState ,useEffect} from "react";
+import { useState, useEffect } from "react";
 import {
 	FileText,
-	Download,
 	ArrowLeft,
 	CreditCard,
-	CheckCircle,
 	Calendar,
 	Building,
 	Upload,
@@ -27,258 +25,249 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useToast } from "@/hooks/use-toast";
 import api from "@/lib/api";
 
 interface Sale {
-  id: string;
-  propertyId: number;
-  unitId: number;
-  fullName: string;
-  phone: string;
-  email: string;
-  salePrice: number;
-  status: string;
-  property: {
-    id: number;
-    name: string;
-    address: string;
-    salePrice?: number;
-    squareMeters?: number;
-    yearBuilt: number;
-    type: string;
-    pricePerUnit: number;
-    bathrooms: number;
-    bedrooms: number;
-  };
-  unit?: {             
-    id: number;
-    name?: string;     
-    salePrice?: number; 
-   
-  };
-  agreement: {
-    closingDate: string;
-    titleTransferFee: number;
-    legalFee: number;
-    registrationFee: number;
-  };
+	unit: any;
+	id: string;
+	propertyId: number;
+	unitId?: number;
+	fullName: string;
+	phone: string;
+	email: string;
+	salePrice: number;
+	status: string;
+	property: {
+		id: number;
+		name: string;
+		address: string;
+		salePrice?: number;
+		squareMeters?: number;
+		yearBuilt: number;
+		type: string;
+		pricePerUnit: number;
+		bathrooms: number;
+		bedrooms: number;
+	};
+	agreement: {
+		closingDate: string;
+		titleTransferFee: number;
+		legalFee: number;
+		registrationFee: number;
+	};
 }
 
-
-const saleTerms = [
-  "Purchase price of 3,500,000 ETB for Unit 2B as specified in this agreement",
-  "Buyer responsible for title transfer fees, legal fees, and registration costs",
-  "Property sold 'as-is' with all existing fixtures and fittings included",
-  "Seller guarantees clear title and will provide all necessary documentation",
-  "Closing date scheduled for March 1, 2025, subject to financing approval",
-  "Property inspection period of 10 days from agreement signing",
-  "Buyer has right to withdraw within inspection period with full refund",
-  "All utilities and property taxes current as of closing date",
-  "Possession of property transferred upon full payment and title registration",
-  "Any disputes to be resolved through Ethiopian legal system and courts",
-];
+function formatCurrency(value: number | undefined): string {
+	return value !== undefined ? `${value.toLocaleString()} ETB` : "N/A";
+}
 
 export default function SaleAgreementPage() {
-  const params = useParams();
-  const router = useRouter();
-  const { toast } = useToast();
+	const params = useParams() as { id?: string; unitId?: string };
+	const router = useRouter();
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState("");
+	const [errors, setErrors] = useState<{
+		agreeToTerms?: string;
+		digitalSignature?: string;
+		confirmDetails?: string;
+		uploadedDocuments?: string;
+	}>({});
+	const [sales, setSales] = useState<Sale[]>([]);
+	const [formData, setFormData] = useState({
+		agreeToTerms: false,
+		digitalSignature: "",
+		confirmDetails: false,
+		uploadedDocuments: [] as File[],
+	});
 
-  const [sales, setSales] = useState<Sale[]>([]);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+	const sale = sales.find((s) => s.propertyId.toString() === params.id);
 
+	useEffect(() => {
+		async function fetchSales() {
+			const token =
+				localStorage.getItem("token") || localStorage.getItem("accessToken");
+			if (!token) {
+				setError("You must be logged in to view this data.");
+				setLoading(false);
+				return;
+			}
 
-  const [formData, setFormData] = useState({
-    agreeToTerms: false,
-    digitalSignature: "",
-    confirmDetails: false,
-    uploadedDocuments: [] as File[],
-	
-  });
+			try {
+				const response = await api.get<Sale[]>("/user/sales", {
+					headers: { Authorization: `Bearer ${token}` },
+				});
+				setSales(response.data);
+				setError("");
+			} catch (err: any) {
+				setError(
+					err.response?.data?.message || "Failed to load sale agreement data."
+				);
+			} finally {
+				setLoading(false);
+			}
+		}
 
-useEffect(() => {
-	
-  const fetchSales = async () => {
-    try {
-      const response = await api.get<Sale[]>("/user/sales"); 
-      setSales(response.data);
-    } catch (err) {
-      console.error("Error fetching sales:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+		fetchSales();
+	}, []);
 
-  fetchSales();
-}, []);
-const sale = sales.find((s) => s.propertyId.toString() === params.id);
+	const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+		const files = Array.from(e.target.files || []);
+		setFormData({
+			...formData,
+			uploadedDocuments: [...formData.uploadedDocuments, ...files],
+		});
+		setErrors((prev) => ({ ...prev, uploadedDocuments: "" }));
+	};
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    setFormData({
-      ...formData,
-      uploadedDocuments: [...formData.uploadedDocuments, ...files],
-    });
-  };
+	const handleChange = (
+		e:
+			| React.ChangeEvent<HTMLInputElement>
+			| { name: string; value: string | boolean }
+	) => {
+		const { name, value } = "target" in e ? e.target : e;
+		setFormData((prev) => ({ ...prev, [name]: value }));
+		setErrors((prev) => ({ ...prev, [name]: "" }));
+	};
 
-// const handleSubmit = async (e: React.FormEvent) => {
-//   e.preventDefault();
-//   setError("");
-//   setLoading(true);
+	const handleSubmit = async (e: React.FormEvent) => {
+		e.preventDefault();
+		setLoading(true);
+		setError("");
+		setErrors({});
 
-//   try {
-//     if (!formData.agreeToTerms || !formData.digitalSignature || !formData.confirmDetails) {
-//       setError("Please complete all required fields and agreements");
-//       setLoading(false);
-//       return;
-//     }
+		const newErrors: typeof errors = {};
+		if (!formData.agreeToTerms)
+			newErrors.agreeToTerms = "Please agree to the terms and conditions.";
+		if (!formData.digitalSignature.trim())
+			newErrors.digitalSignature = "Please enter your digital signature.";
+		if (!formData.confirmDetails)
+			newErrors.confirmDetails = "Please confirm the provided information.";
+		if (formData.uploadedDocuments.length === 0)
+			newErrors.uploadedDocuments = "Please upload at least one document.";
 
-//     if (!sale) {
-//       setError("Sale data not found for this property.");
-//       setLoading(false);
-//       return;
-//     }
+		if (Object.keys(newErrors).length > 0) {
+			setErrors(newErrors);
+			setLoading(false);
+			return;
+		}
 
-//     if (sale.status === "confirmed") {
-//       setError("This sale has already been confirmed.");
-//       setLoading(false);
-//       return;
-//     }
+		if (!sale) {
+			setError("Sale data not found for this property.");
+			setLoading(false);
+			return;
+		}
 
-//     if (sale.status !== "unpaid" && sale.status !== "pending") {
-//       setError("This sale is not available for confirmation.");
-//       setLoading(false);
-//       return;
-//     }
+		if (sale.status === "confirmed") {
+			setError("This sale has already been confirmed.");
+			setLoading(false);
+			return;
+		}
 
-//     const totalCost =
-//       sale.salePrice +
-//       sale.agreement.registrationFee +
-//       sale.agreement.legalFee +
-//       sale.agreement.titleTransferFee;
+		if (sale.status !== "unpaid" && sale.status !== "pending") {
+			setError("This sale is not available for confirmation.");
+			setLoading(false);
+			return;
+		}
 
-//     const payload = new FormData();
-//     payload.append("agreeToTerms", formData.agreeToTerms.toString());
-//     payload.append("digitalSignature", formData.digitalSignature);
-//     payload.append("confirmDetails", formData.confirmDetails.toString());
-//     payload.append("totalCost", totalCost.toString());
+		const token =
+			localStorage.getItem("token") || localStorage.getItem("accessToken");
+		if (!token) {
+			setError("You must be logged in.");
+			setLoading(false);
+			return;
+		}
 
-//     formData.uploadedDocuments.forEach((file) => {
-//       payload.append("uploadedDocuments", file, file.name);
-//     });
+		try {
+			const totalCost =
+				(sale.salePrice ?? 0) +
+				(sale.agreement?.registrationFee ?? 0) +
+				(sale.agreement?.legalFee ?? 0) +
+				(sale.agreement?.titleTransferFee ?? 0);
 
-//     await api.post(`/user/sales/${sale.id}/confirm`, payload, {
-//       headers: { "Content-Type": "multipart/form-data" },
-//     });
+			const data = new FormData();
+			data.append("agreeToTerms", String(formData.agreeToTerms));
+			data.append("digitalSignature", formData.digitalSignature);
+			data.append("confirmDetails", String(formData.confirmDetails));
+			data.append("totalCost", totalCost.toString());
+			formData.uploadedDocuments.forEach((file) =>
+				data.append("uploadedDocuments", file)
+			);
 
-//     toast({
-//       title: "Sale Agreement Signed Successfully!",
-//       description: `Your purchase agreement for ${sale.property.name} has been created.`,
-//     });
+			await api.patch(`/user/sales/${sale.id}/confirm`, data, {
+				headers: {
+					"Content-Type": "multipart/form-data",
+					Authorization: `Bearer ${token}`,
+				},
+			});
 
-//     router.push(`/dashboard/tenant/properties/${sale.propertyId}/purchase-payment`);
-//   } catch (err: any) {
-//     console.error("Sale confirmation error:", err);
+			router.push(
+				`/dashboard/tenant/properties/${sale.propertyId}/purchase-payment`
+			);
+		} catch (err: any) {
+			setError(
+				err.response?.data?.message || "Failed to submit the sale agreement."
+			);
+		} finally {
+			setLoading(false);
+		}
+	};
 
-//     const message =
-//       err.response?.data?.message || "Failed to submit the sale agreement.";
-//     setError(Array.isArray(message) ? message.join(', ') : message);
-//   } finally {
-//     setLoading(false);
-//   }
-// };
+	if (loading) {
+		return (
+			<DashboardLayout>
+				<div className="flex flex-col items-center justify-center h-[50vh]">
+					<Building className="h-12 w-12 text-gray-600 animate-spin" />
+					<p className="mt-4 text-sm text-gray-600">
+						Loading sale agreement details...
+					</p>
+				</div>
+			</DashboardLayout>
+		);
+	}
 
-const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setError("");
+	const totalCost = sale
+		? (sale.salePrice ?? 0) +
+		  (sale.agreement?.registrationFee ?? 0) +
+		  (sale.agreement?.legalFee ?? 0) +
+		  (sale.agreement?.titleTransferFee ?? 0)
+		: 0;
 
-  if (
-    !formData.agreeToTerms ||
-    !formData.digitalSignature ||
-    !formData.confirmDetails
-  ) {
-    setError("Please complete all required fields and agreements");
-    return;
-  }
-
-  if (formData.uploadedDocuments.length === 0) {
-    setError("Please upload at least one required document.");
-    return;
-  }
-
-  if (!sale) {
-    setError("Sale data not found for this property.");
-    return;
-  }
-
-  if (sale.status === "confirmed") {
-    setError("This sale has already been confirmed.");
-    return;
-  }
-
-  if (sale.status !== "unpaid" && sale.status !== "pending") {
-    setError("This sale has already been occupied by others Customer.");
-    return;
-  }
-
-  try {
-    // Calculate totalCost safely (handle missing agreement or salePrice)
-    const totalCost = 
-      (sale.salePrice ?? 0) +
-      (sale.agreement?.registrationFee ?? 0) +
-      (sale.agreement?.legalFee ?? 0) +
-      (sale.agreement?.titleTransferFee ?? 0);
-
-    const data = new FormData();
-    data.append("agreeToTerms", String(formData.agreeToTerms));
-    data.append("digitalSignature", formData.digitalSignature);
-    data.append("confirmDetails", String(formData.confirmDetails));
-    data.append("totalCost", totalCost.toString()); // <-- Add totalCost here
-
-    formData.uploadedDocuments.forEach((file) =>
-      data.append("uploadedDocuments", file)
-    );
-
-    await api.patch(`/user/sales/${sale.id}/confirm`, data, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-
-    toast({
-      title: "Sale Agreement Signed Successfully!",
-      description: `Your purchase agreement for ${sale.property.name} has been created.`,
-    });
-
-    router.push(`/dashboard/tenant/properties/${sale.propertyId}/purchase-payment`);
-  } catch (err: any) {
-    console.error(err);
-
-    const backendMessage =
-      err?.response?.data?.message || "Failed to submit the sale agreement.";
-
-    setError(backendMessage);
-  }
-};
-
-
-  const totalCost = sale
-    ? sale.salePrice + sale.agreement.registrationFee + sale.agreement.legalFee + sale.agreement.titleTransferFee
-    : 0;
-
+	const saleTerms = [
+		`Purchase price of ${formatCurrency(sale?.salePrice)} for ${
+			sale?.unit?.id ? `Unit ${sale.unit.id}` : sale?.property.name
+		} as specified in this agreement`,
+		"Buyer responsible for title transfer fees, legal fees, and registration costs",
+		"Property sold 'as-is' with all existing fixtures and fittings included",
+		"Seller guarantees clear title and will provide all necessary documentation",
+		`Closing date scheduled for ${
+			sale?.agreement?.closingDate
+				? new Date(sale.agreement.closingDate).toLocaleDateString()
+				: "TBD"
+		}, subject to financing approval`,
+		"Property inspection period of 10 days from agreement signing",
+		"Buyer has right to withdraw within inspection period with full refund",
+		"All utilities and property taxes current as of closing date",
+		"Possession of property transferred upon full payment and title registration",
+		"Any disputes to be resolved through Ethiopian legal system and courts",
+	];
 
 	return (
 		<DashboardLayout>
-			<div className="space-y-8">
+			<div className="space-y-4 p-4">
 				{/* Header */}
-				<div className="animate-in fade-in duration-1000">
-					<div className="flex items-center space-x-4 mb-6">
+				<div>
+					<div className="flex items-center space-x-2 mb-2">
 						<Button
 							variant="outline"
 							asChild
-							className="border-emerald-300 hover:bg-emerald-50"
+							className="border-gray-300 hover:bg-gray-50 text-sm"
 						>
 							<Link
-								href={`/dashboard/tenant/properties/${params.id}/buy`}
+								href={
+									params.unitId
+										? `/dashboard/tenant/properties/${params.id}/units/${params.unitId}/buy`
+										: `/dashboard/tenant/properties/${params.id}/buy`
+								}
 							>
 								<ArrowLeft className="h-4 w-4 mr-2" />
 								Back to Application
@@ -286,492 +275,468 @@ const handleSubmit = async (e: React.FormEvent) => {
 						</Button>
 					</div>
 					<div>
-						<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
+						<h1 className="text-lg font-semibold text-gray-900">
 							Digital Sale Agreement
 						</h1>
-						<p className="text-lg text-gray-600">
-							Review and sign your purchase agreement for Property{" "}
-						 {sale ? sale.property.name : "loading..."}
+						<p className="text-sm text-gray-600">
+							Review and sign your purchase agreement for{" "}
+							{sale ? sale.property.name : "Property"}
 						</p>
-						<p className="text-sm text-gray-500">
+						<p className="text-xs text-gray-500">
 							Complete the digital purchase agreement process
 						</p>
 					</div>
 				</div>
 
 				<form onSubmit={handleSubmit}>
-					<div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+					{error && (
+						<Alert variant="destructive" className="mb-4">
+							<AlertDescription className="text-xs">{error}</AlertDescription>
+						</Alert>
+					)}
+
+					<div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
 						{/* Main Content */}
-						<div className="xl:col-span-2 space-y-8">
+						<div className="xl:col-span-2 space-y-4">
 							{/* Sale Overview */}
-							<div
-								className="animate-in fade-in slide-in-from-left-4 duration-700 delay-300"
-								style={{ animationFillMode: "forwards" }}
-							>
-								<Card className="shadow-xl border-0 bg-gradient-to-r from-emerald-50 to-blue-50 backdrop-blur-sm">
-									<CardHeader>
-										<CardTitle className="flex items-center space-x-3 text-xl">
-											<Building className="h-6 w-6 text-emerald-600" />
-											<span>Purchase Agreement Overview</span>
-										</CardTitle>
-									</CardHeader>
-									<CardContent>
-										<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-											<div className="space-y-2">
-												<p className="text-sm font-medium text-gray-500">
-													Property & Unit
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+								<CardHeader>
+									<CardTitle className="flex items-center space-x-2 text-base font-medium text-gray-900">
+										<Building className="h-5 w-5 text-emerald-600" />
+										<span>Purchase Agreement Overview</span>
+									</CardTitle>
+								</CardHeader>
+								<CardContent className="p-3">
+									<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+										<div className="space-y-1">
+											<p className="text-xs font-medium text-gray-500">
+												Property & Unit
+											</p>
+											<p className="text-sm font-medium text-gray-900 truncate max-w-[150px]">
+												{sale?.property.name || "N/A"}
+											</p>
+											{sale?.unit?.id && (
+												<p className="text-xs text-gray-600 truncate max-w-[150px]">
+													Unit ID: {sale.unit.id}
 												</p>
-												<p className="text-lg font-semibold text-gray-900">
-													  {sale?.property.name}
-												</p>
-<p className="text-sm text-gray-600">
-  Property ID: 
-  <span className="bg-purple-100 text-purple-800 px-3 py-0.5 w-16 inline-block text-center rounded-full border border-purple-400 italic font-mono">
-    {sale?.property.id}
-  </span>
-</p>
-
-
-											</div>
-											<div className="space-y-2">
-												<p className="text-sm font-medium text-gray-500">
-													Sale Price
-												</p>
-												<p className="text-lg font-bold text-emerald-600">
-													{sale?.property?.salePrice ? sale.property.salePrice.toLocaleString() : "0"} ETB
-
-												</p>
-												<p className="text-sm text-gray-600">
-													{sale?.property.squareMeters?.toLocaleString()} ETB/sqm
-												</p>
-											</div>
-											<div className="space-y-2">
-												<p className="text-sm font-medium text-gray-500">
-													Property Details
-												</p>
-<p className="text-sm text-gray-600">
-  <span className="text-yellow-500 font-semibold">{sale?.property.bedrooms}</span> bedRooms<br />
-  <span className="text-yellow-500 font-semibold">{sale?.property.bathrooms}</span> bathRooms
-</p>
-
-
-											</div>
-											<div className="space-y-2">
-												<p className="text-sm font-medium text-gray-500">
-													Closing Date
-												</p>
-												{sale?.agreement?.closingDate && (
-  <p className="text-lg font-bold text-blue-600">
-    {new Date(sale.agreement.closingDate).toLocaleDateString()}
-  </p>
-)}
-
-												<p className="text-sm text-gray-600">Expected</p>
-											</div>
-										</div>
-									</CardContent>
-								</Card>
-							</div>
-
-							{/* Sale Terms */}
-							<div
-								className="animate-in fade-in slide-in-from-left-4 duration-700 delay-600"
-								style={{ animationFillMode: "forwards" }}
-							>
-								<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
-									<CardHeader>
-										<CardTitle className="text-xl font-bold text-gray-900">
-											Sale Terms & Conditions
-										</CardTitle>
-										<CardDescription>
-											Please read all terms carefully before signing
-										</CardDescription>
-									</CardHeader>
-									<CardContent>
-										<div className="space-y-4 max-h-96 overflow-y-auto">
-											{saleTerms.map((term, index) => (
-												<div
-													key={index}
-													className="flex items-start space-x-3 p-3 rounded-xl bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100"
-												>
-													<div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-														<span className="text-xs font-bold text-blue-600">
-															{index + 1}
-														</span>
-													</div>
-													<p className="text-sm text-gray-700 leading-relaxed">
-														{term}
-													</p>
-												</div>
-											))}
-										</div>
-
-										<div className="mt-6 pt-6 border-t">
-											<div className="flex items-start space-x-3">
-												<Checkbox
-													id="agreeToTerms"
-													checked={formData.agreeToTerms}
-													onCheckedChange={(checked) =>
-														setFormData({
-															...formData,
-															agreeToTerms: checked as boolean,
-														})
-													}
-													className="mt-1"
-												/>
-												<Label
-													htmlFor="agreeToTerms"
-													className="text-sm text-gray-700 cursor-pointer leading-relaxed"
-												>
-													I have read, understood, and agree to all the sale
-													terms and conditions listed above. I acknowledge that
-													this constitutes a legally binding purchase agreement.
-												</Label>
-											</div>
-										</div>
-									</CardContent>
-								</Card>
-							</div>
-
-							{/* Document Upload */}
-							<div
-								className="animate-in fade-in slide-in-from-left-4 duration-700 delay-900"
-								style={{ animationFillMode: "forwards" }}
-							>
-								<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
-									<CardHeader>
-										<CardTitle className="text-xl font-bold text-gray-900">
-											Required Documents
-										</CardTitle>
-										<CardDescription>
-											Upload necessary documents for the purchase
-										</CardDescription>
-									</CardHeader>
-									<CardContent className="space-y-6">
-										<div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-emerald-400 transition-colors">
-											<Upload className="mx-auto h-10 w-10 text-gray-400 mb-3" />
-											<div className="space-y-2">
-												<p className="text-sm font-medium text-gray-700">
-													Upload Supporting Documents
-												</p>
-												<p className="text-xs text-gray-500">
-													ID copy, income proof, bank statements (PDF, JPG, PNG)
-												</p>
-												<input
-													type="file"
-													id="documents"
-													accept=".pdf,.jpg,.jpeg,.png"
-													multiple
-													onChange={handleFileUpload}
-													className="hidden"
-												/>
-												<Button
-													type="button"
-													variant="outline"
-													onClick={() =>
-														document.getElementById("documents")?.click()
-													}
-													className="border-emerald-300 hover:bg-emerald-50"
-												>
-													<Upload className="h-4 w-4 mr-2" />
-													Choose Documents
-												</Button>
-											</div>
-										</div>
-
-										{formData.uploadedDocuments.length > 0 && (
-											<div>
-												<p className="text-sm font-medium text-gray-700 mb-3">
-													Uploaded Documents (
-													{formData.uploadedDocuments.length})
-												</p>
-												<div className="space-y-2">
-													{formData.uploadedDocuments.map((doc, index) => (
-														<div
-															key={index}
-															className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-														>
-															<span className="text-sm text-gray-700">
-																{doc.name}
-															</span>
-															<Badge className="bg-emerald-100 text-emerald-800">
-																Uploaded
-															</Badge>
-														</div>
-													))}
-												</div>
-											</div>
-										)}
-									</CardContent>
-								</Card>
-							</div>
-
-							{/* Digital Signature */}
-							<div
-								className="animate-in fade-in slide-in-from-left-4 duration-700 delay-1200"
-								style={{ animationFillMode: "forwards" }}
-							>
-								<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
-									<CardHeader>
-										<CardTitle className="text-xl font-bold text-gray-900">
-											Digital Signature
-										</CardTitle>
-										<CardDescription>
-											Sign the purchase agreement digitally
-										</CardDescription>
-									</CardHeader>
-									<CardContent className="space-y-6">
-										{error && (
-											<Alert variant="destructive">
-												<AlertDescription>{error}</AlertDescription>
-											</Alert>
-										)}
-
-										<div className="space-y-2">
-											<Label
-												htmlFor="digitalSignature"
-												className="text-sm font-semibold text-gray-700"
-											>
-												Type Your Full Name as Digital Signature *
-											</Label>
-											<div className="relative">
-												<input
-													id="digitalSignature"
-													type="text"
-													placeholder="Type your full name here"
-													className="w-full h-16 px-4 text-2xl font-script border-2 border-gray-300 rounded-xl focus:border-emerald-500 focus:outline-none bg-gradient-to-r from-blue-50 to-emerald-50"
-													value={formData.digitalSignature}
-													onChange={(e) =>
-														setFormData({
-															...formData,
-															digitalSignature: e.target.value,
-														})
-													}
-													required
-												/>
-											</div>
-											<p className="text-xs text-gray-500">
-												By typing your name above, you agree that this serves as
-												your legal digital signature for this purchase agreement
+											)}
+											<p className="text-xs text-gray-600 truncate max-w-[150px]">
+												Property ID: {sale?.property.id || "N/A"}
 											</p>
 										</div>
+										<div className="space-y-1">
+											<p className="text-xs font-medium text-gray-500">
+												Sale Price
+											</p>
+											<p className="text-sm font-medium text-emerald-600 truncate max-w-[150px]">
+												{formatCurrency(sale?.salePrice)}
+											</p>
+											<p className="text-xs text-gray-600 truncate max-w-[150px]">
+												{formatCurrency(
+													sale?.property.squareMeters
+														? sale.salePrice / sale.property.squareMeters
+														: undefined
+												)}
+												/sqm
+											</p>
+										</div>
+										<div className="space-y-1">
+											<p className="text-xs font-medium text-gray-500">
+												Property Details
+											</p>
+											<p className="text-xs text-gray-600">
+												<span className="text-yellow-600 font-medium">
+													{sale?.property.bedrooms || "N/A"}
+												</span>{" "}
+												Bedrooms
+											</p>
+											<p className="text-xs text-gray-600">
+												<span className="text-yellow-600 font-medium">
+													{sale?.property.bathrooms || "N/A"}
+												</span>{" "}
+												Bathrooms
+											</p>
+										</div>
+										<div className="space-y-1">
+											<p className="text-xs font-medium text-gray-500">
+												Closing Date
+											</p>
+											<p className="text-sm font-medium text-blue-600 truncate max-w-[150px]">
+												{sale?.agreement?.closingDate
+													? new Date(
+															sale.agreement.closingDate
+													  ).toLocaleDateString()
+													: "TBD"}
+											</p>
+											<p className="text-xs text-gray-600">Expected</p>
+										</div>
+									</div>
+								</CardContent>
+							</Card>
 
-										<div className="flex items-start space-x-3">
+							{/* Sale Terms */}
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+								<CardHeader>
+									<CardTitle className="text-base font-medium text-gray-900">
+										Sale Terms & Conditions
+									</CardTitle>
+									<CardDescription className="text-xs text-gray-600">
+										Please read all terms carefully before signing
+									</CardDescription>
+								</CardHeader>
+								<CardContent className="p-3 space-y-3">
+									<div className="space-y-2 max-h-96 overflow-y-auto">
+										{saleTerms.map((term, index) => (
+											<div
+												key={index}
+												className="flex items-start space-x-2 p-2 rounded-lg bg-blue-50 border border-blue-100"
+											>
+												<div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+													<span className="text-xs font-medium text-blue-600">
+														{index + 1}
+													</span>
+												</div>
+												<p className="text-xs text-gray-700 leading-relaxed truncate max-w-[300px]">
+													{term}
+												</p>
+											</div>
+										))}
+									</div>
+									<div className="pt-3 border-t border-gray-200">
+										<div className="flex items-start space-x-2">
 											<Checkbox
-												id="confirmDetails"
-												checked={formData.confirmDetails}
+												id="agreeToTerms"
+												name="agreeToTerms"
+												checked={formData.agreeToTerms}
 												onCheckedChange={(checked) =>
-													setFormData({
-														...formData,
-														confirmDetails: checked as boolean,
+													handleChange({
+														name: "agreeToTerms",
+														value: checked as boolean,
 													})
 												}
 												className="mt-1"
 											/>
 											<Label
-												htmlFor="confirmDetails"
-												className="text-sm text-gray-700 cursor-pointer leading-relaxed"
+												htmlFor="agreeToTerms"
+												className="text-xs text-gray-700 cursor-pointer leading-relaxed"
 											>
-												I confirm that all information provided in this
-												application is accurate and complete. I understand that
-												any false information may result in purchase agreement
-												termination and legal consequences.
+												I have read, understood, and agree to all the sale terms
+												and conditions listed above. I acknowledge that this
+												constitutes a legally binding purchase agreement.
 											</Label>
 										</div>
-									</CardContent>
-								</Card>
-							</div>
+										{errors.agreeToTerms && (
+											<p className="text-xs text-red-600">
+												{errors.agreeToTerms}
+											</p>
+										)}
+									</div>
+								</CardContent>
+							</Card>
+
+							{/* Document Upload */}
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+								<CardHeader>
+									<CardTitle className="text-base font-medium text-gray-900">
+										Required Documents
+									</CardTitle>
+									<CardDescription className="text-xs text-gray-600">
+										Upload necessary documents for the purchase
+									</CardDescription>
+								</CardHeader>
+								<CardContent className="p-3 space-y-3">
+									<div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-emerald-400 transition-shadow duration-200">
+										<Upload className="mx-auto h-8 w-8 text-gray-400 mb-2" />
+										<div className="space-y-1">
+											<p className="text-xs font-medium text-gray-700">
+												Upload Supporting Documents
+											</p>
+											<p className="text-xs text-gray-600">
+												ID copy, income proof, bank statements (PDF, JPG, PNG)
+											</p>
+											{errors.uploadedDocuments && (
+												<p className="text-xs text-red-600">
+													{errors.uploadedDocuments}
+												</p>
+											)}
+											<input
+												type="file"
+												id="documents"
+												accept=".pdf,.jpg,.jpeg,.png"
+												multiple
+												onChange={handleFileUpload}
+												className="hidden"
+											/>
+											<Button
+												type="button"
+												variant="outline"
+												onClick={() =>
+													document.getElementById("documents")?.click()
+												}
+												className="border-gray-300 hover:bg-emerald-50 text-sm mt-2"
+											>
+												<Upload className="h-4 w-4 mr-2" />
+												Choose Documents
+											</Button>
+										</div>
+									</div>
+									{formData.uploadedDocuments.length > 0 && (
+										<div>
+											<p className="text-xs font-medium text-gray-700 mb-2">
+												Uploaded Documents ({formData.uploadedDocuments.length})
+											</p>
+											<div className="space-y-1">
+												{formData.uploadedDocuments.map((doc, index) => (
+													<div
+														key={index}
+														className="flex items-center justify-between p-2 bg-gray-50 rounded-lg"
+													>
+														<span className="text-xs text-gray-700 truncate max-w-[200px]">
+															{doc.name}
+														</span>
+														<Badge className="bg-emerald-100 text-emerald-800 text-xs">
+															Uploaded
+														</Badge>
+													</div>
+												))}
+											</div>
+										</div>
+									)}
+								</CardContent>
+							</Card>
+
+							{/* Digital Signature */}
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+								<CardHeader>
+									<CardTitle className="text-base font-medium text-gray-900">
+										Digital Signature
+									</CardTitle>
+									<CardDescription className="text-xs text-gray-600">
+										Sign the purchase agreement digitally
+									</CardDescription>
+								</CardHeader>
+								<CardContent className="p-3 space-y-3">
+									<div className="space-y-1">
+										<Label
+											htmlFor="digitalSignature"
+											className="text-xs font-medium text-gray-700"
+										>
+											Type Your Full Name as Digital Signature *
+										</Label>
+										{errors.digitalSignature && (
+											<p className="text-xs text-red-600">
+												{errors.digitalSignature}
+											</p>
+										)}
+										<Input
+											id="digitalSignature"
+											name="digitalSignature"
+											type="text"
+											placeholder="Type your full name here"
+											className="border-gray-300 focus:border-emerald-500 bg-gray-50 text-sm"
+											value={formData.digitalSignature}
+											onChange={handleChange}
+											required
+										/>
+										<p className="text-xs text-gray-600">
+											By typing your name above, you agree that this serves as
+											your legal digital signature for this purchase agreement
+										</p>
+									</div>
+									<div className="flex items-start space-x-2">
+										<Checkbox
+											id="confirmDetails"
+											name="confirmDetails"
+											checked={formData.confirmDetails}
+											onCheckedChange={(checked) =>
+												handleChange({
+													name: "confirmDetails",
+													value: checked as boolean,
+												})
+											}
+											className="mt-1"
+										/>
+										<Label
+											htmlFor="confirmDetails"
+											className="text-xs text-gray-700 cursor-pointer leading-relaxed"
+										>
+											I confirm that all information provided in this
+											application is accurate and complete. I understand that
+											any false information may result in purchase agreement
+											termination and legal consequences.
+										</Label>
+									</div>
+									{errors.confirmDetails && (
+										<p className="text-xs text-red-600">
+											{errors.confirmDetails}
+										</p>
+									)}
+								</CardContent>
+							</Card>
 						</div>
 
 						{/* Sidebar */}
-						<div className="xl:col-span-1 space-y-8">
+						<div className="xl:col-span-1 space-y-4">
 							{/* Cost Summary */}
-							<div
-								className="animate-in fade-in slide-in-from-right-4 duration-700 delay-600"
-								style={{ animationFillMode: "forwards" }}
-							>
-								<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm sticky top-8">
-									<CardHeader>
-										<CardTitle className="text-xl font-bold text-gray-900">
-											Cost Summary
-										</CardTitle>
-										<CardDescription>
-											Total cost breakdown for purchase
-										</CardDescription>
-									</CardHeader>
-									<CardContent className="space-y-4">
-										<div className="space-y-3">
-											<div className="flex justify-between items-center p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-												<span className="text-sm font-medium text-emerald-700">
-													Sale Price:
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200 sticky top-4">
+								<CardHeader>
+									<CardTitle className="text-base font-medium text-gray-900">
+										Cost Summary
+									</CardTitle>
+									<CardDescription className="text-xs text-gray-600">
+										Total cost breakdown for purchase
+									</CardDescription>
+								</CardHeader>
+								<CardContent className="p-3 space-y-2">
+									<div className="space-y-1">
+										<div className="flex justify-between items-center p-2 rounded-lg bg-emerald-50 border border-emerald-100">
+											<span className="text-xs font-medium text-emerald-700">
+												Sale Price:
+											</span>
+											<span className="text-xs font-medium text-emerald-600 truncate max-w-[150px]">
+												{formatCurrency(sale?.salePrice)}
+											</span>
+										</div>
+										<div className="flex justify-between items-center p-2 rounded-lg bg-blue-50 border border-blue-100">
+											<span className="text-xs font-medium text-blue-700">
+												Title Transfer Fee:
+											</span>
+											<span className="text-xs font-medium text-blue-600 truncate max-w-[150px]">
+												{formatCurrency(sale?.agreement?.titleTransferFee)}
+											</span>
+										</div>
+										<div className="flex justify-between items-center p-2 rounded-lg bg-purple-50 border border-purple-100">
+											<span className="text-xs font-medium text-purple-700">
+												Legal Fee:
+											</span>
+											<span className="text-xs font-medium text-purple-600 truncate max-w-[150px]">
+												{formatCurrency(sale?.agreement?.legalFee)}
+											</span>
+										</div>
+										<div className="flex justify-between items-center p-2 rounded-lg bg-orange-50 border border-orange-100">
+											<span className="text-xs font-medium text-orange-700">
+												Registration Fee:
+											</span>
+											<span className="text-xs font-medium text-orange-600 truncate max-w-[150px]">
+												{formatCurrency(sale?.agreement?.registrationFee)}
+											</span>
+										</div>
+										<div className="border-t pt-2 mt-2 border-gray-200">
+											<div className="flex justify-between items-center p-2 rounded-lg bg-purple-50 border border-purple-100">
+												<span className="text-xs font-medium text-gray-900">
+													Total Cost:
 												</span>
-												<span className="font-semibold text-emerald-600">
-													{sale?.property?.salePrice ? sale.property.salePrice.toLocaleString() : "0"} ETB
+												<span className="text-xs font-medium text-purple-600 truncate max-w-[150px]">
+													{formatCurrency(totalCost)}
 												</span>
-											</div>
-
-											<div className="flex justify-between items-center p-3 rounded-xl bg-blue-50 border border-blue-200">
-												<span className="text-sm font-medium text-blue-700">
-													Title Transfer Fee:
-												</span>
-												<span className="font-semibold text-blue-600">
-  {sale?.agreement?.titleTransferFee?.toLocaleString()} ETB
-</span>
-
-											</div>
-
-											<div className="flex justify-between items-center p-3 rounded-xl bg-purple-50 border border-purple-200">
-												<span className="text-sm font-medium text-purple-700">
-													Legal Fee:
-												</span>
-												<span className="font-semibold text-purple-600">
-  {sale?.agreement?.legalFee?.toLocaleString()} ETB
-</span>
-
-											</div>
-
-											<div className="flex justify-between items-center p-3 rounded-xl bg-orange-50 border border-orange-200">
-												<span className="text-sm font-medium text-orange-700">
-													Registration Fee:
-												</span>
-												<span className="font-semibold text-orange-600">
-  {sale?.agreement?.registrationFee?.toLocaleString()} ETB
-</span>
-
-											</div>
-
-											<div className="border-t pt-3">
-												<div className="flex justify-between items-center p-4 rounded-xl bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200">
-													<span className="text-lg font-bold text-gray-900">
-														Total Cost:
-													</span>
-													<span className="text-2xl font-bold text-purple-600">
-														{totalCost.toLocaleString()} ETB
-													</span>
-												</div>
 											</div>
 										</div>
-
-										<div className="bg-yellow-50 p-4 rounded-xl border border-yellow-200">
-											<h4 className="font-semibold text-yellow-800 mb-2">
-												Important Notes
-											</h4>
-											<ul className="text-yellow-700 text-sm space-y-1">
-												<li>• Payment required within 48 hours of signing</li>
-												<li>• Property inspection period: 10 days</li>
-												<li>• Title transfer upon full payment</li>
-												<li>• Legal documentation provided</li>
-											</ul>
-										</div>
-									</CardContent>
-								</Card>
-							</div>
+									</div>
+									<div className="bg-yellow-50 p-2 rounded-lg border border-yellow-100">
+										<h4 className="text-xs font-medium text-yellow-800 mb-1">
+											Important Notes
+										</h4>
+										<ul className="text-xs text-yellow-700 space-y-1">
+											<li>• Payment required within 48 hours of signing</li>
+											<li>• Property inspection period: 10 days</li>
+											<li>• Title transfer upon full payment</li>
+											<li>• Legal documentation provided</li>
+										</ul>
+									</div>
+								</CardContent>
+							</Card>
 
 							{/* Next Steps */}
-							<div
-								className="animate-in fade-in slide-in-from-right-4 duration-700 delay-900"
-								style={{ animationFillMode: "forwards" }}
-							>
-								<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
-									<CardHeader>
-										<CardTitle className="text-xl font-bold text-gray-900">
-											After Signing
-										</CardTitle>
-										<CardDescription>What happens next</CardDescription>
-									</CardHeader>
-									<CardContent>
-										<div className="space-y-4">
-											<div className="flex items-start space-x-3">
-												<div className="w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center flex-shrink-0">
-													<span className="text-white font-bold text-sm">
-														1
-													</span>
-												</div>
-												<div>
-													<p className="font-medium text-gray-900">
-														Payment Processing
-													</p>
-													<p className="text-sm text-gray-600">
-														Complete payment for purchase price and fees
-													</p>
-												</div>
-											</div>
-											<div className="flex items-start space-x-3">
-												<div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
-													<span className="text-white font-bold text-sm">
-														2
-													</span>
-												</div>
-												<div>
-													<p className="font-medium text-gray-900">
-														Property Inspection
-													</p>
-													<p className="text-sm text-gray-600">
-														10-day inspection period begins
-													</p>
-												</div>
-											</div>
-											<div className="flex items-start space-x-3">
-												<div className="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0">
-													<span className="text-white font-bold text-sm">
-														3
-													</span>
-												</div>
-												<div>
-													<p className="font-medium text-gray-900">
-														Title Transfer
-													</p>
-													<p className="text-sm text-gray-600">
-														Legal title transfer and ownership registration
-													</p>
-												</div>
-											</div>
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+								<CardHeader>
+									<CardTitle className="text-base font-medium text-gray-900">
+										After Signing
+									</CardTitle>
+									<CardDescription className="text-xs text-gray-600">
+										What happens next
+									</CardDescription>
+								</CardHeader>
+								<CardContent className="p-3 space-y-2">
+									<div className="flex items-start space-x-2">
+										<div className="w-6 h-6 bg-emerald-600 rounded-full flex items-center justify-center flex-shrink-0">
+											<span className="text-xs font-medium text-white">1</span>
 										</div>
-									</CardContent>
-								</Card>
-							</div>
+										<div>
+											<p className="text-xs font-medium text-gray-700">
+												Payment Processing
+											</p>
+											<p className="text-xs text-gray-600">
+												Complete payment for purchase price and fees
+											</p>
+										</div>
+									</div>
+									<div className="flex items-start space-x-2">
+										<div className="w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
+											<span className="text-xs font-medium text-white">2</span>
+										</div>
+										<div>
+											<p className="text-xs font-medium text-gray-700">
+												Property Inspection
+											</p>
+											<p className="text-xs text-gray-600">
+												10-day inspection period begins
+											</p>
+										</div>
+									</div>
+									<div className="flex items-start space-x-2">
+										<div className="w-6 h-6 bg-purple-600 rounded-full flex items-center justify-center flex-shrink-0">
+											<span className="text-xs font-medium text-white">3</span>
+										</div>
+										<div>
+											<p className="text-xs font-medium text-gray-700">
+												Title Transfer
+											</p>
+											<p className="text-xs text-gray-600">
+												Legal title transfer and ownership registration
+											</p>
+										</div>
+									</div>
+								</CardContent>
+							</Card>
 						</div>
 					</div>
 
 					{/* Submit Button */}
-					<div
-						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1200"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<div className="flex justify-end space-x-4 mt-8">
-							<Button
-								type="button"
-								variant="outline"
-								asChild
-								className="border-gray-300 hover:bg-gray-50"
+					<div className="flex justify-end space-x-2 mt-4">
+						<Button
+							type="button"
+							variant="outline"
+							asChild
+							className="border-gray-300 hover:bg-gray-50 text-sm"
+						>
+							<Link
+								href={
+									params.unitId
+										? `/dashboard/tenant/properties/${params.id}/units/${params.unitId}/buy`
+										: `/dashboard/tenant/properties/${params.id}/buy`
+								}
 							>
-								<Link
-									href={`/dashboard/tenant/properties/${params.id}/buy`}
-								>
-									Cancel
-								</Link>
-							</Button>
-							<Button
-  type="submit"
-  className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
-  disabled={loading}
->
-  {loading ? (
-    <div className="flex items-center space-x-3">
-      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-      <span>Processing Agreement...</span>
-    </div>
-  ) : (
-    <div className="flex items-center space-x-3">
-      <FileText className="h-5 w-5" />
-      <span>Sign Agreement & Proceed to Payment</span>
-    </div>
-  )}
-</Button>
-
-						</div>
+								Cancel
+							</Link>
+						</Button>
+						<Button
+							type="submit"
+							className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm"
+							disabled={loading}
+						>
+							{loading ? (
+								<div className="flex items-center space-x-2">
+									<div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+									<span>Processing Agreement...</span>
+								</div>
+							) : (
+								<div className="flex items-center space-x-2">
+									<FileText className="h-4 w-4" />
+									<span>Sign Agreement & Proceed to Payment</span>
+								</div>
+							)}
+						</Button>
 					</div>
-			
 				</form>
 			</div>
 		</DashboardLayout>

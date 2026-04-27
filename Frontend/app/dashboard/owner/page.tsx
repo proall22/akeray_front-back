@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import { Building, DollarSign, TrendingUp, Users } from "lucide-react";
-
 import {
 	Card,
 	CardContent,
@@ -17,7 +16,6 @@ import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import api from "@/lib/api";
-
 import {
 	AlertCircle,
 	CheckCircle,
@@ -43,7 +41,7 @@ interface Activity {
 	id: number | string;
 	type: string;
 	message: string;
-	date?: string; 
+	date?: string;
 	status: ActivityStatus;
 	amount?: string;
 	cost?: string;
@@ -104,27 +102,12 @@ interface Payment {
 	status: "paid" | "pending" | "overdue" | "partial" | string;
 }
 
-function formatNumber(num: number): string {
-	if (num >= 1e9) return (num / 1e9).toFixed(1) + "B";
-	if (num >= 1e6) return (num / 1e6).toFixed(1) + "M";
-	if (num >= 1e3) return (num / 1e3).toFixed(1) + "k";
-	return num.toString();
+interface User {
+	firstname: string;
+	lastname: string;
+	email: string;
+	role: string;
 }
-
-function formatCurrency(value: number | string): string {
-	const num =
-		typeof value === "string" ? parseFloat(value.replace(/\D/g, "")) : value;
-	if (isNaN(num)) return "0 ETB";
-	return `${formatNumber(num)} ETB`;
-}
-
-function parseRelativeTime(dateStr?: string): number {
-	if (!dateStr || typeof dateStr !== "string") return 0; 
-	const date = new Date(dateStr);
-	if (isNaN(date.getTime())) return 0; 
-	return date.getTime(); 
-}
-
 function formatDate(dateStr?: string): string {
 	if (!dateStr || typeof dateStr !== "string") return "Unknown time";
 	const date = new Date(dateStr);
@@ -136,13 +119,6 @@ function formatDate(dateStr?: string): string {
 		hour: "2-digit",
 		minute: "2-digit",
 	}).format(date);
-}
-
-interface User {
-	firstname: string;
-	lastname: string;
-	email: string;
-	role: string;
 }
 
 export default function OwnerDashboard() {
@@ -165,7 +141,7 @@ export default function OwnerDashboard() {
 	const params = useParams();
 	const ownerId = params.ownerId;
 	const [error, setError] = useState<string | null>(null);
-	const [loading, setLoading] = useState(false);
+	const [loading, setLoading] = useState(true);
 	const MAX_VISIBLE = 4;
 
 	useEffect(() => {
@@ -204,7 +180,8 @@ export default function OwnerDashboard() {
 
 				setProperties(propertiesResp.data);
 				const sortedActivities = activitiesResp.data.sort(
-					(a, b) => parseRelativeTime(b.date) - parseRelativeTime(a.date)
+					(a, b) =>
+						new Date(b.date || "").getTime() - new Date(a.date || "").getTime()
 				);
 				setRecentActivities(sortedActivities);
 				const sortedPerformance = performanceResp.data.sort(
@@ -268,13 +245,16 @@ export default function OwnerDashboard() {
 	);
 
 	const totalRevenue = totalMonthlyRent - totalPricePerUnit;
-	const revenuePercentage = (totalRevenue / 100000).toFixed(2);
+	const revenuePercentage =
+		totalRevenue > 0
+			? Math.round((totalRevenue / (stats.totalRevenue || 1)) * 100)
+			: 0;
 
 	const statsCards = [
 		{
 			title: "My Properties",
-			value: formatNumber(stats.myPropertiesCount),
-			change: `+${formatNumber(stats.myPropertiesCount)} this month`,
+			value: stats.myPropertiesCount.toLocaleString(),
+			change: `+${stats.myPropertiesCount.toLocaleString()} this month`,
 			changeType: "positive",
 			icon: Building,
 			color: "text-emerald-600",
@@ -284,7 +264,7 @@ export default function OwnerDashboard() {
 		},
 		{
 			title: "Total Revenue",
-			value: formatCurrency(totalRevenue),
+			value: totalRevenue.toLocaleString() + " ETB",
 			change: `${revenuePercentage}% this month`,
 			changeType: totalRevenue < 0 ? "negative" : "positive",
 			icon: DollarSign,
@@ -306,8 +286,8 @@ export default function OwnerDashboard() {
 		},
 		{
 			title: "Active Tenants",
-			value: formatNumber(paidTenantCount),
-			change: `+${formatNumber(paidTenantCount)} this month`,
+			value: paidTenantCount.toLocaleString(),
+			change: `+${paidTenantCount.toLocaleString()} this month`,
 			changeType: "positive",
 			icon: Users,
 			color: "text-orange-600",
@@ -323,377 +303,341 @@ export default function OwnerDashboard() {
 	return (
 		<DashboardLayout>
 			{loading ? (
-				<div className="flex flex-col items-center justify-center h-[50vh]">
-					<Clock className="h-12 w-12 text-emerald-600 animate-spin" />
-					<p className="mt-4 text-lg text-gray-600">
-						Loading your dashboard...
+				<div className="flex flex-col items-center justify-center h-[50vh] bg-background">
+					<div className="w-12 h-12 border-4 border-primaryBlue-100 border-t-primaryBlue-600 rounded-full animate-spin"></div>
+					<p className="mt-4 text-sm text-foreground/60 font-bold animate-pulse">
+						Synchronizing portfolio data...
 					</p>
 				</div>
 			) : error ? (
 				<div className="flex flex-col items-center justify-center h-[50vh]">
-					<AlertCircle className="h-12 w-12 text-red-500" />
-					<p className="mt-4 text-lg text-red-600">{error}</p>
+					<AlertCircle className="h-12 w-12 text-red-600" />
+					<p className="mt-4 text-sm text-red-600">{error}</p>
 				</div>
 			) : (
-				<div className="space-y-8">
+				<div className="space-y-6 p-4">
 					{/* Header */}
-					<div className="animate-in fade-in duration-1000">
-						<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-							<div>
-								<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
-									Property Owner Dashboard
-								</h1>
-								<p className="text-lg text-gray-600">
-									Welcome back{user?.firstname ? `, ${user.firstname}` : ""}!
-									Here's your property portfolio overview.
-								</p>
-								<p className="text-sm text-gray-500">
-									Track your investments and maximize your rental income.
-								</p>
-							</div>
-							<div className="flex flex-col sm:flex-row gap-3">
-								<Button
-									asChild
-									className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
-								>
-									<Link href={`/dashboard/owner/properties/new`}>
-										<Plus className="h-4 w-4 mr-2" />
-										Add Property
-									</Link>
-								</Button>
-								<Button
-									variant="outline"
-									asChild
-									className="!border-emerald-300 hover:bg-emerald-50 bg-transparent"
-								>
-									<Link href="/dashboard/owner/reports">
-										<FileText className="h-4 w-4 mr-2" />
-										View Reports
-									</Link>
-								</Button>
-							</div>
+					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+						<div>
+							<h1 className="text-xl font-bold text-foreground">
+								Property Portfolio Overview
+							</h1>
+							<p className="text-sm text-muted-foreground font-medium">
+								Welcome back{user?.firstname ? `, ${user.firstname}` : ""}! Here's how your investments are performing.
+							</p>
+							<p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-bold">
+								Real Estate Intelligence • Addis Ababa
+							</p>
+						</div>
+						<div className="flex flex-col sm:flex-row gap-3">
+							<Button className="bg-primaryBlue-600 hover:bg-primaryBlue-700 text-white rounded-xl shadow-lg shadow-primaryBlue-500/20" asChild>
+								<Link href={`/dashboard/owner/properties/new`}>
+									<Plus className="h-4 w-4 mr-2" />
+									Add Property
+								</Link>
+							</Button>
+							<Button
+								variant="outline"
+								className="border-border bg-card hover:bg-muted text-foreground rounded-xl"
+								asChild
+							>
+								<Link href="/dashboard/owner/reports">
+									<FileText className="h-4 w-4 mr-2" />
+									View Analytics
+								</Link>
+							</Button>
 						</div>
 					</div>
 
 					{/* Stats Cards */}
-					<div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 						{statsCards.map((stat, index) => (
-							<div
+							<Card
 								key={index}
-								className="animate-in fade-in slide-in-from-bottom-4 duration-700"
-								style={{
-									animationDelay: `${index * 150 + 300}ms`,
-									animationFillMode: "forwards",
-								}}
+								className="bg-card border-border shadow-xl hover:shadow-2xl transition-all duration-300 rounded-3xl overflow-hidden group"
 							>
-								<Card
-									className={`hover:shadow-xl transition-all duration-500 border-l-4 ${stat.borderColor} group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm`}
-								>
-									<Link href={stat.href}>
-										<CardContent className="p-6">
-											<div className="flex items-center justify-between">
-												<div className="space-y-3">
-													<p className="text-sm font-semibold text-gray-600">
-														{stat.title}
-													</p>
-													<p className="text-3xl font-bold text-gray-900 truncate">
-														{stat.value}
-													</p>
-													<div className="flex items-center space-x-2">
-														{stat.changeType === "positive" ? (
-															<ArrowUpRight className="h-4 w-4 text-emerald-500" />
-														) : (
-															<ArrowDownRight className="h-4 w-4 text-red-500" />
-														)}
-														<p
-															className={`text-sm font-medium truncate ${
-																stat.changeType === "positive"
-																	? "text-emerald-600"
-																	: "text-red-600"
-															}`}
-														>
-															{stat.change}
-														</p>
-													</div>
-												</div>
-												<div
-													className={`p-4 rounded-3xl ${stat.bgColor} group-hover:scale-125 transition-transform duration-500 shadow-lg`}
+								<div className={cn("h-1 w-full", stat.color.replace('text-', 'bg-'))} />
+								<CardContent className="p-6">
+									<div className="flex items-center justify-between mb-4">
+										<div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner", stat.bgColor)}>
+											<stat.icon className={cn("h-6 w-6", stat.color)} />
+										</div>
+									</div>
+									<div className="space-y-1">
+										<p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none mb-1">
+											{stat.title}
+										</p>
+										<p className="text-2xl font-black text-foreground truncate">
+											{stat.value}
+										</p>
+											<div className="flex items-center space-x-1">
+												{stat.changeType === "positive" ? (
+													<ArrowUpRight className="h-3 w-3 text-emerald-500" />
+												) : (
+													<ArrowDownRight className="h-3 w-3 text-red-500" />
+												)}
+												<p
+													className={`text-xs font-medium truncate max-w-[80px] sm:max-w-[120px] ${
+														stat.changeType === "positive"
+															? "text-emerald-600"
+															: "text-red-600"
+													}`}
 												>
-													<stat.icon className={`h-8 w-8 ${stat.color}`} />
-												</div>
+													{stat.change}
+												</p>
 											</div>
-										</CardContent>
-									</Link>
-								</Card>
-							</div>
+										</div>
+										<div
+											className={`w-8 h-8 rounded-full ${stat.bgColor} flex items-center justify-center`}
+										>
+											<stat.icon className={`h-4 w-4 ${stat.color}`} />
+										</div>
+									</div>
+								</CardContent>
+							</Card>
 						))}
 					</div>
 
-					<div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+					<div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
 						{/* Recent Activities */}
-						<div
-							className="animate-in fade-in slide-in-from-left-4 duration-700 delay-1000"
-							style={{ animationFillMode: "forwards" }}
-						>
-							<Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-								<CardHeader className="pb-4">
-									<div className="flex items-center justify-between">
-										<div>
-											<CardTitle className="flex items-center space-x-3 text-xl">
-												<Clock className="h-6 w-6 text-emerald-600" />
-												<span>Recent Activities</span>
-											</CardTitle>
-											<CardDescription className="mt-2">
-												Latest updates from your properties
-											</CardDescription>
-										</div>
-										{recentActivities.length > MAX_VISIBLE && (
-											<Button
-												variant="outline"
-												size="sm"
-												asChild
-												className="hover:bg-emerald-50 bg-transparent"
-											>
-												<Link href={`/dashboard/owner/notifications`}>
-													View All
-												</Link>
-											</Button>
-										)}
+						<Card className="border-border bg-card shadow-xl rounded-3xl overflow-hidden">
+							<CardHeader className="p-6 border-b border-border bg-muted/20">
+								<div className="flex items-center justify-between">
+									<div>
+										<CardTitle className="text-base font-bold flex items-center space-x-2 text-foreground">
+											<Clock className="h-5 w-5 text-primaryBlue-600" />
+											<span>Pulse of Portfolio</span>
+										</CardTitle>
+										<CardDescription className="text-xs text-muted-foreground font-medium">
+											Automated real-time property tracking
+										</CardDescription>
 									</div>
-								</CardHeader>
-								<CardContent>
-									<div className="space-y-4">
-										{visibleActivities.length > 0 ? (
-											visibleActivities.map((activity, index) => (
-												<div
-													key={activity.id}
-													className="flex items-start space-x-4 p-4 rounded-2xl hover:bg-gradient-to-r hover:from-emerald-50 hover:to-blue-50 transition-all duration-300 border border-gray-100 group"
-													style={{ animationDelay: `${index * 100 + 1200}ms` }}
-												>
-													<div className="flex-shrink-0 mt-1">
-														{activity.status === "success" && (
-															<CheckCircle className="h-6 w-6 text-emerald-500" />
-														)}
-														{activity.status === "pending" && (
-															<Clock className="h-6 w-6 text-orange-500" />
-														)}
-														{activity.status === "warning" && (
-															<AlertCircle className="h-6 w-6 text-red-500" />
-														)}
-													</div>
-													<div className="flex-1 min-w-0">
-														<p className="text-sm font-medium text-gray-900 mb-2 leading-relaxed line-clamp-2">
-															{activity.message}
-														</p>
-														<div className="flex items-center justify-between">
-															<p className="text-xs text-gray-500 truncate">
-																{formatDate(activity.date)}
-															</p>
-															{activity.amount && (
-																<Badge className="bg-emerald-100 text-emerald-800 font-semibold">
-																	{formatCurrency(activity.amount)}
-																</Badge>
-															)}
-															{activity.cost && (
-																<Badge className="bg-orange-100 text-orange-800 font-semibold">
-																	{formatCurrency(activity.cost)}
-																</Badge>
-															)}
-														</div>
-													</div>
-												</div>
-											))
-										) : (
-											<p className="text-sm text-gray-500">
-												No recent activities available.
-											</p>
-										)}
-									</div>
-								</CardContent>
-							</Card>
-						</div>
-
-						{/* Property Performance */}
-						<div
-							className="animate-in fade-in slide-in-from-right-4 duration-700 delay-1200"
-							style={{ animationFillMode: "forwards" }}
-						>
-							<Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-								<CardHeader className="pb-4">
-									<div className="flex items-center justify-between">
-										<div>
-											<CardTitle className="flex items-center space-x-3 text-xl">
-												<TrendingUp className="h-6 w-6 text-blue-600" />
-												<span>Property Performance</span>
-											</CardTitle>
-											<CardDescription className="mt-2">
-												Revenue and occupancy by property
-											</CardDescription>
-										</div>
-										{propertyPerformance.length > MAX_VISIBLE && (
-											<Button
-												variant="outline"
-												size="sm"
-												asChild
-												className="hover:bg-blue-50 bg-transparent"
-											>
-												<Link href={`/dashboard/owner/properties`}>
-													View Properties
-												</Link>
-											</Button>
-										)}
-									</div>
-								</CardHeader>
-								<CardContent>
-									<div className="space-y-6">
-										{visiblePerformance.length > 0 ? (
-											visiblePerformance.map((property, index) => {
-												const matchedProperty = properties.find(
-													(p) => p.name === property.property
-												);
-
-												if (!matchedProperty) {
-													return null;
-												}
-
-												if (!Array.isArray(matchedProperty.units)) {
-													return null;
-												}
-
-												const occupiedUnits = matchedProperty.units.filter(
-													(u) => u.status?.toLowerCase() === "occupied"
-												).length;
-												const occupancyPercent = Math.round(
-													(occupiedUnits / matchedProperty.totalUnits) * 100
-												);
-
-												return (
-													<div key={index} className="space-y-3">
-														<div className="flex items-center justify-between">
-															<div className="flex items-center space-x-3">
-																<MapPin className="h-4 w-4 text-gray-400" />
-																<span className="text-sm font-semibold text-gray-900 truncate">
-																	{property.property}
-																	<p className="text-xs text-gray-500">
-																		{occupiedUnits} /{" "}
-																		{matchedProperty?.totalUnits || 0} Units
-																	</p>
-																</span>
-																{property.trend === "up" && (
-																	<ArrowUpRight className="h-4 w-4 text-emerald-500" />
-																)}
-																{property.trend === "down" && (
-																	<ArrowDownRight className="h-4 w-4 text-red-500" />
-																)}
-															</div>
-															<div className="flex items-center space-x-3">
-																<span className="text-sm text-gray-600 font-medium truncate">
-																	{formatCurrency(property.revenue ?? 0)}
-																</span>
-																<Badge
-																	className={
-																		occupancyPercent >= 80
-																			? "bg-emerald-100 text-emerald-800"
-																			: occupancyPercent >= 70
-																			? "bg-yellow-100 text-yellow-800"
-																			: "bg-red-100 text-red-800"
-																	}
-																>
-																	{occupancyPercent}%
-																</Badge>
-															</div>
-														</div>
-														<Progress
-															value={occupancyPercent}
-															className="h-3 bg-gray-200"
-															style={{
-																animationDelay: `${index * 200 + 1400}ms`,
-															}}
-														/>
-													</div>
-												);
-											})
-										) : (
-											<p className="text-sm text-gray-500">
-												No property performance data available.
-											</p>
-										)}
-									</div>
-								</CardContent>
-							</Card>
-						</div>
-					</div>
-
-					{/* Quick Actions */}
-					<div
-						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1600"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-							<CardHeader>
-								<CardTitle className="text-xl">Quick Actions</CardTitle>
-								<CardDescription>
-									Manage your properties efficiently
-								</CardDescription>
-							</CardHeader>
-							<CardContent>
-								<div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-									{[
-										{
-											href: `/dashboard/owner/properties/new`,
-											icon: Building,
-											label: "Add Property",
-											color: "text-emerald-600",
-											bg: "bg-emerald-50",
-											border: "border-emerald-200",
-										},
-										{
-											href: `/dashboard/owner/leases`,
-											icon: FileText,
-											label: "Manage Leases",
-											color: "text-blue-600",
-											bg: "bg-blue-50",
-											border: "border-blue-200",
-										},
-										{
-											href: `/dashboard/owner/payments`,
-											icon: DollarSign,
-											label: "View Payments",
-											color: "text-purple-600",
-											bg: "bg-purple-50",
-											border: "border-purple-200",
-										},
-										{
-											href: `/dashboard/owner/reports`,
-											icon: TrendingUp,
-											label: "Generate Report",
-											color: "text-orange-600",
-											bg: "bg-orange-50",
-											border: "border-orange-200",
-										},
-									].map((action, index) => (
+									{recentActivities.length > MAX_VISIBLE && (
 										<Button
-											key={index}
 											variant="outline"
+											size="sm"
+											className="hover:bg-emerald-50"
 											asChild
-											className={`h-28 flex-col space-y-3 ${action.border} hover:shadow-lg transition-all duration-500 group bg-transparent hover:scale-105`}
 										>
-											<Link href={action.href}>
-												<div
-													className={`p-3 rounded-2xl ${action.bg} group-hover:scale-125 transition-transform duration-500 shadow-md`}
-												>
-													<action.icon className={`h-6 w-6 ${action.color}`} />
-												</div>
-												<span className="text-sm font-semibold text-center leading-tight">
-													{action.label}
-												</span>
+											<Link href={`/dashboard/owner/notifications`}>
+												View All
 											</Link>
 										</Button>
-									))}
+									)}
+								</div>
+							</CardHeader>
+							<CardContent className="p-3">
+								<div className="space-y-2">
+									{visibleActivities.length > 0 ? (
+										visibleActivities.map((activity, index) => (
+											<div
+												key={activity.id}
+												className="flex items-start space-x-3 p-4 rounded-2xl bg-muted/30 border border-border/50 hover:bg-muted/50 transition-all group"
+											>
+												<div className="flex-shrink-0 mt-1 w-10 h-10 rounded-xl bg-background flex items-center justify-center shadow-inner">
+													{activity.status === "success" && (
+														<CheckCircle className="h-4 w-4 text-emerald-500" />
+													)}
+													{activity.status === "pending" && (
+														<Clock className="h-4 w-4 text-orange-500" />
+													)}
+													{activity.status === "warning" && (
+														<AlertCircle className="h-4 w-4 text-red-500" />
+													)}
+												</div>
+												<div className="flex-1 min-w-0">
+													<p className="text-sm font-medium text-gray-900 truncate max-w-[100px] sm:max-w-[150px]">
+														{activity.message}
+													</p>
+													<div className="flex items-center justify-between text-xs">
+														<p className="text-gray-500 truncate max-w-[80px] sm:max-w-[120px]">
+															{formatDate(activity.date)}
+														</p>
+														{activity.amount && (
+															<Badge className="bg-emerald-100 text-emerald-800 text-xs">
+																+{activity.amount.toLocaleString()} ETB
+															</Badge>
+														)}
+														{activity.cost && (
+															<Badge className="bg-orange-100 text-orange-800 text-xs">
+																-{activity.cost.toLocaleString()} ETB
+															</Badge>
+														)}
+													</div>
+												</div>
+											</div>
+										))
+									) : (
+										<p className="text-sm text-gray-500">
+											No recent activities available.
+										</p>
+									)}
+								</div>
+							</CardContent>
+						</Card>
+
+						{/* Property Performance */}
+						<Card className="border-border bg-card shadow-xl rounded-2xl overflow-hidden">
+							<CardHeader className="p-6 border-b border-border bg-muted/20">
+								<div className="flex items-center justify-between">
+									<div>
+										<CardTitle className="text-base font-bold flex items-center space-x-2 text-foreground">
+											<TrendingUp className="h-5 w-5 text-emerald-600" />
+											<span>Asset Performance</span>
+										</CardTitle>
+										<CardDescription className="text-xs text-muted-foreground font-medium">
+											Unit-level occupancy and revenue mapping
+										</CardDescription>
+									</div>
+									{propertyPerformance.length > MAX_VISIBLE && (
+										<Button
+											variant="outline"
+											size="sm"
+											className="hover:bg-blue-50"
+											asChild
+										>
+											<Link href={`/dashboard/owner/properties`}>
+												View Properties
+											</Link>
+										</Button>
+									)}
+								</div>
+							</CardHeader>
+							<CardContent className="p-3">
+								<div className="space-y-4">
+									{visiblePerformance.length > 0 ? (
+										visiblePerformance.map((property, index) => {
+											const matchedProperty = properties.find(
+												(p) => p.name === property.property
+											);
+											if (
+												!matchedProperty ||
+												!Array.isArray(matchedProperty.units)
+											)
+												return null;
+
+											const occupiedUnits = matchedProperty.units.filter(
+												(u) => u.status.toLowerCase() === "occupied"
+											).length;
+											const occupancyPercent = Math.round(
+												(occupiedUnits / matchedProperty.totalUnits) * 100
+											);
+
+											return (
+												<div key={index} className="px-6 py-4 border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
+													<div className="flex items-center justify-between mb-3">
+														<div className="flex items-center space-x-3">
+															<div className="w-8 h-8 rounded-lg bg-background flex items-center justify-center border border-border">
+																<MapPin className="h-4 w-4 text-muted-foreground" />
+															</div>
+															<div>
+																<span className="text-sm font-bold text-foreground">
+																	{property.property}
+																</span>
+																<p className="text-[10px] font-bold text-muted-foreground uppercase opacity-60">
+																	{occupiedUnits} / {matchedProperty.totalUnits}{" "}
+																	Occupied
+																</p>
+															</div>
+														</div>
+														<div className="flex items-center space-x-3">
+															<span className="text-sm font-black text-foreground">
+																{property.revenue.toLocaleString()} ETB
+															</span>
+															<Badge
+																className={cn(
+																	"text-[10px] font-bold uppercase py-0 rounded-md",
+																	occupancyPercent >= 80
+																		? "bg-emerald-50 text-emerald-700 border-none"
+																		: "bg-red-50 text-red-700 border-none"
+																)}
+															>
+																{occupancyPercent}%
+															</Badge>
+														</div>
+													</div>
+													<Progress
+														value={occupancyPercent}
+														className="h-1.5 bg-muted rounded-full"
+													/>
+												</div>
+											);
+										})
+									) : (
+										<p className="text-sm text-gray-500">
+											No property performance data available.
+										</p>
+									)}
 								</div>
 							</CardContent>
 						</Card>
 					</div>
+
+					{/* Quick Actions */}
+					<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+						<CardHeader className="p-3">
+							<CardTitle className="text-base font-semibold">
+								Quick Actions
+							</CardTitle>
+							<CardDescription className="text-sm text-gray-600">
+								Manage your properties efficiently
+							</CardDescription>
+						</CardHeader>
+						<CardContent className="p-3">
+							<div className="grid grid-cols-2 gap-2">
+								{[
+									{
+										href: `/dashboard/owner/properties/new`,
+										icon: Building,
+										label: "Add Property",
+										color: "text-emerald-600",
+										bg: "bg-emerald-50",
+										border: "border-emerald-200",
+									},
+									{
+										href: `/dashboard/owner/leases`,
+										icon: FileText,
+										label: "Manage Leases",
+										color: "text-blue-600",
+										bg: "bg-blue-50",
+										border: "border-blue-200",
+									},
+									{
+										href: `/dashboard/owner/payments`,
+										icon: DollarSign,
+										label: "View Payments",
+										color: "text-purple-600",
+										bg: "bg-purple-50",
+										border: "border-purple-200",
+									},
+									{
+										href: `/dashboard/owner/reports`,
+										icon: TrendingUp,
+										label: "Generate Report",
+										color: "text-orange-600",
+										bg: "bg-orange-50",
+										border: "border-orange-200",
+									},
+								].map((action, index) => (
+									<Button
+										key={index}
+										variant="outline"
+										asChild
+										className={`h-20 flex flex-col items-center justify-center space-y-1 ${action.border} hover:bg-${action.bg} hover:shadow-md transition-all duration-200`}
+									>
+										<Link href={action.href}>
+											<div className={`p-2 rounded-lg ${action.bg}`}>
+												<action.icon className={`h-5 w-5 ${action.color}`} />
+											</div>
+											<span className="text-xs font-semibold text-center truncate max-w-[80px] sm:max-w-[100px]">
+												{action.label}
+											</span>
+										</Link>
+									</Button>
+								))}
+							</div>
+						</CardContent>
+					</Card>
 				</div>
 			)}
 		</DashboardLayout>

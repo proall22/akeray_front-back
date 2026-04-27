@@ -10,8 +10,8 @@ export declare class UnitsService {
     getUnitsByProperty(propertyId: number): Promise<Unit[]>;
     getUnitById(id: number): Promise<Unit>;
     updateUnit(id: number, dto: UpdateUnitDto): Promise<Unit>;
-    deleteUnit(id: number): Promise<void>;
     findById(id: number): Promise<Unit | null>;
     updateUnitStatus(id: number, status: string): Promise<Unit>;
     getOwnerByUnitId(unitId: number): Promise<import("../owner/entities/owner.entity").Owner>;
+    deleteUnit(id: number): Promise<void>;
 }

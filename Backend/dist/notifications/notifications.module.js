@@ -17,8 +17,8 @@ exports.NotificationsModule = NotificationsModule;
 exports.NotificationsModule = NotificationsModule = __decorate([
     (0, common_1.Module)({
         imports: [typeorm_1.TypeOrmModule.forFeature([notification_entity_1.Notification])],
-        providers: [notifications_service_1.NotificationsService],
-        exports: [notifications_service_1.NotificationsService, typeorm_1.TypeOrmModule],
+        providers: [notifications_service_1.NotificationService],
+        exports: [notifications_service_1.NotificationService],
     })
 ], NotificationsModule);
 //# sourceMappingURL=notifications.module.js.map

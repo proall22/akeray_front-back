@@ -186,10 +186,11 @@ async reqStandaloneLease(
     return lease;
   }
 
-  @Delete(':id')
-  async deleteLease(@Param('id', ParseIntPipe) id: number) {
-    return this.leaseService.deleteLease(id);
-  }
+  @Delete('admin/leases/:id')
+async deleteLease(@Param('id') id: string) {
+  return this.leaseService.deleteLease(id);
+}
+
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Put('leases/:id/renew')

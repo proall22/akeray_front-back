@@ -1,6 +1,7 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, PrimaryGeneratedColumn ,OneToMany} from 'typeorm';
+import { Property } from 'src/properties/entities/property.entity';
 
-@Entity()
+@Entity('admins')
 export class Admin {
   @PrimaryGeneratedColumn()
   id: number;
@@ -40,6 +41,9 @@ export class Admin {
 
   @Column({ nullable: true })
   refreshToken?: string;
+
+  @OneToMany(() => Property, property => property.admins)
+properties: Property[];
 
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   createdAt: Date;

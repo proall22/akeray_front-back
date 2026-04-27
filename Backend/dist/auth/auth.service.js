@@ -100,18 +100,8 @@ let AuthService = AuthService_1 = class AuthService {
                 throw new common_1.ForbiddenException('Invalid credentials');
             }
             if (user.status && user.status !== account_status_enum_1.AccountStatus.APPROVED) {
-                const status = user.status;
-                if (status === account_status_enum_1.AccountStatus.PENDING) {
-                    this.logger.warn(`Tenant pending approval: ${email}`);
-                    throw new common_1.ForbiddenException('Account pending admin approval');
-                }
-                if (status === account_status_enum_1.AccountStatus.REJECTED) {
-                    this.logger.warn(`Tenant rejected; allowing login for correction: ${email}`);
-                }
-                else {
-                    this.logger.warn(`Tenant not approved: ${email}`);
-                    throw new common_1.ForbiddenException('Account pending admin approval');
-                }
+                this.logger.warn(`Tenant not approved yet: ${email}`);
+                throw new common_1.ForbiddenException('Account pending admin approval');
             }
             const tokens = await this.getTokens(user.id, user.email, 'tenant');
             await this.tenantService.updateRefreshToken(user.id, tokens.refreshToken);
@@ -204,18 +194,8 @@ let AuthService = AuthService_1 = class AuthService {
                 throw new common_1.ForbiddenException('Invalid credentials');
             }
             if (owner.status && owner.status !== account_status_enum_1.AccountStatus.APPROVED) {
-                const status = owner.status;
-                if (status === account_status_enum_1.AccountStatus.PENDING) {
-                    this.logger.warn(`Owner pending approval: ${email}`);
-                    throw new common_1.ForbiddenException('Account pending admin approval');
-                }
-                if (status === account_status_enum_1.AccountStatus.REJECTED) {
-                    this.logger.warn(`Owner rejected; allowing login for correction: ${email}`);
-                }
-                else {
-                    this.logger.warn(`Owner not approved: ${email}`);
-                    throw new common_1.ForbiddenException('Account pending admin approval');
-                }
+                this.logger.warn(`Owner not approved yet: ${email}`);
+                throw new common_1.ForbiddenException('Account pending admin approval');
             }
             const tokens = await this.getTokens(owner.id, owner.email, 'owner');
             await this.ownerService.updateRefreshToken(owner.id, tokens.refreshToken);

@@ -22,9 +22,11 @@ const typeorm_3 = require("typeorm");
 const owner_entity_1 = require("../owner/entities/owner.entity");
 const bcrypt = require("bcrypt");
 const property_entity_1 = require("../properties/entities/property.entity");
+const PurchasePayment_entity_1 = require("../purchase/PurchasePayment.entity");
 const maintenance_entity_1 = require("../tenant/maintenance/maintenance.entity");
 const lease_entity_1 = require("../leases/lease.entity");
 const payment_entity_1 = require("../payments/payment.entity");
+const notification_entity_1 = require("../notifications/notification.entity");
 let AdminService = AdminService_1 = class AdminService {
     adminRepository;
     ownerRepo;
@@ -32,14 +34,18 @@ let AdminService = AdminService_1 = class AdminService {
     maintenanceRepo;
     leaseRepo;
     paymentRepo;
+    notificationRepo;
+    purchasePaymentRepo;
     logger = new common_1.Logger(AdminService_1.name);
-    constructor(adminRepository, ownerRepo, propertyRepo, maintenanceRepo, leaseRepo, paymentRepo) {
+    constructor(adminRepository, ownerRepo, propertyRepo, maintenanceRepo, leaseRepo, paymentRepo, notificationRepo, purchasePaymentRepo) {
         this.adminRepository = adminRepository;
         this.ownerRepo = ownerRepo;
         this.propertyRepo = propertyRepo;
         this.maintenanceRepo = maintenanceRepo;
         this.leaseRepo = leaseRepo;
         this.paymentRepo = paymentRepo;
+        this.notificationRepo = notificationRepo;
+        this.purchasePaymentRepo = purchasePaymentRepo;
     }
     async findByEmail(email) {
         return this.adminRepository.findOne({ where: { email: email.toLowerCase().trim() } });
@@ -113,10 +119,8 @@ let AdminService = AdminService_1 = class AdminService {
         }
         return this.adminRepository.save(admin);
     }
-    async getRecentActivities(ownerId, limit = 10) {
-        const properties = await this.propertyRepo.find({
-            where: { owner: { id: ownerId } },
-        });
+    async getAllRecentActivities(limit = 10) {
+        const properties = await this.propertyRepo.find({ relations: ['owner'] });
         const propertyIds = properties.map(p => p.id);
         if (propertyIds.length === 0)
             return [];
@@ -124,82 +128,81 @@ let AdminService = AdminService_1 = class AdminService {
             .createQueryBuilder('payment')
             .innerJoinAndSelect('payment.lease', 'lease')
             .innerJoin('lease.property', 'property')
-            .where('property.id IN (:...propertyIds)', { propertyIds })
-            .orderBy('payment.date', 'DESC')
-            .limit(limit)
-            .getMany();
-        const paymentActivities = payments.map(p => ({
-            id: p.id,
-            type: 'Payment Received',
-            message: `Payment of ${p.amount.toLocaleString()} ETB from tenant ID ${p.lease.tenantId ?? 'Unknown'}`,
-            date: p.date.toISOString(),
-            status: 'success',
-            amount: `${p.amount} ETB`,
-            tenantId: p.lease.tenantId,
-        }));
-        const maintenanceRequests = await this.maintenanceRepo.find({
-            where: { property: { id: (0, typeorm_3.In)(propertyIds) } },
-            relations: ['tenant', 'property'],
-            order: { createdAt: 'DESC' },
-            take: limit,
-        });
-        const maintenanceActivities = maintenanceRequests.map(req => ({
-            id: req.id,
-            type: 'Maintenance Request',
-            message: req.description,
-            date: req.createdAt.toISOString(),
-            priority: req.priority,
-            status: req.status === 'completed' ? 'completed' : 'pending',
-            tenantName: `${req.tenant?.firstname ?? ''} ${req.tenant?.lastname ?? ''}`.trim(),
-            property: req.property?.name ?? 'Unknown',
-        }));
-        const combined = [...paymentActivities, ...maintenanceActivities].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-        return combined.slice(0, limit);
-    }
-    async getAllRecentActivities(limit = 10) {
-        const properties = await this.propertyRepo.find();
-        const propertyIds = properties.map((p) => p.id);
-        if (propertyIds.length === 0)
-            return [];
-        const payments = await this.paymentRepo
-            .createQueryBuilder('payment')
-            .innerJoinAndSelect('payment.lease', 'lease')
             .innerJoinAndSelect('lease.tenant', 'tenant')
-            .innerJoin('lease.property', 'property')
-            .innerJoinAndSelect('lease.unit', 'unit')
             .where('property.id IN (:...propertyIds)', { propertyIds })
             .orderBy('payment.date', 'DESC')
             .limit(limit)
             .getMany();
-        const paymentActivities = payments.map((p) => ({
-            id: p.id,
-            type: 'Payment Received',
-            message: `Payment of ${p.amount.toLocaleString()} ETB from ${p.lease.tenant?.firstname ?? 'Unknown'} ${p.lease.tenant?.lastname ?? ''} - Unit ${p.lease.unit?.unitNumber ?? 'Unknown'}`,
-            date: p.date.toISOString(),
-            status: p.status,
-            amount: `${p.amount.toLocaleString()} ETB`,
-            tenantId: p.lease.tenantId,
-            tenantName: `${p.lease.tenant?.firstname ?? ''} ${p.lease.tenant?.lastname ?? ''}`.trim(),
-            property: p.lease.property?.name ?? 'Unknown',
-            unitNumber: p.lease.unit?.unitNumber ?? 'Unknown',
-        }));
+        const paymentActivities = payments.map(p => {
+            const tenantName = `${p.lease.tenant.firstname ?? 'Unknown'} ${p.lease.tenant.lastname ?? ''}`.trim();
+            return {
+                id: p.id,
+                type: 'Payment Received',
+                title: tenantName,
+                message: `Payment of ${p.amount.toLocaleString()} ETB from ${tenantName}`,
+                date: p.date.toISOString(),
+                status: p.status,
+                amount: `${p.amount} ETB`,
+                tenantName,
+            };
+        });
         const maintenanceRequests = await this.maintenanceRepo.find({
             where: { property: { id: (0, typeorm_3.In)(propertyIds) } },
-            relations: ['tenant', 'property'],
+            relations: ['tenant', 'property', 'unit'],
             order: { createdAt: 'DESC' },
             take: limit,
         });
-        const maintenanceActivities = maintenanceRequests.map((req) => ({
-            id: req.id,
-            type: 'Maintenance Request',
-            message: req.description,
-            date: req.createdAt.toISOString(),
-            priority: req.priority,
-            status: req.status === 'completed' ? 'completed' : 'pending',
-            tenantName: `${req.tenant?.firstname ?? ''} ${req.tenant?.lastname ?? ''}`.trim(),
-            property: req.property?.name ?? 'Unknown',
-        }));
-        const combined = [...paymentActivities, ...maintenanceActivities].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        const maintenanceActivities = maintenanceRequests.map(req => {
+            const tenantName = `${req.tenant?.firstname ?? 'Unknown'} ${req.tenant?.lastname ?? ''}`.trim();
+            const propertyName = req.property?.name ?? 'Unknown Property';
+            const unitNumber = req.unit
+                ? req.unit.unitNumber || 'Unknown Unit'
+                : 'Standalone';
+            return {
+                id: req.id,
+                type: 'Maintenance Request',
+                title: tenantName,
+                message: `${req.title}, maintenance request from ${tenantName} at ${propertyName} (${unitNumber})`,
+                date: req.createdAt.toISOString(),
+                priority: req.priority,
+                status: req.status === 'completed' ? 'completed' : 'pending',
+                tenantName,
+                property: propertyName,
+                unit: unitNumber,
+            };
+        });
+        const purchasePayments = await this.purchasePaymentRepo.find({
+            relations: ['sale', 'sale.tenant', 'sale.property', 'sale.unit', 'sale.property.owner'],
+            order: { createdAt: 'DESC' },
+            take: limit,
+        });
+        const purchaseActivities = purchasePayments.map(p => {
+            const sale = p.sale;
+            const buyerName = `${sale.tenant?.firstname ?? ''} ${sale.tenant?.lastname ?? ''}`.trim() || 'Buyer';
+            const propertyName = sale.property?.name || 'Unknown Property';
+            const unitNumber = sale.unit
+                ? sale.unit.unitNumber || 'Unknown Unit'
+                : 'Standalone';
+            const salePrice = sale.salePrice?.toLocaleString() || 'Unknown Price';
+            const owner = sale.property?.owner;
+            const ownerName = owner?.firstname && owner?.lastname
+                ? `${owner.firstname} ${owner.lastname}`
+                : 'Owner (Not Available)';
+            const messageOwner = `Purchase payment owned by ${ownerName} for unit ${unitNumber} at ${propertyName}.`;
+            return {
+                id: `${p.id}`,
+                title: `Purchase Payment`,
+                message: `Purchase payment of ${p.amount.toLocaleString()} ETB from ${buyerName} for unit ${unitNumber} at ${propertyName}.`,
+                messageOwner,
+                type: 'purchase-payment',
+                status: p.status,
+                date: p.createdAt?.toISOString() || new Date().toISOString(),
+                createdAt: p.createdAt?.toISOString() || new Date().toISOString(),
+                priority: p.status === 'paid' ? 'normal' : 'high',
+                recipient: ownerName,
+            };
+        });
+        const combined = [...paymentActivities, ...maintenanceActivities, ...purchaseActivities].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
         return combined.slice(0, limit);
     }
     async getPropertyPerformance(startDate, endDate, ownerId) {
@@ -289,6 +292,12 @@ let AdminService = AdminService_1 = class AdminService {
     async updatePassword(email, newHashedPassword) {
         await this.adminRepository.update({ email }, { password: newHashedPassword });
     }
+    async deleteNotification(id) {
+        const result = await this.notificationRepo.delete(id);
+        if (result.affected === 0) {
+            throw new common_1.NotFoundException('Notification not found');
+        }
+    }
 };
 exports.AdminService = AdminService;
 exports.AdminService = AdminService = AdminService_1 = __decorate([
@@ -299,7 +308,11 @@ exports.AdminService = AdminService = AdminService_1 = __decorate([
     __param(3, (0, typeorm_1.InjectRepository)(maintenance_entity_1.MaintenanceRequest)),
     __param(4, (0, typeorm_1.InjectRepository)(lease_entity_1.Lease)),
     __param(5, (0, typeorm_1.InjectRepository)(payment_entity_1.Payment)),
+    __param(6, (0, typeorm_1.InjectRepository)(notification_entity_1.Notification)),
+    __param(7, (0, typeorm_1.InjectRepository)(PurchasePayment_entity_1.PurchasePayment)),
     __metadata("design:paramtypes", [typeorm_2.Repository,
+        typeorm_2.Repository,
+        typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,
         typeorm_2.Repository,

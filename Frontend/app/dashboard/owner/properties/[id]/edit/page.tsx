@@ -110,7 +110,6 @@ interface PropertyFormData {
 	imagesToRemove: string[];
 }
 
-// === Edit Property Component ===
 export default function EditPropertyPage() {
 	const router = useRouter();
 	const { toast } = useToast();
@@ -147,13 +146,12 @@ export default function EditPropertyPage() {
 			if (!id) return;
 
 			try {
-				setIsLoading(true);
+				setLoading(true);
 				setError(null);
 
 				const res = await api.get<Property>(`/owner/properties/${id}`);
 
 				const prop = res.data;
-				console.log("Fetched property:", prop);
 				setFormData({
 					name: prop.name,
 					description: prop.description,
@@ -177,7 +175,7 @@ export default function EditPropertyPage() {
 			} catch (err: any) {
 				setError(err.response?.data?.message || "Failed to fetch property");
 			} finally {
-				setIsLoading(false);
+				setLoading(false);
 			}
 		}
 
@@ -245,8 +243,6 @@ export default function EditPropertyPage() {
 
 			formData.newImages.forEach((f) => data.append("images", f));
 
-			for (const [k, v] of data.entries()) console.log(k, v);
-
 			await axios.put(`http://localhost:5000/properties/${id}`, data, {
 				headers: {
 					Authorization: `Bearer ${token}`,
@@ -260,24 +256,18 @@ export default function EditPropertyPage() {
 			});
 			router.push(`/dashboard/owner/properties`);
 		} catch (err: any) {
-			console.error("Submit error:", err);
 			setError(err.response?.data?.message || err.message || "Update failed");
 		} finally {
 			setIsLoading(false);
 		}
 	};
 
-	if (isLoading) {
+	if (loading) {
 		return (
-			<div className="flex flex-col justify-center items-center h-64 space-y-4">
-				{/* Gradient-style spinner */}
-				<div className="w-7 h-7 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
-					<div className="w-full h-full bg-white rounded-full m-1"></div>
-				</div>
-
-				{/* Loading text */}
-				<p className="text-blue-600 text-sm font-medium animate-pulse">
-					<span className="animate-bounce">...</span>
+			<div className="flex flex-col items-center justify-center h-[50vh]">
+				<Building className="h-12 w-12 text-gray-600 animate-spin" />
+				<p className="mt-4 text-sm text-gray-600">
+					Loading property details...
 				</p>
 			</div>
 		);
@@ -285,478 +275,445 @@ export default function EditPropertyPage() {
 
 	return (
 		<DashboardLayout>
-			<div className="space-y-8">
+			<div className="space-y-4 p-4">
 				{/* Header */}
-				<div className="animate-in fade-in duration-1000">
-					<div className="flex items-center space-x-4 mb-6">
-						<Button
-							variant="outline"
-							asChild
-							className="!border-emerald-300 hover:bg-emerald-50"
-						>
-							<Link href={`/dashboard/owner/${ownerId}/properties/${id}`}>
-								<ArrowLeft className="h-4 w-4 mr-2" />
-								Back to Property Details
-							</Link>
-						</Button>
-					</div>
+				<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+					<Button
+						variant="outline"
+						className="border-gray-300 hover:bg-gray-50"
+						asChild
+					>
+						<Link href={`/dashboard/owner/${ownerId}/properties/${id}`}>
+							<ArrowLeft className="h-4 w-4 mr-2" />
+							Back to Property Details
+						</Link>
+					</Button>
 					<div>
-						<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
+						<h1 className="text-lg font-semibold text-gray-900 truncate max-w-[200px] sm:max-w-[300px]">
 							Edit Property
 						</h1>
-						<p className="text-lg text-gray-600">
+						<p className="text-sm text-gray-600">
 							Update your property information and settings
-						</p>
-						<p className="text-sm text-gray-500">
-							Make changes to attract more tenants and optimize your listing
 						</p>
 					</div>
 				</div>
 
-				<form onSubmit={handleSubmit} className="space-y-8">
-					<div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+				<form onSubmit={handleSubmit} className="space-y-4">
+					<div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
 						{/* Main Form */}
-						<div className="xl:col-span-2 space-y-8">
+						<div className="xl:col-span-2 space-y-4">
 							{/* Basic Information */}
-							<div
-								className="animate-in fade-in slide-in-from-left-4 duration-700 delay-300"
-								style={{ animationFillMode: "forwards" }}
-							>
-								<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
-									<CardHeader>
-										<CardTitle className="text-xl font-bold text-gray-900">
-											Property Information
-										</CardTitle>
-										<CardDescription>
-											Update essential property details
-										</CardDescription>
-									</CardHeader>
-									<CardContent className="space-y-6">
-										{error && (
-											<Alert variant="destructive">
-												<AlertDescription>{error}</AlertDescription>
-											</Alert>
-										)}
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+								<CardHeader>
+									<CardTitle className="text-base font-semibold">
+										Property Information
+									</CardTitle>
+									<CardDescription>
+										Update essential property details
+									</CardDescription>
+								</CardHeader>
+								<CardContent className="p-3 space-y-3">
+									{error && (
+										<Alert variant="destructive">
+											<AlertDescription>{error}</AlertDescription>
+										</Alert>
+									)}
 
-										<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-											<div className="space-y-2">
-												<Label
-													htmlFor="name"
-													className="text-sm font-semibold text-gray-700"
-												>
-													Property Name *
-												</Label>
-												<Input
-													id="name"
-													placeholder="e.g., Bole Modern Apartments"
-													className="h-12 rounded-xl border-2 border-gray-200 focus:border-emerald-500"
-													value={formData.name}
-													onChange={(e) =>
-														setFormData({ ...formData, name: e.target.value })
-													}
-													required
-												/>
-											</div>
-
-											<div className="space-y-2">
-												<Label
-													htmlFor="type"
-													className="text-sm font-semibold text-gray-700"
-												>
-													Property Type *
-												</Label>
-												<Select
-													value={formData.type}
-													onValueChange={(value) =>
-														setFormData({
-															...formData,
-															type: value as PropertyType,
-														})
-													}
-												>
-													<SelectTrigger className="h-12 rounded-xl border-2 border-gray-200 focus:border-emerald-500">
-														<SelectValue />
-													</SelectTrigger>
-													<SelectContent>
-														{propertyTypes.map((type) => (
-															<SelectItem key={type.value} value={type.value}>
-																<div className="flex items-center space-x-3">
-																	<span className="text-lg">{type.icon}</span>
-																	<span>{type.label}</span>
-																</div>
-															</SelectItem>
-														))}
-													</SelectContent>
-												</Select>
-											</div>
-										</div>
-
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-3">
 										<div className="space-y-2">
 											<Label
-												htmlFor="description"
-												className="text-sm font-semibold text-gray-700"
+												htmlFor="name"
+												className="text-sm font-medium text-gray-700"
 											>
-												Property Description *
+												Property Name *
 											</Label>
-											<Textarea
-												id="description"
-												placeholder="Describe your property features..."
-												className="min-h-32 rounded-xl border-2 border-gray-200 focus:border-emerald-500"
-												value={formData.description}
+											<Input
+												id="name"
+												placeholder="e.g., Bole Modern Apartments"
+												className="h-10 rounded-lg border-2 border-gray-200 focus:border-emerald-500"
+												value={formData.name}
 												onChange={(e) =>
-													setFormData({
-														...formData,
-														description: e.target.value,
-													})
+													setFormData({ ...formData, name: e.target.value })
 												}
 												required
 											/>
 										</div>
 
-										<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-											<div className="space-y-2">
-												<Label
-													htmlFor="pricePerUnit"
-													className="text-sm font-semibold text-gray-700"
-												>
-													Rent per Unit (ETB/month) *
-												</Label>
-												<div className="relative">
-													<DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-													<Input
-														id="pricePerUnit"
-														type="number"
-														placeholder="25000"
-														className="pl-10 h-12 rounded-xl border-2 border-gray-200 focus:border-emerald-500"
-														value={formData.pricePerUnit}
-														onChange={(e) =>
-															setFormData({
-																...formData,
-																pricePerUnit: e.target.value,
-															})
-														}
-														required
-													/>
-												</div>
-											</div>
-
-											<div className="space-y-2">
-												<Label
-													htmlFor="status"
-													className="text-sm font-semibold text-gray-700"
-												>
-													Property Status
-												</Label>
-												<Select
-													value={formData.status}
-													onValueChange={(value) =>
-														setFormData({ ...formData, status: value })
-													}
-												>
-													<SelectTrigger className="h-12 rounded-xl border-2 border-gray-200 focus:border-emerald-500">
-														<SelectValue />
-													</SelectTrigger>
-													<SelectContent>
-														<SelectItem value="active">Active</SelectItem>
-														<SelectItem value="inactive">Inactive</SelectItem>
-														<SelectItem value="maintenance">
-															Under Maintenance
+										<div className="space-y-2">
+											<Label
+												htmlFor="type"
+												className="text-sm font-medium text-gray-700"
+											>
+												Property Type *
+											</Label>
+											<Select
+												value={formData.type}
+												onValueChange={(value) =>
+													setFormData({
+														...formData,
+														type: value as PropertyType,
+													})
+												}
+											>
+												<SelectTrigger className="h-10 rounded-lg border-2 border-gray-200 focus:border-emerald-500">
+													<SelectValue />
+												</SelectTrigger>
+												<SelectContent>
+													{propertyTypes.map((type) => (
+														<SelectItem key={type.value} value={type.value}>
+															<div className="flex items-center space-x-2">
+																<span className="text-base">{type.icon}</span>
+																<span>{type.label}</span>
+															</div>
 														</SelectItem>
-													</SelectContent>
-												</Select>
+													))}
+												</SelectContent>
+											</Select>
+										</div>
+									</div>
+
+									<div className="space-y-2">
+										<Label
+											htmlFor="description"
+											className="text-sm font-medium text-gray-700"
+										>
+											Property Description *
+										</Label>
+										<Textarea
+											id="description"
+											placeholder="Describe your property features..."
+											className="min-h-24 rounded-lg border-2 border-gray-200 focus:border-emerald-500"
+											value={formData.description}
+											onChange={(e) =>
+												setFormData({
+													...formData,
+													description: e.target.value,
+												})
+											}
+											required
+										/>
+									</div>
+
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+										<div className="space-y-2">
+											<Label
+												htmlFor="pricePerUnit"
+												className="text-sm font-medium text-gray-700"
+											>
+												Rent per Unit (ETB/month) *
+											</Label>
+											<div className="relative">
+												<DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+												<Input
+													id="pricePerUnit"
+													type="number"
+													placeholder="25000"
+													className="pl-8 h-10 rounded-lg border-2 border-gray-200 focus:border-emerald-500"
+													value={formData.pricePerUnit}
+													onChange={(e) =>
+														setFormData({
+															...formData,
+															pricePerUnit: e.target.value,
+														})
+													}
+													required
+												/>
 											</div>
 										</div>
-									</CardContent>
-								</Card>
-							</div>
+
+										<div className="space-y-2">
+											<Label
+												htmlFor="status"
+												className="text-sm font-medium text-gray-700"
+											>
+												Property Status
+											</Label>
+											<Select
+												value={formData.status}
+												onValueChange={(value) =>
+													setFormData({ ...formData, status: value })
+												}
+											>
+												<SelectTrigger className="h-10 rounded-lg border-2 border-gray-200 focus:border-emerald-500">
+													<SelectValue />
+												</SelectTrigger>
+												<SelectContent>
+													<SelectItem value="active">Active</SelectItem>
+													<SelectItem value="inactive">Inactive</SelectItem>
+													<SelectItem value="maintenance">
+														Under Maintenance
+													</SelectItem>
+												</SelectContent>
+											</Select>
+										</div>
+									</div>
+								</CardContent>
+							</Card>
 
 							{/* Images Management */}
-							<div
-								className="animate-in fade-in slide-in-from-left-4 duration-700 delay-600"
-								style={{ animationFillMode: "forwards" }}
-							>
-								<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
-									<CardHeader>
-										<CardTitle className="text-xl font-bold text-gray-900">
-											Manage Images
-										</CardTitle>
-										<CardDescription>
-											Update property photos and gallery
-										</CardDescription>
-									</CardHeader>
-									<CardContent className="space-y-6">
-										{/* Existing Images */}
-										{formData.existingImages.length > 0 && (
-											<div>
-												<h4 className="font-semibold text-gray-900 mb-3">
-													Current Images
-												</h4>
-												<div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-													{formData.existingImages.map((image, index) => (
-														<div key={index} className="relative group">
-															<img
-																src={image}
-																alt={`Property ${index + 1}`}
-																className={`w-full h-32 object-cover rounded-lg border-2 transition-all ${
-																	formData.imagesToRemove.includes(image)
-																		? "border-red-300 opacity-50 grayscale"
-																		: "border-gray-200"
-																}`}
-															/>
-															{index === 0 &&
-																!formData.imagesToRemove.includes(image) && (
-																	<Badge className="absolute top-2 left-2 bg-emerald-500 text-white">
-																		Main Photo
-																	</Badge>
-																)}
-															{formData.imagesToRemove.includes(image) ? (
-																<Button
-																	type="button"
-																	variant="outline"
-																	size="sm"
-																	className="absolute -top-2 -right-2 h-8 w-8 rounded-full p-0 bg-white border-emerald-300"
-																	onClick={() =>
-																		setFormData((prev) => ({
-																			...prev,
-																			imagesToRemove:
-																				prev.imagesToRemove.filter(
-																					(img) => img !== image
-																				),
-																		}))
-																	}
-																>
-																	↶
-																</Button>
-															) : (
-																<Button
-																	type="button"
-																	variant="destructive"
-																	size="sm"
-																	className="absolute -top-2 -right-2 h-6 w-6 rounded-full p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-																>
-																	<X className="h-3 w-3" />
-																</Button>
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+								<CardHeader>
+									<CardTitle className="text-base font-semibold">
+										Manage Images
+									</CardTitle>
+									<CardDescription>
+										Update property photos and gallery
+									</CardDescription>
+								</CardHeader>
+								<CardContent className="p-3 space-y-3">
+									{/* Existing Images */}
+									{formData.existingImages.length > 0 && (
+										<div>
+											<h4 className="font-semibold text-gray-900 mb-2">
+												Current Images
+											</h4>
+											<div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+												{formData.existingImages.map((image, index) => (
+													<div key={index} className="relative group">
+														<img
+															src={image}
+															alt={`Property ${index + 1}`}
+															className={`w-full h-24 object-cover rounded-lg border-2 ${
+																formData.imagesToRemove.includes(image)
+																	? "border-red-300 opacity-50 grayscale"
+																	: "border-gray-200"
+															}`}
+														/>
+														{index === 0 &&
+															!formData.imagesToRemove.includes(image) && (
+																<Badge className="absolute top-1 left-1 bg-emerald-500 text-white text-xs">
+																	Main Photo
+																</Badge>
 															)}
-														</div>
-													))}
-												</div>
-											</div>
-										)}
-
-										{/* Add New Images */}
-										<div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-emerald-400 transition-colors">
-											<Camera className="mx-auto h-10 w-10 text-gray-400 mb-3" />
-											<div className="space-y-2">
-												<p className="text-sm font-medium text-gray-700">
-													Add More Images
-												</p>
-												<p className="text-xs text-gray-500">
-													JPG, PNG up to 5MB each
-												</p>
-												<input
-													type="file"
-													id="newImages"
-													accept="image/*"
-													multiple
-													onChange={handleImageUpload}
-													className="hidden"
-												/>
-												<Button
-													type="button"
-													variant="outline"
-													size="sm"
-													onClick={() =>
-														document.getElementById("newImages")?.click()
-													}
-													className="border-emerald-300 hover:bg-emerald-50"
-												>
-													<Upload className="h-4 w-4 mr-2" />
-													Choose Images
-												</Button>
-											</div>
-										</div>
-
-										{/* New Images Preview */}
-										{formData.newImages.length > 0 && (
-											<div>
-												<h4 className="font-semibold text-gray-900 mb-3">
-													New Images to Add
-												</h4>
-												<div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-													{formData.newImages.map((image, index) => (
-														<div key={index} className="relative group">
-															<img
-																src={URL.createObjectURL(image)}
-																alt={`New ${index + 1}`}
-																className="w-full h-32 object-cover rounded-lg border-2 border-emerald-200"
-															/>
-															<Badge className="absolute top-2 left-2 bg-emerald-500 text-white">
-																New
-															</Badge>
+														{formData.imagesToRemove.includes(image) ? (
+															<Button
+																type="button"
+																variant="outline"
+																size="sm"
+																className="absolute -top-1 -right-1 h-6 w-6 rounded-full p-0 bg-white border-emerald-300"
+																onClick={() =>
+																	setFormData((prev) => ({
+																		...prev,
+																		imagesToRemove: prev.imagesToRemove.filter(
+																			(img) => img !== image
+																		),
+																	}))
+																}
+															>
+																↶
+															</Button>
+														) : (
 															<Button
 																type="button"
 																variant="destructive"
 																size="sm"
-																className="absolute -top-2 -right-2 h-6 w-6 rounded-full p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-																onClick={() => removeNewImage(index)}
+																className="absolute -top-1 -right-1 h-6 w-6 rounded-full p-0 opacity-0 group-hover:opacity-100 transition-opacity"
 															>
 																<X className="h-3 w-3" />
 															</Button>
-														</div>
-													))}
-												</div>
+														)}
+													</div>
+												))}
 											</div>
-										)}
-									</CardContent>
-								</Card>
-							</div>
+										</div>
+									)}
+
+									{/* Add New Images */}
+									<div className="border-2 border-dashed border-gray-300 rounded-lg p-3 text-center hover:border-emerald-400 transition-colors">
+										<Camera className="mx-auto h-6 w-6 text-gray-400 mb-2" />
+										<div className="space-y-1">
+											<p className="text-sm font-medium text-gray-700">
+												Add More Images
+											</p>
+											<p className="text-xs text-gray-500">
+												JPG, PNG up to 5MB each
+											</p>
+											<input
+												type="file"
+												id="newImages"
+												accept="image/*"
+												multiple
+												onChange={handleImageUpload}
+												className="hidden"
+											/>
+											<Button
+												type="button"
+												variant="outline"
+												size="sm"
+												onClick={() =>
+													document.getElementById("newImages")?.click()
+												}
+												className="border-emerald-300 hover:bg-emerald-50 mt-1"
+											>
+												<Upload className="h-4 w-4 mr-1" />
+												Choose Images
+											</Button>
+										</div>
+									</div>
+
+									{/* New Images Preview */}
+									{formData.newImages.length > 0 && (
+										<div>
+											<h4 className="font-semibold text-gray-900 mb-2">
+												New Images to Add
+											</h4>
+											<div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+												{formData.newImages.map((image, index) => (
+													<div key={index} className="relative group">
+														<img
+															src={URL.createObjectURL(image)}
+															alt={`New ${index + 1}`}
+															className="w-full h-24 object-cover rounded-lg border-2 border-emerald-200"
+														/>
+														<Badge className="absolute top-1 left-1 bg-emerald-500 text-white text-xs">
+															New
+														</Badge>
+														<Button
+															type="button"
+															variant="destructive"
+															size="sm"
+															className="absolute -top-1 -right-1 h-6 w-6 rounded-full p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+															onClick={() => removeNewImage(index)}
+														>
+															<X className="h-3 w-3" />
+														</Button>
+													</div>
+												))}
+											</div>
+										</div>
+									)}
+								</CardContent>
+							</Card>
 						</div>
 
 						{/* Sidebar */}
-						<div className="xl:col-span-1 space-y-8">
+						<div className="xl:col-span-1 space-y-4">
 							{/* Amenities */}
-							<div
-								className="animate-in fade-in slide-in-from-right-4 duration-700 delay-600"
-								style={{ animationFillMode: "forwards" }}
-							>
-								<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm sticky top-8">
-									<CardHeader>
-										<CardTitle className="text-xl font-bold text-gray-900">
-											Update Amenities
-										</CardTitle>
-										<CardDescription>
-											Modify available amenities
-										</CardDescription>
-									</CardHeader>
-									<CardContent>
-										<div className="grid grid-cols-1 gap-3 max-h-80 overflow-y-auto">
-											{amenitiesList.map((amenity) => (
-												<div
-													key={amenity}
-													className="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-50 transition-colors"
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200 sticky top-4">
+								<CardHeader>
+									<CardTitle className="text-base font-semibold">
+										Update Amenities
+									</CardTitle>
+									<CardDescription>Modify available amenities</CardDescription>
+								</CardHeader>
+								<CardContent className="p-3">
+									<div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto">
+										{amenitiesList.map((amenity) => (
+											<div
+												key={amenity}
+												className="flex items-center space-x-2 p-1 rounded hover:bg-gray-50 transition-colors"
+											>
+												<Checkbox
+													id={amenity}
+													checked={formData.amenities.includes(amenity)}
+													onCheckedChange={() => toggleAmenity(amenity)}
+													className="data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
+												/>
+												<Label
+													htmlFor={amenity}
+													className="text-sm cursor-pointer flex-1 truncate max-w-[120px]"
 												>
-													<Checkbox
-														id={amenity}
-														checked={formData.amenities.includes(amenity)}
-														onCheckedChange={() => toggleAmenity(amenity)}
-														className="data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
-													/>
-													<Label
-														htmlFor={amenity}
-														className="text-sm cursor-pointer flex-1"
+													{amenity}
+												</Label>
+											</div>
+										))}
+									</div>
+
+									{formData.amenities.length > 0 && (
+										<div className="mt-3 pt-2 border-t">
+											<p className="text-sm font-medium text-gray-700 mb-1">
+												Selected ({formData.amenities.length}):
+											</p>
+											<div className="flex flex-wrap gap-1">
+												{formData.amenities.map((amenity) => (
+													<Badge
+														key={amenity}
+														className="bg-emerald-100 text-emerald-800 text-xs truncate max-w-[100px]"
 													>
 														{amenity}
-													</Label>
-												</div>
-											))}
-										</div>
-
-										{formData.amenities.length > 0 && (
-											<div className="mt-4 pt-4 border-t">
-												<p className="text-sm font-medium text-gray-700 mb-2">
-													Selected ({formData.amenities.length}):
-												</p>
-												<div className="flex flex-wrap gap-2">
-													{formData.amenities.map((amenity) => (
-														<Badge
-															key={amenity}
-															className="bg-emerald-100 text-emerald-800 text-xs"
-														>
-															{amenity}
-														</Badge>
-													))}
-												</div>
+													</Badge>
+												))}
 											</div>
-										)}
-									</CardContent>
-								</Card>
-							</div>
+										</div>
+									)}
+								</CardContent>
+							</Card>
 
 							{/* Property Settings */}
-							<div
-								className="animate-in fade-in slide-in-from-right-4 duration-700 delay-900"
-								style={{ animationFillMode: "forwards" }}
-							>
-								<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
-									<CardHeader>
-										<CardTitle className="text-xl font-bold text-gray-900">
-											Property Settings
-										</CardTitle>
-										<CardDescription>
-											Update property configurations
-										</CardDescription>
-									</CardHeader>
-									<CardContent className="space-y-4">
-										<div className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-200">
-											<div className="space-y-0.5">
-												<Label className="text-sm font-medium">
-													Featured Listing
-												</Label>
-												<p className="text-xs text-gray-500">
-													Premium placement in search
-												</p>
-											</div>
-											<Checkbox
-												checked={formData.featured}
-												onCheckedChange={(checked) =>
-													setFormData({
-														...formData,
-														featured: checked as boolean,
-													})
-												}
-												className="data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
-											/>
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+								<CardHeader>
+									<CardTitle className="text-base font-semibold">
+										Property Settings
+									</CardTitle>
+									<CardDescription>
+										Update property configurations
+									</CardDescription>
+								</CardHeader>
+								<CardContent className="p-3 space-y-3">
+									<div className="flex items-center justify-between p-2 rounded-lg bg-gray-50 border border-gray-200">
+										<div className="space-y-1">
+											<Label className="text-sm font-medium">
+												Featured Listing
+											</Label>
+											<p className="text-xs text-gray-500">
+												Premium placement in search
+											</p>
 										</div>
+										<Checkbox
+											checked={formData.featured}
+											onCheckedChange={(checked) =>
+												setFormData({
+													...formData,
+													featured: checked as boolean,
+												})
+											}
+											className="data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
+										/>
+									</div>
 
-										<div className="bg-blue-50 p-4 rounded-xl border border-blue-200">
-											<h4 className="font-semibold text-blue-800 mb-2">
-												Update Tips
-											</h4>
-											<ul className="text-blue-700 text-sm space-y-1">
-												<li>• Update photos regularly for better engagement</li>
-												<li>• Competitive pricing attracts more tenants</li>
-												<li>• Accurate amenities improve search results</li>
-												<li>• Featured listings get 3x more views</li>
-											</ul>
-										</div>
-									</CardContent>
-								</Card>
-							</div>
+									<div className="bg-blue-50 p-2 rounded-lg border border-blue-200">
+										<h4 className="font-semibold text-blue-800 mb-1 text-sm">
+											Update Tips
+										</h4>
+										<ul className="text-blue-700 text-xs space-y-1">
+											<li>• Update photos regularly for better engagement</li>
+											<li>• Competitive pricing attracts more tenants</li>
+											<li>• Accurate amenities improve search results</li>
+											<li>• Featured listings get 3x more views</li>
+										</ul>
+									</div>
+								</CardContent>
+							</Card>
 						</div>
 					</div>
 
 					{/* Submit Button */}
-					<div
-						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1200"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<div className="flex justify-end space-x-4">
-							<Button
-								type="button"
-								variant="outline"
-								asChild
-								className="border-gray-300 hover:bg-gray-50"
-							>
-								<Link href={`/dashboard/owner/properties/${id}`}>Cancel</Link>
-							</Button>
-							<Button
-								type="submit"
-								className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
-								disabled={isLoading}
-							>
-								{isLoading ? (
-									<div className="flex items-center space-x-3">
-										<div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-										<span>Updating Property...</span>
-									</div>
-								) : (
-									<div className="flex items-center space-x-3">
-										<Save className="h-5 w-5" />
-										<span>Update Property</span>
-									</div>
-								)}
-							</Button>
-						</div>
+					<div className="flex justify-end space-x-3">
+						<Button
+							type="button"
+							variant="outline"
+							asChild
+							className="border-gray-300 hover:bg-gray-50"
+						>
+							<Link href={`/dashboard/owner/properties/${id}`}>Cancel</Link>
+						</Button>
+						<Button
+							type="submit"
+							className="bg-emerald-600 hover:bg-emerald-700 text-white transition-colors duration-200"
+							disabled={isLoading}
+						>
+							{isLoading ? (
+								<div className="flex items-center space-x-2">
+									<div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+									<span className="text-sm">Updating Property...</span>
+								</div>
+							) : (
+								<div className="flex items-center space-x-2">
+									<Save className="h-4 w-4" />
+									<span className="text-sm">Update Property</span>
+								</div>
+							)}
+						</Button>
 					</div>
 				</form>
 			</div>

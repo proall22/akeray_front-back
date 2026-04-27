@@ -76,6 +76,7 @@ let PurchasePaymentService = PurchasePaymentService_1 = class PurchasePaymentSer
             referenceNumber: dto.referenceNumber,
             notes: dto.notes ?? null,
             status: dto.status || 'pending',
+            uploadedDocuments: dto.uploadedDocuments || null,
         });
         return this.paymentRepository.save(payment);
     }
@@ -207,6 +208,9 @@ let PurchasePaymentService = PurchasePaymentService_1 = class PurchasePaymentSer
         if (dto.tenantId && payment.sale.tenantId !== dto.tenantId) {
             throw new common_1.NotFoundException('Unauthorized update attempt');
         }
+        if (dto.uploadedDocuments) {
+            payment.uploadedDocuments = dto.uploadedDocuments;
+        }
         payment.status = 'pending';
         if (dto.amount !== undefined)
             payment.amount = Number(dto.amount);
@@ -237,6 +241,12 @@ let PurchasePaymentService = PurchasePaymentService_1 = class PurchasePaymentSer
             relations: ['sale', 'sale.tenant', 'sale.property', 'sale.unit'],
             order: { createdAt: 'DESC' },
         });
+    }
+    async deletePayment(id) {
+        const result = await this.paymentRepository.delete(id);
+        if (result.affected === 0) {
+            throw new common_1.NotFoundException(`Purchase payment with ID ${id} not found`);
+        }
     }
 };
 exports.PurchasePaymentService = PurchasePaymentService;

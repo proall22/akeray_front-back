@@ -88,7 +88,10 @@ export declare class PropertiesController {
         payForFeatured: boolean;
         featuredDuration: string;
         role: Role;
-        ownerId: number;
+        createdByAdminId: number;
+        ownerId?: number;
+        admins: import("../admin/entities/admin.entity").Admin;
+        deletedAt?: Date;
         owner: import("../owner/entities/owner.entity").Owner;
         units: Unit[];
         tenants: Tenant[];

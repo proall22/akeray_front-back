@@ -56,7 +56,7 @@ __decorate([
     __metadata("design:type", Number)
 ], Invoice.prototype, "tenantId", void 0);
 __decorate([
-    (0, typeorm_1.ManyToOne)(() => property_entity_1.Property),
+    (0, typeorm_1.ManyToOne)(() => property_entity_1.Property, { onDelete: 'CASCADE' }),
     (0, typeorm_1.JoinColumn)({ name: 'propertyId' }),
     __metadata("design:type", property_entity_1.Property)
 ], Invoice.prototype, "property", void 0);
@@ -83,7 +83,7 @@ __decorate([
     __metadata("design:type", owner_entity_1.Owner)
 ], Invoice.prototype, "owner", void 0);
 __decorate([
-    (0, typeorm_1.Column)(),
+    (0, typeorm_1.Column)({ nullable: false }),
     __metadata("design:type", Number)
 ], Invoice.prototype, "ownerId", void 0);
 __decorate([

@@ -7,6 +7,7 @@ import { Sale } from 'src/sales/sales.entity';
 import { Property } from 'src/properties/entities/property.entity';
 import { Unit } from 'src/units/entities/unit.entity';
 import { Invoice } from 'src/invoice/invoice.entity';
+
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { LessThan, Not } from 'typeorm';
 import { Logger } from '@nestjs/common';
@@ -77,6 +78,7 @@ async createPayment(dto: CreatePurchasePaymentDto): Promise<PurchasePayment> {
     referenceNumber: dto.referenceNumber,
     notes: dto.notes ?? null,
     status: dto.status || 'pending',
+    uploadedDocuments: (dto as any).uploadedDocuments || null,
   });
 
   return this.paymentRepository.save(payment);
@@ -241,6 +243,10 @@ async updatePurchasePayment(
   if (dto.tenantId && payment.sale.tenantId !== dto.tenantId) {
     throw new NotFoundException('Unauthorized update attempt');
   }
+  
+if ((dto as any).uploadedDocuments) {
+  (payment as any).uploadedDocuments = (dto as any).uploadedDocuments;
+}
 
   payment.status = 'pending';
 
@@ -272,6 +278,12 @@ async updatePurchasePayment(
     relations: ['sale', 'sale.tenant', 'sale.property', 'sale.unit'],
     order: { createdAt: 'DESC' },
   });
+}
+async deletePayment(id: string): Promise<void> {
+  const result = await this.paymentRepository.delete(id);
+  if (result.affected === 0) {
+    throw new NotFoundException(`Purchase payment with ID ${id} not found`);
+  }
 }
 
 

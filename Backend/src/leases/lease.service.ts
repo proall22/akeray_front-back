@@ -280,10 +280,18 @@ async getTenantsWithPropertyAndUnit() {
     return lease;
   }
 
-  async deleteLease(id: number): Promise<void> {
-    const result = await this.leaseRepository.delete(id);
-    if (result.affected === 0) throw new NotFoundException(`Lease with ID ${id} not found`);
+async deleteLease(id: string): Promise<void> {
+  await this.paymentRepository
+    .createQueryBuilder()
+    .delete()
+    .where('leaseId = :leaseId', { leaseId: id })
+    .execute();
+  const result = await this.leaseRepository.delete(id);
+  if (result.affected === 0) {
+    throw new NotFoundException(`Lease with ID ${id} not found`);
   }
+}
+
 
   async findLeaseByPropertyAndUnit(propertyId: number, unitId: number): Promise<Lease> {
     const lease = await this.leaseRepository.findOne({

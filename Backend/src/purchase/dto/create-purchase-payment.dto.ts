@@ -5,7 +5,7 @@ import {
   IsNumber,
   IsString,
   IsUUID,
-  IsDateString,
+  IsDateString,IsArray
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -51,4 +51,11 @@ paymentMethod: 'bank_transfer' | 'certified_check' | 'cash_deposit' | 'mobile_mo
   @IsOptional()
   @IsDateString()
   date?: string;
+
+@IsOptional()
+@IsArray()
+@IsString({ each: true })
+uploadedDocuments?: string[];
+
+
 }

@@ -157,9 +157,6 @@ let MailService = MailService_1 = class MailService {
         const subject = decision === 'approved' ? `${role} application approved` : `${role} application rejected`;
         const decisionColor = decision === 'approved' ? '#10B981' : '#EF4444';
         const decisionText = decision === 'approved' ? 'APPROVED' : 'REJECTED';
-        const correctionLink = decision === 'rejected'
-            ? `http://localhost:3000/signup/${role.toLowerCase()}/correction?email=${encodeURIComponent(to)}&role=${role.toLowerCase()}`
-            : null;
         const mailOptions = {
             from: `"Akeray Property Management System" <${process.env.GMAIL_USER}>`,
             to,
@@ -173,16 +170,7 @@ let MailService = MailService_1 = class MailService {
         <div style="padding: 30px; background-color: #ffffff;">
           <p>Dear ${role === 'OWNER' ? 'Owner' : 'Tenant'},</p>
           <p>Your application has been <strong style="color:${decisionColor}">${decisionText}</strong> by the administrator.</p>
-          ${decision === 'approved'
-                ? '<p>You can now log in and start using the platform.</p>'
-                : `
-              <p>Unfortunately your application was not approved.</p>
-              <p>You can fix the issues and resubmit your application directly using the link below:</p>
-              <div style="text-align: center; margin: 20px 0;">
-                <a href="${correctionLink}" style="background:#EF4444;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:600;">Fix & Resubmit</a>
-              </div>
-              <p style="font-size: 12px; color: #666;">If the button does not work, copy and paste this URL into your browser: <br/><a href="${correctionLink}">${correctionLink}</a></p>
-            `}
+          ${decision === 'approved' ? '<p>You can now log in and start using the platform.</p>' : '<p>Unfortunately your application was not approved. You may contact support for more details.</p>'}
           <p style="margin-top: 30px;">Best regards,<br/>The Akeray Team</p>
         </div>
 

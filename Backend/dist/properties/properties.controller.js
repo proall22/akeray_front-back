@@ -48,29 +48,34 @@ let PropertiesController = class PropertiesController {
                 throw new common_1.HttpException('Invalid listingType value', common_1.HttpStatus.BAD_REQUEST);
             }
             const propertyImages = files
-                .filter(f => f.fieldname === 'images')
-                .map(f => `/uploads/properties/${f.filename}`);
-            const units = Array.isArray(body.units)
-                ? body.units.map((unit, index) => {
+                .filter((f) => f.fieldname === 'images')
+                .map((f) => `/uploads/properties/${f.filename}`);
+            let units = [];
+            if (body.units) {
+                const parsedUnits = typeof body.units === 'string' ? JSON.parse(body.units) : body.units;
+                units = parsedUnits.map((unit, index) => {
                     const unitImages = files
-                        .filter(f => f.fieldname === `units[${index}][images]`)
-                        .map(f => `/uploads/properties/${f.filename}`);
+                        .filter((f) => f.fieldname === `units[${index}][images]`)
+                        .map((f) => `/uploads/properties/${f.filename}`);
                     return {
-                        unitNumber: String(unit.unitNumber),
-                        unitType: String(unit.unitType),
-                        size: unit.size ? Number(unit.size) : undefined,
-                        bedrooms: parseInt(unit.bedrooms, 10),
+                        ...unit,
+                        images: unitImages,
+                        bedrooms: Number(unit.bedrooms),
                         bathrooms: Number(unit.bathrooms),
                         monthlyRent: Number(unit.monthlyRent),
-                        salePrice: unit.salePrice ? Number(unit.salePrice) : undefined,
-                        securityDeposit: unit.securityDeposit ? Number(unit.securityDeposit) : 60000,
+                        salePrice: unit.salePrice !== undefined ? Number(unit.salePrice) : undefined,
+                        minLeaseTerm: unit.minLeaseTerm !== undefined ? Number(unit.minLeaseTerm) : undefined,
+                        securityDeposit: unit.securityDeposit !== undefined ? Number(unit.securityDeposit) : 60000,
+                        unitNumber: String(unit.unitNumber),
+                        unitType: String(unit.unitType),
                         status: String(unit.status),
-                        description: unit.description ? String(unit.description) : undefined,
-                        images: unitImages,
                         listingType: String(unit.listingType),
+                        description: unit.description ? String(unit.description) : undefined,
+                        size: unit.size ? Number(unit.size) : undefined,
+                        availableFrom: unit.availableFrom ? String(unit.availableFrom) : undefined,
                     };
-                })
-                : [];
+                });
+            }
             const dto = {
                 name: String(body.name),
                 description: String(body.description),
@@ -78,10 +83,10 @@ let PropertiesController = class PropertiesController {
                 address: String(body.address),
                 city: String(body.city),
                 area: String(body.area),
-                totalUnits: parseInt(body.totalUnits, 10),
+                totalUnits: body.totalUnits ? parseInt(body.totalUnits, 10) : 0,
                 pricePerUnit: body.pricePerUnit ? parseFloat(body.pricePerUnit) : 0,
-                bedrooms: parseInt(body.bedrooms, 10),
-                bathrooms: parseInt(body.bathrooms, 10),
+                bedrooms: body.bedrooms ? parseInt(body.bedrooms, 10) : 1,
+                bathrooms: body.bathrooms ? parseInt(body.bathrooms, 10) : 1,
                 squareMeters: body.squareMeters ? Number(body.squareMeters) : undefined,
                 googleMapLink: body.googleMapLink ? String(body.googleMapLink) : undefined,
                 yearBuilt: body.yearBuilt ? parseInt(body.yearBuilt, 10) : undefined,
@@ -100,12 +105,15 @@ let PropertiesController = class PropertiesController {
                 units,
                 monthlyRent: body.monthlyRent ? Number(body.monthlyRent) : undefined,
                 salePrice: body.salePrice ? Number(body.salePrice) : undefined,
+                securityDeposit: body.securityDeposit ? Number(body.securityDeposit) : 60000,
             };
-            const property = await this.service.createProperty(userId, dto, userRole);
+            const ownerOrAdminId = userRole === role_enum_1.Role.ADMIN ? userId : userId;
+            const property = await this.service.createProperty(ownerOrAdminId, dto, userRole);
             return { message: 'Property created successfully', property };
         }
         catch (error) {
-            throw new common_1.HttpException('Invalid data format', common_1.HttpStatus.BAD_REQUEST);
+            console.error('CreateProperty Error:', error);
+            throw new common_1.HttpException(error.message || 'Invalid data format', common_1.HttpStatus.BAD_REQUEST);
         }
     }
     async getPropertiesByOwner(req) {

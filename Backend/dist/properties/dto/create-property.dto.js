@@ -26,6 +26,7 @@ class CreatePropertyDto {
     bedrooms;
     bathrooms;
     listingType;
+    ownerId;
     squareMeters;
     amenities;
     images;
@@ -90,6 +91,12 @@ __decorate([
     (0, class_transformer_1.Type)(() => Number),
     __metadata("design:type", Number)
 ], CreatePropertyDto.prototype, "bathrooms", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.IsPositive)(),
+    __metadata("design:type", Number)
+], CreatePropertyDto.prototype, "ownerId", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsNumber)(),

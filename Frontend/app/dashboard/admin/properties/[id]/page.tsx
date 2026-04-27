@@ -50,26 +50,26 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import api from "@/lib/api";
+
 interface Property {
-  id: string;
-  name: string;
-  address: string;
-  city: string;
-  type: string;
-  totalUnits?: number;
-  occupiedUnits?: number;
-  pricePerUnit?: number;
-  status?: string;
-  description?: string;
-  amenities?: string[];
-  images?: string[];
-  units?: any[];      
-  tenants?: any[];    
-  ownerId?: string;
+	id: string;
+	name: string;
+	address: string;
+	city: string;
+	type: string;
+	totalUnits?: number;
+	occupiedUnits?: number;
+	pricePerUnit?: number;
+	status?: string;
+	description?: string;
+	amenities?: string[];
+	images?: string[];
+	units?: any[];
+	tenants?: any[];
+	ownerId?: string;
 }
 
 export default function PropertyDetailsPage() {
-	
 	const params = useParams();
 	const router = useRouter();
 	const { toast } = useToast();
@@ -77,7 +77,6 @@ export default function PropertyDetailsPage() {
 
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState("");
-
 	const [property, setProperty] = useState<any | null>(null);
 	const [owner, setOwner] = useState<any | null>(null);
 
@@ -108,58 +107,56 @@ export default function PropertyDetailsPage() {
 	};
 
 	useEffect(() => {
-  const load = async () => {
-    setLoading(true);
-    setError("");
+		const load = async () => {
+			setLoading(true);
+			setError("");
 
-    try {
-      // Fetch the property
-     const res = await api.get<Property>(`/admin/properties/${propertyId}`);
-     const p = res.data;
+			try {
+				const res = await api.get<Property>(`/admin/properties/${propertyId}`);
+				const p = res.data;
 
-      // Derive values safely
-      const totalUnits = p.totalUnits ?? (Array.isArray(p.units) ? p.units.length : 0);
-      const occupiedUnits = p.occupiedUnits ?? (Array.isArray(p.tenants) ? p.tenants.length : 0);
-      const monthlyRevenue = Number(p.pricePerUnit || 0) * occupiedUnits;
+				const totalUnits =
+					p.totalUnits ?? (Array.isArray(p.units) ? p.units.length : 0);
+				const occupiedUnits =
+					p.occupiedUnits ?? (Array.isArray(p.tenants) ? p.tenants.length : 0);
+				const monthlyRevenue = Number(p.pricePerUnit || 0) * occupiedUnits;
 
-      // Set property in state
-      setProperty({
-        id: p.id,
-        name: p.name,
-        address: p.address,
-        city: p.city,
-        propertyType: p.type,
-        totalUnits,
-        occupiedUnits,
-        monthlyRevenue,
-        status: p.status || "active",
-        description: p.description || "",
-        amenities: Array.isArray(p.amenities) ? p.amenities : [],
-        images: Array.isArray(p.images) ? p.images : [],
-        units: Array.isArray(p.units) ? p.units : [],
-        tenants: Array.isArray(p.tenants) ? p.tenants : [],
-        ownerId: p.ownerId,
-        pricePerUnit: Number(p.pricePerUnit || 0),
-      });
+				setProperty({
+					id: p.id,
+					name: p.name,
+					address: p.address,
+					city: p.city,
+					propertyType: p.type,
+					totalUnits,
+					occupiedUnits,
+					monthlyRevenue,
+					status: p.status || "active",
+					description: p.description || "",
+					amenities: Array.isArray(p.amenities) ? p.amenities : [],
+					images: Array.isArray(p.images) ? p.images : [],
+					units: Array.isArray(p.units) ? p.units : [],
+					tenants: Array.isArray(p.tenants) ? p.tenants : [],
+					ownerId: p.ownerId,
+					pricePerUnit: Number(p.pricePerUnit || 0),
+				});
 
-      if (p.ownerId) {
-        try {
-          const ownerRes = await api.get(`/admin/${p.ownerId}`);
-          setOwner(ownerRes.data);
-        } catch {
-          setOwner(null);
-        }
-      }
-    } catch (e: any) {
-      setError(e?.response?.data?.message || "Failed to load property");
-    } finally {
-      setLoading(false);
-    }
-  };
+				if (p.ownerId) {
+					try {
+						const ownerRes = await api.get(`/admin/${p.ownerId}`);
+						setOwner(ownerRes.data);
+					} catch {
+						setOwner(null);
+					}
+				}
+			} catch (e: any) {
+				setError(e?.response?.data?.message || "Failed to load property");
+			} finally {
+				setLoading(false);
+			}
+		};
 
-  if (propertyId) load();
-}, [propertyId]);
-
+		if (propertyId) load();
+	}, [propertyId]);
 
 	const occupancyRate = useMemo(() => {
 		if (!property) return 0;
@@ -196,7 +193,7 @@ export default function PropertyDetailsPage() {
 	if (error || !property) {
 		return (
 			<DashboardLayout>
-				<div className="p-8 text-center text-red-600">
+				<div className="p-4 text-center text-red-600 text-sm">
 					{error || ""}
 				</div>
 			</DashboardLayout>
@@ -205,29 +202,42 @@ export default function PropertyDetailsPage() {
 
 	return (
 		<DashboardLayout>
-			<div className="space-y-6">
+			<div className="space-y-4 p-4">
 				{/* Header */}
-				<div className="flex items-center justify-between">
+				<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 					<div className="flex items-center space-x-4">
-						<Button variant="outline" size="sm" asChild>
-							<Link href="/dashboard/admin/properties">
+						<Button
+							variant="outline"
+							size="sm"
+							className="hover:bg-gray-100 transition-colors duration-200"
+						>
+							<Link
+								href="/dashboard/admin/properties"
+								className="flex items-center"
+							>
 								<ArrowLeft className="h-4 w-4 mr-2" />
 								ተመለስ / Back
 							</Link>
 						</Button>
 						<div>
-							<h1 className="text-3xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent">
+							<h1 className="text-xl font-semibold text-gray-900">
 								የንብረት ዝርዝር / Property Details
 							</h1>
-							<p className="text-gray-600 mt-1">
+							<p className="text-gray-600 text-xs mt-1">
 								ሙሉ የንብረት መረጃ እና ስታቲስቲክስ / Complete property information and
 								statistics
 							</p>
 						</div>
 					</div>
-					<div className="flex space-x-3">
-						<Button variant="outline" asChild>
-							<Link href={`/dashboard/admin/properties/${propertyId}/edit`}>
+					<div className="flex space-x-2">
+						<Button
+							variant="outline"
+							className="hover:bg-gray-100 transition-colors duration-200"
+						>
+							<Link
+								href={`/dashboard/admin/properties/${propertyId}/edit`}
+								className="flex items-center"
+							>
 								<Edit className="h-4 w-4 mr-2" />
 								አርም / Edit
 							</Link>
@@ -236,7 +246,7 @@ export default function PropertyDetailsPage() {
 							<AlertDialogTrigger asChild>
 								<Button
 									variant="outline"
-									className="text-red-600 hover:text-red-700"
+									className="text-red-600 hover:text-red-700 hover:bg-gray-100 transition-colors duration-200"
 								>
 									<Trash2 className="h-4 w-4 mr-2" />
 									ሰርዝ / Delete
@@ -254,10 +264,7 @@ export default function PropertyDetailsPage() {
 								</AlertDialogHeader>
 								<AlertDialogFooter>
 									<AlertDialogCancel>ተወው / Cancel</AlertDialogCancel>
-									<AlertDialogAction
-										onClick={handleDelete}
-										className="bg-red-600 hover:bg-red-700"
-									>
+									<AlertDialogAction className="bg-red-600 hover:bg-red-700 text-white">
 										ሰርዝ / Delete
 									</AlertDialogAction>
 								</AlertDialogFooter>
@@ -267,90 +274,90 @@ export default function PropertyDetailsPage() {
 				</div>
 
 				{/* Property Overview */}
-				<div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-					<Card className="lg:col-span-2">
-						<CardHeader>
+				<div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+					<Card className="lg:col-span-2 border border-gray-200 rounded-lg p-4">
+						<CardHeader className="p-4">
 							<div className="flex justify-between items-start">
 								<div>
-									<CardTitle className="text-2xl">{property.name}</CardTitle>
-									<CardDescription className="flex items-center mt-2">
-										<MapPin className="h-4 w-4 mr-1" />
+									<CardTitle className="text-lg font-semibold text-gray-900">
+										{property.name}
+									</CardTitle>
+									<CardDescription className="flex items-center text-xs text-gray-600 mt-1">
+										<MapPin className="h-3 w-3 mr-1" />
 										{[property.address, property.city]
 											.filter(Boolean)
 											.join(", ")}
 									</CardDescription>
 								</div>
-								<Badge className={statusColor(property.status)}>
+								<Badge className={`text-xs ${statusColor(property.status)}`}>
 									{property.status}
 								</Badge>
 							</div>
 						</CardHeader>
-						<CardContent>
-							<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-								<div className="text-center p-4 bg-emerald-50 rounded-lg">
-									<Building className="h-8 w-8 text-emerald-600 mx-auto mb-2" />
-									<p className="text-2xl font-bold text-emerald-600">
+						<CardContent className="p-4">
+							<div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+								<div className="text-center p-3 bg-gray-50 rounded-lg">
+									<Building className="h-6 w-6 text-gray-600 mx-auto mb-1" />
+									<p className="text-sm font-medium text-gray-900">
 										{property.totalUnits}
 									</p>
-									<p className="text-sm text-gray-600">
-										ጠቅላላ ክፍሎች / Total Units
+									<p className="text-xs text-gray-500">
+										ጠቅላለ ክፍሎች / Total Units
 									</p>
 								</div>
-								<div className="text-center p-4 bg-blue-50 rounded-lg">
-									<Users className="h-8 w-8 text-blue-600 mx-auto mb-2" />
-									<p className="text-2xl font-bold text-blue-600">
+								<div className="text-center p-3 bg-gray-50 rounded-lg">
+									<Users className="h-6 w-6 text-gray-600 mx-auto mb-1" />
+									<p className="text-sm font-medium text-gray-900">
 										{occupancyRate}%
 									</p>
-									<p className="text-sm text-gray-600">መኖሪያ / Occupancy</p>
+									<p className="text-xs text-gray-500">መኖሪያ / Occupancy</p>
 								</div>
-								<div className="text-center p-4 bg-purple-50 rounded-lg">
-									<DollarSign className="h-8 w-8 text-purple-600 mx-auto mb-2" />
-									<p className="text-2xl font-bold text-purple-600">
-										{(property.monthlyRevenue / 1000).toFixed(0)}K
+								<div className="text-center p-3 bg-gray-50 rounded-lg">
+									<DollarSign className="h-6 w-6 text-gray-600 mx-auto mb-1" />
+									<p className="text-sm font-medium text-gray-900">
+										{(property.monthlyRevenue / 1000).toFixed(0)}K ETB
 									</p>
-									<p className="text-sm text-gray-600">
+									<p className="text-xs text-gray-500">
 										ወርሃዊ ገቢ / Monthly Revenue
 									</p>
 								</div>
-								<div className="text-center p-4 bg-orange-50 rounded-lg">
-									<Building className="h-8 w-8 text-orange-600 mx-auto mb-2" />
-									<p className="text-2xl font-bold text-orange-600">
+								<div className="text-center p-3 bg-gray-50 rounded-lg">
+									<Building className="h-6 w-6 text-gray-600 mx-auto mb-1" />
+									<p className="text-sm font-medium text-gray-900">
 										{property.occupiedUnits}
 									</p>
-									<p className="text-sm text-gray-600">የተያዙ / Occupied</p>
+									<p className="text-xs text-gray-500">የተያዙ / Occupied</p>
 								</div>
 							</div>
 
-							<div className="space-y-4">
+							<div className="space-y-3">
 								<div>
-									<h4 className="font-semibold mb-2">መግ���ጫ / Description</h4>
-									<p className="text-gray-600">
+									<h4 className="text-sm font-medium text-gray-900 mb-1">
+										መግለጫ / Description
+									</h4>
+									<p className="text-xs text-gray-600">
 										{property.description || "No description provided."}
 									</p>
 								</div>
 
-								<Separator />
+								<Separator className="bg-gray-200" />
 
 								<div>
-									<h4 className="font-semibold mb-3">
+									<h4 className="text-sm font-medium text-gray-900 mb-2">
 										ተጨማሪ አገልግሎቶች / Amenities
 									</h4>
 									{property.amenities && property.amenities.length > 0 ? (
-										<div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+										<div className="grid grid-cols-2 gap-1">
 											{property.amenities.map(
 												(amenity: string, index: number) => (
-													<div
-														key={index}
-														className="flex items-center space-x-2 text-sm"
-													>
-														<div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
-														<span>{amenity}</span>
-													</div>
+													<span key={index} className="text-xs text-gray-600">
+														{amenity}
+													</span>
 												)
 											)}
 										</div>
 									) : (
-										<p className="text-sm text-gray-500">
+										<p className="text-xs text-gray-500">
 											No amenities listed.
 										</p>
 									)}
@@ -360,19 +367,19 @@ export default function PropertyDetailsPage() {
 					</Card>
 
 					{/* Owner Information */}
-					<Card>
-						<CardHeader>
-							<CardTitle className="flex items-center space-x-2">
-								<Users className="h-5 w-5 text-blue-600" />
-								<span>የባለቤት መረጃ / Owner Information</span>
+					<Card className="border border-gray-200 rounded-lg p-4">
+						<CardHeader className="p-4">
+							<CardTitle className="text-lg font-semibold text-gray-900 flex items-center">
+								<Users className="h-4 w-4 text-gray-600 mr-2" />
+								የባለቤት መረጃ / Owner Information
 							</CardTitle>
 						</CardHeader>
-						<CardContent>
-							<div className="space-y-4">
-								<div className="flex items-center space-x-4">
-									<Avatar className="h-12 w-12">
+						<CardContent className="p-4">
+							<div className="space-y-3">
+								<div className="flex items-center space-x-3">
+									<Avatar className="h-10 w-10">
 										<AvatarImage src="/placeholder-user.jpg" />
-										<AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-500 text-white font-bold">
+										<AvatarFallback className="bg-gray-200 text-gray-700 font-medium">
 											{owner
 												? `${(owner.firstname || "")[0] || ""}${
 														(owner.lastname || "")[0] || ""
@@ -381,25 +388,29 @@ export default function PropertyDetailsPage() {
 										</AvatarFallback>
 									</Avatar>
 									<div>
-										<p className="font-semibold">
+										<p className="text-sm font-medium text-gray-900">
 											{owner
 												? `${owner.firstname ?? ""} ${
 														owner.lastname ?? ""
 												  }`.trim() || owner.email
 												: "-"}
 										</p>
-										<p className="text-sm text-gray-600">Property Owner</p>
+										<p className="text-xs text-gray-500">Property Owner</p>
 									</div>
 								</div>
-								<Separator />
-								<div className="space-y-3">
-									<div className="flex items-center space-x-3">
-										<Mail className="h-4 w-4 text-gray-400" />
-										<span className="text-sm">{owner?.email || "-"}</span>
+								<Separator className="bg-gray-200" />
+								<div className="space-y-2">
+									<div className="flex items-center space-x-2">
+										<Mail className="h-3 w-3 text-gray-400" />
+										<span className="text-xs text-gray-600">
+											{owner?.email || "-"}
+										</span>
 									</div>
-									<div className="flex items-center space-x-3">
-										<Phone className="h-4 w-4 text-gray-400" />
-										<span className="text-sm">{owner?.phone || "-"}</span>
+									<div className="flex items-center space-x-2">
+										<Phone className="h-3 w-3 text-gray-400" />
+										<span className="text-xs text-gray-600">
+											{owner?.phone || "-"}
+										</span>
 									</div>
 								</div>
 							</div>
@@ -408,105 +419,121 @@ export default function PropertyDetailsPage() {
 				</div>
 
 				{/* Property Images */}
-				<Card>
-					<CardHeader>
-						<CardTitle>የንብረት ምስሎች / Property Images</CardTitle>
+				<Card className="border border-gray-200 rounded-lg p-4">
+					<CardHeader className="p-4">
+						<CardTitle className="text-lg font-semibold text-gray-900">
+							የንብረት ምስሎች / Property Images
+						</CardTitle>
 					</CardHeader>
-					<CardContent>
+					<CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
 						{resolvedImages.map((image: string, index: number) => (
-  <div key={index} className="relative group">
-    <img
-      src={image}
-      alt={`${property.name} - Image ${index + 1}`}
-      className="w-full h-32 object-cover rounded-lg"
-    />
-    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all duration-300 rounded-lg flex items-center justify-center">
-      <Eye className="h-6 w-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
-    </div>
-  </div>
-))}
-
+							<img
+								key={index}
+								src={image}
+								alt={`${property.name} - Image ${index + 1}`}
+								className="w-full h-24 object-cover rounded-lg border border-gray-200"
+							/>
+						))}
 					</CardContent>
 				</Card>
 
 				{/* Units Overview */}
-				<Card>
-					<CardHeader>
-						<CardTitle>የክፍሎች ዝርዝር / Units Overview</CardTitle>
-						<CardDescription>
+				<Card className="border border-gray-200 rounded-lg p-4">
+					<CardHeader className="p-4">
+						<CardTitle className="text-lg font-semibold text-gray-900">
+							የክፍሎች ዝርዝር / Units Overview
+						</CardTitle>
+						<CardDescription className="text-xs text-gray-500">
 							ሁሉም ክፍሎች እና ሁኔታቸው / All units and their status
 						</CardDescription>
 					</CardHeader>
-					<CardContent>
+					<CardContent className="p-4">
 						{Array.isArray(property.units) && property.units.length > 0 ? (
 							<Table>
 								<TableHeader>
 									<TableRow>
-										<TableHead>ክፍል / Unit</TableHead>
-										<TableHead>ተከራይ / Tenant</TableHead>
-										<TableHead>ወርሃዊ ክራይ / Monthly Rent</TableHead>
-										<TableHead>ሁኔታ / Status</TableHead>
-										<TableHead>የውል ማብቂያ / Lease End</TableHead>
-										<TableHead className="text-right">
+										<TableHead className="text-xs">ክፍል / Unit</TableHead>
+										<TableHead className="text-xs">ተከራይ / Tenant</TableHead>
+										<TableHead className="text-xs">
+											ወርሃዊ ክራይ / Monthly Rent
+										</TableHead>
+										<TableHead className="text-xs">ሁኔታ / Status</TableHead>
+										<TableHead className="text-xs">
+											የውል ማብቂያ / Lease End
+										</TableHead>
+										<TableHead className="text-xs text-right">
 											እርምጃዎች / Actions
 										</TableHead>
 									</TableRow>
 								</TableHeader>
 								<TableBody>
 									{property.units.map((u: any, idx: number) => {
-  const tenantFirstName = u.lease?.tenant?.firstName || null;
-  const tenantLastName = u.lease?.tenant?.lastName || null;
-  const tenantName =
-    tenantFirstName && tenantLastName
-      ? `${tenantFirstName} ${tenantLastName}`
-      : "N/A";
+										const tenantFirstName = u.lease?.tenant?.firstName || null;
+										const tenantLastName = u.lease?.tenant?.lastName || null;
+										const tenantName =
+											tenantFirstName && tenantLastName
+												? `${tenantFirstName} ${tenantLastName}`
+												: "N/A";
 
-  const status =
-    u.status || (tenantName !== "N/A" ? "occupied" : "vacant");
-  
-  const rent = u.rent ?? property.pricePerUnit ?? 0;
+										const status =
+											u.status ||
+											(tenantName !== "N/A" ? "occupied" : "vacant");
 
-  const leaseEnd = u.lease?.leaseEnd || u.leaseEnd || u.lease_end || null;
+										const rent = u.rent ?? property.pricePerUnit ?? 0;
 
-  return (
-    <TableRow key={u.id || idx}>
-      <TableCell className="font-medium">
-        Unit {u.id || idx + 1}
-      </TableCell>
-      <TableCell>{tenantName}</TableCell>
-      <TableCell>{Number(rent).toLocaleString()} ETB</TableCell>
-      <TableCell>
-        <Badge className={unitStatusColor(status)}>{status}</Badge>
-      </TableCell>
-      <TableCell>
-        {leaseEnd
-          ? new Date(leaseEnd).toLocaleDateString()
-          : "N/A"}
-      </TableCell>
-      <TableCell className="text-right">
-        <Button variant="ghost" size="sm">
-          <Eye className="h-4 w-4" />
-        </Button>
-      </TableCell>
-    </TableRow>
-  );
-})}
+										const leaseEnd =
+											u.lease?.leaseEnd || u.leaseEnd || u.lease_end || null;
 
+										return (
+											<TableRow key={u.id || idx}>
+												<TableCell className="text-xs font-medium">
+													Unit {u.id || idx + 1}
+												</TableCell>
+												<TableCell className="text-xs">{tenantName}</TableCell>
+												<TableCell className="text-xs">
+													{Number(rent).toLocaleString()} ETB
+												</TableCell>
+												<TableCell className="text-xs">
+													<Badge
+														className={`text-xs ${unitStatusColor(status)}`}
+													>
+														{status}
+													</Badge>
+												</TableCell>
+												<TableCell className="text-xs">
+													{leaseEnd
+														? new Date(leaseEnd).toLocaleDateString()
+														: "N/A"}
+												</TableCell>
+												<TableCell className="text-xs text-right">
+													<Button
+														variant="ghost"
+														size="sm"
+														className="hover:bg-gray-100 transition-colors duration-200"
+													>
+														<Eye className="h-3 w-3" />
+													</Button>
+												</TableCell>
+											</TableRow>
+										);
+									})}
 								</TableBody>
 							</Table>
 						) : (
-							<p className="text-sm text-gray-500">No units data available.</p>
+							<p className="text-xs text-gray-500">No units data available.</p>
 						)}
 					</CardContent>
 				</Card>
 
 				{/* Maintenance History */}
-				<Card>
-					<CardHeader>
-						<CardTitle>የጥገና ታሪክ / Maintenance History</CardTitle>
+				<Card className="border border-gray-200 rounded-lg p-4">
+					<CardHeader className="p-4">
+						<CardTitle className="text-lg font-semibold text-gray-900">
+							የጥገና ታሪክ / Maintenance History
+						</CardTitle>
 					</CardHeader>
-					<CardContent>
-						<p className="text-sm text-gray-500">
+					<CardContent className="p-4">
+						<p className="text-xs text-gray-500">
 							No maintenance data available.
 						</p>
 					</CardContent>

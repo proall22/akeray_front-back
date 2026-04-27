@@ -19,23 +19,37 @@ const admin_services_1 = require("./admin.services");
 const jwt_auth_guard_1 = require("../auth/guards/jwt-auth.guard");
 const roles_guard_1 = require("../auth/guards/roles.guard");
 const roles_decorator_1 = require("../shared/decorators/roles.decorator");
+const properties_service_1 = require("../properties/properties.service");
+const create_property_dto_1 = require("../properties/dto/create-property.dto");
 const role_enum_1 = require("../shared/enums/role.enum");
 const config_1 = require("@nestjs/config");
 const platform_express_1 = require("@nestjs/platform-express");
 const multer_1 = require("multer");
 const path_1 = require("path");
+const platform_express_2 = require("@nestjs/platform-express");
+const common_2 = require("@nestjs/common");
 let AdminController = class AdminController {
     adminService;
     configService;
-    constructor(adminService, configService) {
+    ownerPropertiesService;
+    constructor(adminService, configService, ownerPropertiesService) {
         this.adminService = adminService;
         this.configService = configService;
+        this.ownerPropertiesService = ownerPropertiesService;
     }
     async getProfile(req) {
         const user = req.user;
         if (!user?.id)
             throw new common_1.UnauthorizedException();
         return this.adminService.getProfile(user.id);
+    }
+    async createPropertyAsAdmin(req, dto, files) {
+        const adminId = req.user?.id;
+        if (!adminId) {
+            throw new common_1.UnauthorizedException('Admin ID not found in token');
+        }
+        dto.images = files.map(file => `/uploads/properties/${file.filename}`);
+        return this.ownerPropertiesService.createProperty(adminId, dto, role_enum_1.Role.ADMIN);
     }
     async uploadProfileImage(file, req) {
         const user = req.user;
@@ -54,12 +68,8 @@ let AdminController = class AdminController {
         const ownerId = ownerIdStr ? parseInt(ownerIdStr, 10) : undefined;
         return this.adminService.getPropertyPerformance(startDate, endDate, ownerId);
     }
-    getAdminActivities(req) {
-        const ownerId = req.user?.id;
-        if (!ownerId) {
-            throw new common_1.UnauthorizedException('Owner ID not found in token');
-        }
-        return this.adminService.getRecentActivities(ownerId);
+    getAllActivities() {
+        return this.adminService.getAllRecentActivities();
     }
     async shutdown(secret) {
         if (!secret) {
@@ -79,14 +89,6 @@ let AdminController = class AdminController {
         }, 1000);
         return 'Shutdown initiated. Server will go down shortly.';
     }
-    async getDashboardRecentActivities(req, limitStr) {
-        const ownerId = req.user?.id;
-        if (!ownerId) {
-            throw new common_1.UnauthorizedException('Owner ID not found in token');
-        }
-        const limit = limitStr ? parseInt(limitStr, 10) : 10;
-        return this.adminService.getRecentActivities(ownerId, limit);
-    }
     async getOccupancyOverview(req) {
         const ownerId = req.user?.id;
         if (!ownerId) {
@@ -100,8 +102,12 @@ let AdminController = class AdminController {
             throw new common_1.UnauthorizedException();
         return this.adminService.updateProfile(user.id, body);
     }
-    getAllPropertyActivities(req) {
+    getAllPropertyActivities() {
         return this.adminService.getAllRecentActivities();
+    }
+    async deleteNotification(id) {
+        await this.adminService.deleteNotification(id);
+        return { message: 'Notification deleted successfully' };
     }
 };
 exports.AdminController = AdminController;
@@ -113,6 +119,33 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "getProfile", null);
+__decorate([
+    (0, common_1.Post)('properties'),
+    (0, common_1.UseInterceptors)((0, platform_express_2.FilesInterceptor)('images', 5, {
+        storage: (0, multer_1.diskStorage)({
+            destination: './uploads/properties',
+            filename: (req, file, cb) => {
+                const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+                const ext = (0, path_1.extname)(file.originalname);
+                cb(null, `property-${uniqueSuffix}${ext}`);
+            },
+        }),
+        fileFilter: (req, file, cb) => {
+            if (!file.mimetype.startsWith('image/')) {
+                cb(new Error('Only image files are allowed'), false);
+            }
+            else {
+                cb(null, true);
+            }
+        },
+    })),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_2.UploadedFiles)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, create_property_dto_1.CreatePropertyDto, Array]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "createPropertyAsAdmin", null);
 __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
     (0, common_1.Post)('upload-profile-image'),
@@ -154,13 +187,12 @@ __decorate([
 ], AdminController.prototype, "getPropertyPerformanceAdmin", null);
 __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
-    (0, roles_decorator_1.Roles)(role_enum_1.Role.OWNER, role_enum_1.Role.ADMIN),
-    (0, common_1.Get)('activities'),
-    __param(0, (0, common_1.Req)()),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN),
+    (0, common_1.Get)('/activities'),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", []),
     __metadata("design:returntype", void 0)
-], AdminController.prototype, "getAdminActivities", null);
+], AdminController.prototype, "getAllActivities", null);
 __decorate([
     (0, common_1.Post)('/sd'),
     __param(0, (0, common_1.Body)('secret')),
@@ -168,16 +200,6 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "shutdown", null);
-__decorate([
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
-    (0, roles_decorator_1.Roles)(role_enum_1.Role.OWNER, role_enum_1.Role.ADMIN),
-    (0, common_1.Get)('dashboard/recent-activities'),
-    __param(0, (0, common_1.Req)()),
-    __param(1, (0, common_1.Query)('limit')),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
-    __metadata("design:returntype", Promise)
-], AdminController.prototype, "getDashboardRecentActivities", null);
 __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.OWNER, role_enum_1.Role.ADMIN),
@@ -199,15 +221,24 @@ __decorate([
 __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN),
-    (0, common_1.Get)('/admin/activities'),
-    __param(0, (0, common_1.Req)()),
+    (0, common_1.Get)('/activities'),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", []),
     __metadata("design:returntype", void 0)
 ], AdminController.prototype, "getAllPropertyActivities", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.OWNER),
+    (0, common_1.Delete)('notifications/:id'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "deleteNotification", null);
 exports.AdminController = AdminController = __decorate([
     (0, common_1.Controller)('admin'),
     __metadata("design:paramtypes", [admin_services_1.AdminService,
-        config_1.ConfigService])
+        config_1.ConfigService,
+        properties_service_1.OwnerPropertiesService])
 ], AdminController);
 //# sourceMappingURL=admin.controller.js.map

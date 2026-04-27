@@ -1,3 +1,4 @@
+import { Property } from 'src/properties/entities/property.entity';
 export declare class Admin {
     id: number;
     firstname: string;
@@ -12,6 +13,7 @@ export declare class Admin {
     employeeId?: string;
     profileImage?: string;
     refreshToken?: string;
+    properties: Property[];
     createdAt: Date;
     updatedAt: Date;
 }

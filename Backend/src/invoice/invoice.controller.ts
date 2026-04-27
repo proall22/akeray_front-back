@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Post, Body, Req, UseGuards, ParseIntPipe ,NotFoundException,UnauthorizedException} from '@nestjs/common';
+import { Controller, Get, Param, Post, Body, Req, UseGuards, ParseIntPipe ,NotFoundException,UnauthorizedException,Delete} from '@nestjs/common';
 import { InvoiceService } from './invoice.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { AuthGuard } from '@nestjs/passport'; 
@@ -95,6 +95,13 @@ async getTenantInvoiceById(
   }
 
   return invoice;
+}
+
+@Delete('admin/invoices/:id')
+@Roles(Role.ADMIN)
+async deleteInvoice(@Param('id') id: string) {
+  await this.invoiceService.deleteInvoice(id);
+  return { message: 'Invoice deleted successfully' };
 }
 
 }

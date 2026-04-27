@@ -13,7 +13,7 @@ const config: Config = {
   theme: {
     container: {
       center: true,
-      padding: "2rem",
+      padding: "1rem", // Reduced padding for mobile
       screens: {
         "2xl": "1400px",
       },
@@ -53,36 +53,43 @@ const config: Config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        // Custom colors for Akeray PMS
-        emerald: {
-          50: "#ecfdf5",
-          100: "#d1fae5",
-          200: "#a7f3d0",
-          300: "#6ee7b7",
-          400: "#34d399",
-          500: "#10b981",
-          600: "#059669",
-          700: "#047857",
-          800: "#065f46",
-          900: "#064e3b",
+        // Premium Indigo & Emerald palette
+        primaryBlue: {
+          50: '#f0f4ff',
+          100: '#e0e7ff',
+          200: '#c7d2fe',
+          300: '#a5b4fc',
+          400: '#818cf8',
+          500: '#1E3A8A', // Kept original primary
+          600: '#1e1b4b', // Deep indigo
+          700: '#3730a3',
+          800: '#312e81',
+          900: '#1e1b4b',
         },
-        blue: {
-          50: "#eff6ff",
-          100: "#dbeafe",
-          200: "#bfdbfe",
-          300: "#93c5fd",
-          400: "#60a5fa",
-          500: "#3b82f6",
-          600: "#2563eb",
-          700: "#1d4ed8",
-          800: "#1e40af",
-          900: "#1e3a8a",
+        secondaryGreen: {
+          500: "#10B981", 
+          600: "#059669",
+        },
+        neutral: {
+          50: "#F9FAFB", // Light gray background
+          100: "#F3F4F6",
+          200: "#E5E7EB",
+          300: "#D1D5DB",
+          400: "#9CA3AF",
+          500: "#6B7280",
+          600: "#4B5563",
+          700: "#374151",
+          800: "#1F2937", // Dark gray text
+          900: "#111827",
         },
       },
+
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        xl: "1rem",
+        "2xl": "1.5rem",
       },
       keyframes: {
         "accordion-down": {
@@ -97,20 +104,16 @@ const config: Config = {
           "0%": { opacity: "0" },
           "100%": { opacity: "1" },
         },
+        "fade-up": {
+          "0%": { opacity: "0", transform: "translateY(20px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        "scale-in": {
+          "0%": { opacity: "0", transform: "scale(0.95)" },
+          "100%": { opacity: "1", transform: "scale(1)" },
+        },
         "slide-in-from-bottom": {
           "0%": { transform: "translateY(100%)", opacity: "0" },
-          "100%": { transform: "translateY(0)", opacity: "1" },
-        },
-        "slide-in-from-left": {
-          "0%": { transform: "translateX(-100%)", opacity: "0" },
-          "100%": { transform: "translateX(0)", opacity: "1" },
-        },
-        "slide-in-from-right": {
-          "0%": { transform: "translateX(100%)", opacity: "0" },
-          "100%": { transform: "translateX(0)", opacity: "1" },
-        },
-        "slide-in-from-top": {
-          "0%": { transform: "translateY(-100%)", opacity: "0" },
           "100%": { transform: "translateY(0)", opacity: "1" },
         },
       },
@@ -118,13 +121,37 @@ const config: Config = {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fade-in 0.5s ease-out",
+        "fade-up": "fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        "scale-in": "scale-in 0.4s ease-out",
         "slide-in-from-bottom": "slide-in-from-bottom 0.5s ease-out",
-        "slide-in-from-left": "slide-in-from-left 0.5s ease-out",
-        "slide-in-from-right": "slide-in-from-right 0.5s ease-out",
-        "slide-in-from-top": "slide-in-from-top 0.5s ease-out",
+      },
+      backgroundImage: {
+        "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
+        "gradient-conic": "conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))",
+        "hero-pattern": "linear-gradient(to bottom, rgba(0,0,0,0.4), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=2000')",
+      },
+      boxShadow: {
+        'premium': '0 10px 30px -10px rgba(0, 0, 0, 0.1)',
+        'premium-hover': '0 20px 40px -15px rgba(0, 0, 0, 0.15)',
       },
       fontFamily: {
         poppins: ["var(--font-poppins)", "sans-serif"],
+      },
+
+      fontSize: {
+        'xs': '.75rem',    // 12px
+        'sm': '.875rem',   // 14px
+        'base': '1rem',    // 16px
+        'lg': '1.125rem',  // 18px
+        'xl': '1.25rem',   // 20px
+      },
+      screens: {
+        'xs': '0px',       // Extra small devices (phones)
+        'sm': '640px',     // Small devices (small phones)
+        'md': '768px',     // Medium devices (tablets)
+        'lg': '1024px',    // Large devices (small laptops)
+        'xl': '1280px',    // Extra large devices (laptops/desktops)
+        '2xl': '1536px',   // 2x large devices (large desktops)
       },
     },
   },

@@ -123,18 +123,24 @@ async saveSale(sale: Sale): Promise<Sale> {
 
       const vatAmount = totalCost * 0.15;
 
-      await this.invoiceService.createInvoice(saleWithRelations.property.ownerId, {
-        tenantId: Number(saleWithRelations.tenantId),
-        propertyId: saleWithRelations.propertyId,
-        unitId: saleWithRelations.unitId ?? null,
-        amount: totalCost,
-        vatAmount,
-        invoiceType: 'sale',
-        status: InvoiceStatus.SENT,
-        description: `Invoice for sale agreement ID ${saleWithRelations.id}`,
-        dueDate: new Date(),
-        vatIncluded: false,
-      });
+    const ownerId = saleWithRelations.property.ownerId;
+
+if (!ownerId) {
+  throw new Error('Cannot create invoice: Property has no owner.');
+}
+
+await this.invoiceService.createInvoice(ownerId, {
+  tenantId: Number(saleWithRelations.tenantId),
+  propertyId: saleWithRelations.propertyId,
+  unitId: saleWithRelations.unitId ?? null,
+  amount: totalCost,
+  vatAmount,
+  invoiceType: 'sale',
+  status: InvoiceStatus.SENT,
+  description: `Invoice for sale agreement ID ${saleWithRelations.id}`,
+  dueDate: new Date(),
+  vatIncluded: false,
+});
 
       await this.purchasePaymentService.createPayment({
         saleId: saleWithRelations.id,

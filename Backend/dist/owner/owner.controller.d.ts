@@ -60,18 +60,27 @@ export declare class OwnerController {
         type: string;
         message: string;
         date: string;
-        status: string;
+        status: "pending" | "rejected" | "unpaid" | "verified" | "paid" | "overdue";
         amount: string;
-        tenantId: number;
+        tenantName: string;
     } | {
         id: number;
         type: string;
         message: string;
-        date: Date;
+        date: string;
         priority: import("../tenant/maintenance/maintenance.entity").Priority;
         status: string;
         tenantName: string;
         property: string;
+        unit: string;
+    } | {
+        id: string;
+        type: string;
+        message: string;
+        date: string;
+        status: string;
+        priority: string;
+        recipient: string;
     })[]>;
     getPropertyPerformance(req: Request & {
         user: any;

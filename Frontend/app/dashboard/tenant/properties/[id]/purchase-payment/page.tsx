@@ -1,17 +1,14 @@
 "use client";
 
-import { useState,useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
 	CreditCard,
 	ArrowLeft,
-	CheckCircle,
 	Building,
-	DollarSign,
-	Calendar,
 	Upload,
 	Receipt,
-	Clock,
-		AlertCircle,
+	FileText,
+	DollarSign,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,96 +27,90 @@ import { Badge } from "@/components/ui/badge";
 import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useToast } from "@/hooks/use-toast";
 import api from "@/lib/api";
-interface PaymentMethod {
-  value: "bank_transfer" | "certified_check" | "cash_deposit";
-  label: string;
-  icon: string;
-  description: string;
-  processingTime: string;
-}
-type Owner = {
-  firstname: string;
-  lastname: string;
-  bankName: string;
-  bankAccount: string;
-  phone: string;
-};
-
-type Property = {
-  id: string;
-  name: string;
-  owner: Owner;
-  address: string;
-};
 
 interface Sale {
-  id: string;
-  propertyId: number;
-  unitId: number;
-  fullName: string;
-  phone: string;
-  email: string;
-  salePrice: number;
-  status: string; 
-  property: {
-    id: number;
-    name: string;
-    address: string;
-	salePrice:number;
-  };
-  unit: {
-    id: number;
-    unitNumber: string;
-    salePrice: number;
-    area: string;
-    bedrooms: number;
-    bathrooms: number;
-	size:number;
-  };
-  agreement: {
-    closingDate: string;
-    titleTransferFee: number;
-    legalFee: number;
-    registrationFee: number;
-  };
+	id: string;
+	propertyId: number;
+	unitId?: number;
+	fullName: string;
+	phone: string;
+	email: string;
+	salePrice: number;
+	status: string;
+	property: {
+		id: number;
+		name: string;
+		address: string;
+		salePrice: number;
+		owner: {
+			firstname: string;
+			lastname: string;
+			bankName: string;
+			bankAccount: string;
+			phone: string;
+		};
+	};
+	unit?: {
+		id: number;
+		unitNumber: string;
+		bedrooms: number;
+		bathrooms: number;
+	};
+	agreement: {
+		closingDate: string;
+		titleTransferFee: number;
+		legalFee: number;
+		registrationFee: number;
+	};
 }
 
-const paymentMethods = [
+interface PaymentMethod {
+	value: "bank_transfer" | "certified_check" | "cash_deposit";
+	label: string;
+	icon: React.ReactNode;
+	description: string;
+	processingTime: string;
+}
+
+function formatCurrency(value: number | undefined): string {
+	return value !== undefined ? `${value.toLocaleString()} ETB` : "N/A";
+}
+
+const paymentMethods: PaymentMethod[] = [
 	{
 		value: "bank_transfer",
 		label: "Bank Transfer",
-		icon: "🏦",
+		icon: <CreditCard className="h-5 w-5 text-emerald-600" />,
 		description: "Transfer to property owner's bank account",
 		processingTime: "1-2 business days verification",
 	},
 	{
 		value: "certified_check",
 		label: "Certified Check",
-		icon: "📋",
+		icon: <FileText className="h-5 w-5 text-blue-600" />,
 		description: "Bank-certified check payment",
 		processingTime: "Same day verification",
 	},
 	{
 		value: "cash_deposit",
 		label: "Cash Deposit",
-		icon: "💵",
+		icon: <DollarSign className="h-5 w-5 text-purple-600" />,
 		description: "Cash deposit at designated bank",
 		processingTime: "Instant verification with receipt",
 	},
 ];
 
 export default function PurchasePaymentPage() {
-	const params = useParams();
+	const params = useParams() as { id?: string; unitId?: string };
 	const router = useRouter();
-	const { toast } = useToast();
-	const [isLoading, setIsLoading] = useState(false);
-	  const [sales, setSales] = useState<Sale[]>([]);
-	  const [error, setError] = useState("");
-  const [property, setProperty] = useState<Property | null>(null);
-  const [fetchError, setFetchError] = useState(""); 
-const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
+	const [isLoading, setIsLoading] = useState(true);
+	const [error, setError] = useState("");
+	const [errors, setErrors] = useState<{
+		paymentMethod?: string;
+		referenceNumber?: string;
+	}>({});
+	const [sales, setSales] = useState<Sale[]>([]);
 	const [formData, setFormData] = useState({
 		paymentMethod: "",
 		referenceNumber: "",
@@ -127,39 +118,44 @@ const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null)
 		receiptImages: [] as File[],
 	});
 
+	const sale = sales.find((s) => s.propertyId.toString() === params.id);
 
-useEffect(() => {
-	
-  const fetchSales = async () => {
-	try {
-	  const response = await api.get<Sale[]>("/user/sales"); 
-	  setSales(response.data);
-	} catch (err) {
-	  console.error("Error fetching sales:", err);
-	} finally {
-	  setIsLoading(false);
-	}
-  };
+	useEffect(() => {
+		async function fetchSales() {
+			const token =
+				localStorage.getItem("token") || localStorage.getItem("accessToken");
+			if (!token) {
+				setError("You must be logged in to view this data.");
+				setIsLoading(false);
+				return;
+			}
 
-  fetchSales();
-}, []);
+			try {
+				const response = await api.get<Sale[]>("/user/sales", {
+					headers: { Authorization: `Bearer ${token}` },
+				});
+				setSales(response.data);
+				setError("");
+			} catch (err: any) {
+				setError(err.response?.data?.message || "Failed to load payment data.");
+			} finally {
+				setIsLoading(false);
+			}
+		}
 
+		fetchSales();
+	}, []);
 
+	const handleChange = (
+		e:
+			| React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+			| { name: string; value: string }
+	) => {
+		const { name, value } = "target" in e ? e.target : e;
+		setFormData((prev) => ({ ...prev, [name]: value }));
+		setErrors((prev) => ({ ...prev, [name]: "" }));
+	};
 
-const sale = sales.find((s) => s.propertyId.toString() === params.id);
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    setFormData({
-      ...formData,
-    });
-  };
-
-  const owner = {
-    name: "Wasihun Tefera",
-    phone: "+251911123451",
-    bankAccount: "1000023456780",
-    bankName: "Commercial Bank of Ethiopia",
-  };
 	const handleReceiptUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
 		const files = Array.from(e.target.files || []);
 		setFormData({
@@ -168,475 +164,533 @@ const sale = sales.find((s) => s.propertyId.toString() === params.id);
 		});
 	};
 
-const handleSubmit = async (e: React.FormEvent, status: 'pending' | 'approved' = 'pending') => {
-  e.preventDefault();
-  setIsLoading(true);
-  setError("");
+	const handleSubmit = async (e: React.FormEvent) => {
+		e.preventDefault();
+		setIsLoading(true);
+		setError("");
+		setErrors({});
 
-  if (!sale) {
-    setError("Sale not found for this property");
-    setIsLoading(false);
-    return;
-  }
+		const newErrors: typeof errors = {};
+		if (!formData.paymentMethod)
+			newErrors.paymentMethod = "Please select a payment method.";
+		if (!formData.referenceNumber.trim())
+			newErrors.referenceNumber =
+				"Please enter a transaction reference number.";
 
-  if (!formData.paymentMethod) {
-    setError("Please select a payment method");
-    setIsLoading(false);
-    return;
-  }
+		if (Object.keys(newErrors).length > 0) {
+			setErrors(newErrors);
+			setIsLoading(false);
+			return;
+		}
 
-  if (!formData.referenceNumber) {
-    setError("Please provide a transaction reference number");
-    setIsLoading(false);
-    return;
-  }
+		if (!sale) {
+			setError("Sale not found for this property.");
+			setIsLoading(false);
+			return;
+		}
 
-  const payload = {
-    saleId: sale.id,
-    amount: totalCost,
-    paymentMethod: formData.paymentMethod,
-    referenceNumber: formData.referenceNumber,
-    notes: formData.notes || "",
-     status: "pending",
-  };
+		const token =
+			localStorage.getItem("token") || localStorage.getItem("accessToken");
+		if (!token) {
+			setError("You must be logged in.");
+			setIsLoading(false);
+			return;
+		}
 
-  try {
-    const response = await api.post("/purchase-payments", payload);
+		try {
+			const totalCost =
+				(sale.salePrice ?? 0) +
+				(sale.agreement?.registrationFee ?? 0) +
+				(sale.agreement?.legalFee ?? 0) +
+				(sale.agreement?.titleTransferFee ?? 0);
 
-    toast({
-      title: "Purchase Payment Submitted Successfully!",
-      description: `Your payment of ${totalCost.toLocaleString()} ETB has been submitted with status "${status}".`,
-    });
+			const payload = {
+				saleId: sale.id,
+				amount: totalCost,
+				paymentMethod: formData.paymentMethod,
+				referenceNumber: formData.referenceNumber,
+				notes: formData.notes || "",
+				status: "pending",
+			};
 
-    router.push(`/dashboard/tenant/purchase-requests`);
-  } catch (err: any) {
-    console.error("Error submitting payment:", err);
-    setError(
-      err?.response?.data?.message || "Failed to submit purchase payment. Please try again."
-    );
-  } finally {
-    setIsLoading(false);
-  }
-};
+			const data = new FormData();
+			Object.entries(payload).forEach(([key, value]) =>
+				data.append(key, value.toString())
+			);
+			formData.receiptImages.forEach((file) =>
+				data.append("receiptImages", file)
+			);
 
+			await api.post("/purchase-payments", data, {
+				headers: {
+					"Content-Type": "multipart/form-data",
+					Authorization: `Bearer ${token}`,
+				},
+			});
 
-  const totalCost = sale
-    ? sale.salePrice + sale.agreement.registrationFee + sale.agreement.legalFee + sale.agreement.titleTransferFee
-    : 0;
+			router.push(`/dashboard/tenant/purchase-requests`);
+		} catch (err: any) {
+			setError(
+				err.response?.data?.message || "Failed to submit purchase payment."
+			);
+		} finally {
+			setIsLoading(false);
+		}
+	};
 
-  
+	if (isLoading) {
+		return (
+			<DashboardLayout>
+				<div className="flex flex-col items-center justify-center h-[50vh]">
+					<Building className="h-12 w-12 text-gray-600 animate-spin" />
+					<p className="mt-4 text-sm text-gray-600">
+						Loading payment details...
+					</p>
+				</div>
+			</DashboardLayout>
+		);
+	}
+
+	const totalCost = sale
+		? (sale.salePrice ?? 0) +
+		  (sale.agreement?.registrationFee ?? 0) +
+		  (sale.agreement?.legalFee ?? 0) +
+		  (sale.agreement?.titleTransferFee ?? 0)
+		: 0;
+
 	return (
 		<DashboardLayout>
-			<div className="space-y-8">
+			<div className="space-y-4 p-4">
 				{/* Header */}
-				<div className="animate-in fade-in duration-1000">
-					<div className="flex items-center space-x-4 mb-6">
-						{/* <Button
+				<div>
+					<div className="flex items-center space-x-2 mb-2">
+						<Button
 							variant="outline"
 							asChild
-							className="border-emerald-300 hover:bg-emerald-50"
+							className="border-gray-300 hover:bg-gray-50 text-sm"
 						>
 							<Link
-								href={`/dashboard/tenant/properties/${params.id}/units/${params.unitId}/sale-agreement`}
+								href={
+									params.unitId
+										? `/dashboard/tenant/properties/${params.id}/units/${params.unitId}/sale-agreement`
+										: `/dashboard/tenant/properties/${params.id}/sale-agreement`
+								}
 							>
 								<ArrowLeft className="h-4 w-4 mr-2" />
 								Back to Sale Agreement
 							</Link>
-						</Button> */}
+						</Button>
 					</div>
 					<div>
-						<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
+						<h1 className="text-lg font-semibold text-gray-900">
 							Complete Purchase Payment
 						</h1>
-						<p className="text-lg text-gray-600">
-							Pay for Property  {sale ? sale.property.name : "loading..."} to finalize your purchase
+						<p className="text-sm text-gray-600">
+							Pay for {sale ? sale.property.name : "Property"} to finalize your
+							purchase
 						</p>
-						<p className="text-sm text-gray-500">
+						<p className="text-xs text-gray-500">
 							Submit payment for purchase price and associated fees
 						</p>
 					</div>
 				</div>
 
 				<form onSubmit={handleSubmit}>
-					<div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+					{error && (
+						<Alert variant="destructive" className="mb-4">
+							<AlertDescription className="text-xs">{error}</AlertDescription>
+						</Alert>
+					)}
+
+					<div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
 						{/* Main Form */}
-						<div className="xl:col-span-2 space-y-8">
+						<div className="xl:col-span-2 space-y-4">
 							{/* Payment Overview */}
-							<div
-								className="animate-in fade-in slide-in-from-left-4 duration-700 delay-300"
-								style={{ animationFillMode: "forwards" }}
-							>
-								<Card className="shadow-xl border-0 bg-gradient-to-r from-emerald-50 to-blue-50 backdrop-blur-sm">
-									<CardHeader>
-										<CardTitle className="flex items-center space-x-3 text-xl">
-											<Building className="h-6 w-6 text-emerald-600" />
-											<span>Payment Overview</span>
-										</CardTitle>
-									</CardHeader>
-									<CardContent>
-										<div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-											<div className="space-y-2">
-												<p className="text-sm font-medium text-gray-500">
-													Property Name
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+								<CardHeader>
+									<CardTitle className="flex items-center space-x-2 text-base font-medium text-gray-900">
+										<Building className="h-5 w-5 text-emerald-600" />
+										<span>Payment Overview</span>
+									</CardTitle>
+								</CardHeader>
+								<CardContent className="p-3">
+									<div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+										<div className="space-y-1">
+											<p className="text-xs font-medium text-gray-500">
+												Property Name
+											</p>
+											<p className="text-sm font-medium text-gray-900 truncate max-w-[150px]">
+												{sale?.property.name || "N/A"}
+											</p>
+											{sale?.unit?.id && (
+												<p className="text-xs text-gray-600 truncate max-w-[150px]">
+													Unit: {sale.unit.unitNumber}
 												</p>
-												<p className="text-lg font-semibold text-gray-900">
-													{sale?.property.name}
-												</p>
-												<p className="text-sm text-gray-600">
-  Property ID: 
-  <span className="bg-purple-100 text-purple-800 px-3 py-0.5 w-16 inline-block text-center rounded-full border border-purple-400 italic font-mono">
-    {sale?.property.id}
-  </span>
-</p>
-											</div>
-											<div className="space-y-2">
-												<p className="text-sm font-medium text-gray-500">
-													Sale Price
-												</p>
-												<p className="text-2xl font-bold text-emerald-600">
-													{sale?.property.salePrice.toLocaleString()} ETB
-												</p>
-												<p className="text-sm text-gray-600">Base price</p>
-											</div>
-											<div className="space-y-2">
-												<p className="text-sm font-medium text-gray-500">
-													Total Amount
-												</p>
-												<p className="text-2xl font-bold text-purple-600">
-													{totalCost.toLocaleString()} ETB
-												</p>
-												<p className="text-sm text-gray-600">Including fees</p>
-											</div>
+											)}
+											<p className="text-xs text-gray-600 truncate max-w-[150px]">
+												Property ID: {sale?.property.id || "N/A"}
+											</p>
 										</div>
-									</CardContent>
-								</Card>
-							</div>
+										<div className="space-y-1">
+											<p className="text-xs font-medium text-gray-500">
+												Sale Price
+											</p>
+											<p className="text-sm font-medium text-emerald-600 truncate max-w-[150px]">
+												{formatCurrency(sale?.salePrice)}
+											</p>
+											<p className="text-xs text-gray-600">Base price</p>
+										</div>
+										<div className="space-y-1">
+											<p className="text-xs font-medium text-gray-500">
+												Total Amount
+											</p>
+											<p className="text-sm font-medium text-purple-600 truncate max-w-[150px]">
+												{formatCurrency(totalCost)}
+											</p>
+											<p className="text-xs text-gray-600">Including fees</p>
+										</div>
+									</div>
+								</CardContent>
+							</Card>
 
 							{/* Payment Method Selection */}
-							<div
-								className="animate-in fade-in slide-in-from-left-4 duration-700 delay-600"
-								style={{ animationFillMode: "forwards" }}
-							>
-								<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
-									<CardHeader>
-										<CardTitle className="text-xl font-bold text-gray-900">
-											Payment Method
-										</CardTitle>
-										<CardDescription>
-											Choose how you want to make your payment
-										</CardDescription>
-									</CardHeader>
-									<CardContent className="space-y-6">
-										{error && (
-											<Alert variant="destructive">
-												<AlertDescription>{error}</AlertDescription>
-											</Alert>
-										)}
-
-										<RadioGroup
-											value={formData.paymentMethod}
-											onValueChange={(value) =>
-												setFormData({ ...formData, paymentMethod: value })
-											}
-										>
-											<div className="space-y-4">
-												{paymentMethods.map((method) => (
-													<div
-														key={method.value}
-														className="flex items-center space-x-3"
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+								<CardHeader>
+									<CardTitle className="text-base font-medium text-gray-900">
+										Payment Method
+									</CardTitle>
+									<CardDescription className="text-xs text-gray-600">
+										Choose how you want to make your payment
+									</CardDescription>
+								</CardHeader>
+								<CardContent className="p-3 space-y-3">
+									{errors.paymentMethod && (
+										<p className="text-xs text-red-600">
+											{errors.paymentMethod}
+										</p>
+									)}
+									<RadioGroup
+										value={formData.paymentMethod}
+										onValueChange={(value) =>
+											handleChange({ name: "paymentMethod", value })
+										}
+									>
+										<div className="space-y-2">
+											{paymentMethods.map((method) => (
+												<div
+													key={method.value}
+													className="flex items-center space-x-2"
+												>
+													<RadioGroupItem
+														value={method.value}
+														id={method.value}
+													/>
+													<Label
+														htmlFor={method.value}
+														className="flex-1 cursor-pointer"
 													>
-														<RadioGroupItem
-															value={method.value}
-															id={method.value}
-														/>
-														<Label
-															htmlFor={method.value}
-															className="flex-1 cursor-pointer"
-														>
-															<div className="flex items-center space-x-4 p-4 rounded-xl border-2 border-gray-200 hover:border-emerald-300 transition-colors">
-																<span className="text-3xl">{method.icon}</span>
-																<div className="flex-1">
-																	<p className="font-semibold text-gray-900">
-																		{method.label}
-																	</p>
-																	<p className="text-sm text-gray-600">
-																		{method.description}
-																	</p>
-																	<p className="text-xs text-emerald-600 font-medium">
-																		{method.processingTime}
-																	</p>
-																</div>
+														<div className="flex items-center space-x-3 p-2 rounded-lg border border-gray-200 hover:bg-emerald-50">
+															{method.icon}
+															<div>
+																<p className="text-xs font-medium text-gray-700">
+																	{method.label}
+																</p>
+																<p className="text-xs text-gray-600">
+																	{method.description}
+																</p>
+																<p className="text-xs text-emerald-600">
+																	{method.processingTime}
+																</p>
 															</div>
-														</Label>
-													</div>
-												))}
-											</div>
-										</RadioGroup>
-
-										{selectedMethod && sale && (
-        <div className="mt-6 p-4 rounded-xl bg-blue-50 border border-blue-200">
-          <h4 className="font-semibold text-blue-800 mb-2">
-            Payment Instructions for {selectedMethod.label}
-          </h4>
-
-          {selectedMethod.value === "bank_transfer" && (
-            <div className="text-blue-700 text-sm space-y-1">
-              <p>• Bank: {owner.bankName}</p>
-              <p>• Account Name: {owner.name}</p>
-              <p>• Account Number: {owner.bankAccount}</p>
-              <p>• Amount: {totalCost.toLocaleString()} ETB</p>
-              <p>
-                • Reference: Unit {sale.unit.unitNumber} Purchase – {sale.property.name}
-              </p>
-            </div>
-          )}
-
-          {selectedMethod.value === "certified_check" && (
-            <div className="text-blue-700 text-sm space-y-1">
-              <p>• Payable to: {owner.name}</p>
-              <p>• Amount: {totalCost.toLocaleString()} ETB</p>
-              <p>• Memo: Unit {sale.unit.unitNumber} Purchase</p>
-              <p>• Deliver to property management office</p>
-            </div>
-          )}
-
-          {selectedMethod.value === "cash_deposit" && (
-            <div className="text-blue-700 text-sm space-y-1">
-              <p>• Bank: {owner.bankName}</p>
-              <p>• Account: {owner.bankAccount}</p>
-              <p>• Amount: {totalCost.toLocaleString()} ETB</p>
-              <p>• Bring valid ID and deposit slip</p>
-            </div>
-          )}
-        </div>
-      )}
-										<div className="space-y-4">
-											<div className="space-y-2">
-												<Label
-													htmlFor="referenceNumber"
-													className="text-sm font-semibold text-gray-700"
-												>
-													Transaction Reference Number *
-												</Label>
-												<Input
-													id="referenceNumber"
-													placeholder="Enter transaction reference or receipt number"
-													className="h-12 rounded-xl border-2 border-gray-200 focus:border-emerald-500"
-													value={formData.referenceNumber}
-													onChange={(e) =>
-														setFormData({
-															...formData,
-															referenceNumber: e.target.value,
-														})
-													}
-													required
-												/>
-											</div>
-
-											<div className="space-y-2">
-												<Label
-													htmlFor="notes"
-													className="text-sm font-semibold text-gray-700"
-												>
-													Payment Notes (Optional)
-												</Label>
-												<Textarea
-													id="notes"
-													placeholder="Any additional information about the payment..."
-													className="min-h-20 rounded-xl border-2 border-gray-200 focus:border-emerald-500"
-													value={formData.notes}
-													onChange={(e) =>
-														setFormData({ ...formData, notes: e.target.value })
-													}
-												/>
-											</div>
-
-											<div className="space-y-2">
-												<Label className="text-sm font-semibold text-gray-700">
-													Upload Payment Receipt/Screenshot
-												</Label>
-												<div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-emerald-400 transition-colors">
-													<Receipt className="mx-auto h-10 w-10 text-gray-400 mb-3" />
-													<div className="space-y-2">
-														<p className="text-sm font-medium text-gray-700">
-															Upload payment proof
-														</p>
-														<p className="text-xs text-gray-500">
-															Receipt, screenshot, or bank slip (JPG, PNG, PDF)
-														</p>
-														<input
-															type="file"
-															id="receipts"
-															accept="image/*,.pdf"
-															multiple
-															onChange={handleReceiptUpload}
-															className="hidden"
-														/>
-														<Button
-															type="button"
-															variant="outline"
-															onClick={() =>
-																document.getElementById("receipts")?.click()
-															}
-															className="border-emerald-300 hover:bg-emerald-50"
-														>
-															<Upload className="h-4 w-4 mr-2" />
-															Choose Files
-														</Button>
-													</div>
-												</div>
-
-												{formData.receiptImages.length > 0 && (
-													<div className="mt-4">
-														<p className="text-sm font-medium text-gray-700 mb-2">
-															Uploaded Files ({formData.receiptImages.length})
-														</p>
-														<div className="space-y-2">
-															{formData.receiptImages.map((file, index) => (
-																<div
-																	key={index}
-																	className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-																>
-																	<span className="text-sm text-gray-700">
-																		{file.name}
-																	</span>
-																	<Badge className="bg-emerald-100 text-emerald-800">
-																		Uploaded
-																	</Badge>
-																</div>
-															))}
 														</div>
-													</div>
+													</Label>
+												</div>
+											))}
+										</div>
+									</RadioGroup>
+									{formData.paymentMethod && sale && (
+										<div className="p-2 rounded-lg bg-blue-50 border border-blue-100">
+											<h4 className="text-xs font-medium text-blue-800 mb-1">
+												Payment Instructions for{" "}
+												{
+													paymentMethods.find(
+														(m) => m.value === formData.paymentMethod
+													)?.label
+												}
+											</h4>
+											<div className="text-xs text-blue-700 space-y-1">
+												{formData.paymentMethod === "bank_transfer" && (
+													<>
+														<p>
+															• Bank: {sale?.property.owner.bankName || "N/A"}
+														</p>
+														<p>
+															• Account Name: {sale?.property.owner.firstname}{" "}
+															{sale?.property.owner.lastname}
+														</p>
+														<p>
+															• Account Number:{" "}
+															{sale?.property.owner.bankAccount || "N/A"}
+														</p>
+														<p>• Amount: {formatCurrency(totalCost)}</p>
+														<p className="truncate max-w-[200px]">
+															• Reference:{" "}
+															{sale?.unit?.unitNumber
+																? `Unit ${sale.unit.unitNumber}`
+																: sale?.property.name}{" "}
+															Purchase
+														</p>
+													</>
+												)}
+												{formData.paymentMethod === "certified_check" && (
+													<>
+														<p>
+															• Payable to: {sale?.property.owner.firstname}{" "}
+															{sale?.property.owner.lastname}
+														</p>
+														<p>• Amount: {formatCurrency(totalCost)}</p>
+														<p className="truncate max-w-[200px]">
+															• Memo:{" "}
+															{sale?.unit?.unitNumber
+																? `Unit ${sale.unit.unitNumber}`
+																: sale?.property.name}{" "}
+															Purchase
+														</p>
+														<p>• Deliver to property management office</p>
+													</>
+												)}
+												{formData.paymentMethod === "cash_deposit" && (
+													<>
+														<p>
+															• Bank: {sale?.property.owner.bankName || "N/A"}
+														</p>
+														<p>
+															• Account:{" "}
+															{sale?.property.owner.bankAccount || "N/A"}
+														</p>
+														<p>• Amount: {formatCurrency(totalCost)}</p>
+														<p>• Bring valid ID and deposit slip</p>
+													</>
 												)}
 											</div>
 										</div>
-									</CardContent>
-								</Card>
-							</div>
+									)}
+									<div className="space-y-2">
+										<Label
+											htmlFor="referenceNumber"
+											className="text-xs font-medium text-gray-700"
+										>
+											Transaction Reference Number *
+										</Label>
+										{errors.referenceNumber && (
+											<p className="text-xs text-red-600">
+												{errors.referenceNumber}
+											</p>
+										)}
+										<Input
+											id="referenceNumber"
+											name="referenceNumber"
+											placeholder="Enter transaction reference or receipt number"
+											className="border-gray-300 focus:border-emerald-500 bg-gray-50 text-sm"
+											value={formData.referenceNumber}
+											onChange={handleChange}
+											required
+										/>
+									</div>
+									<div className="space-y-2">
+										<Label
+											htmlFor="notes"
+											className="text-xs font-medium text-gray-700"
+										>
+											Payment Notes (Optional)
+										</Label>
+										<Textarea
+											id="notes"
+											name="notes"
+											placeholder="Any additional information about the payment..."
+											className="min-h-20 border-gray-300 focus:border-emerald-500 bg-gray-50 text-sm"
+											value={formData.notes}
+											onChange={handleChange}
+										/>
+									</div>
+									<div className="space-y-2">
+										<Label className="text-xs font-medium text-gray-700">
+											Upload Payment Receipt/Screenshot (Optional)
+										</Label>
+										<div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-emerald-400 transition-shadow duration-200">
+											<Receipt className="mx-auto h-8 w-8 text-gray-400 mb-2" />
+											<div className="space-y-1">
+												<p className="text-xs font-medium text-gray-700">
+													Upload payment proof
+												</p>
+												<p className="text-xs text-gray-600">
+													Receipt, screenshot, or bank slip (JPG, PNG, PDF)
+												</p>
+												<input
+													type="file"
+													id="receipts"
+													accept="image/*,.pdf"
+													multiple
+													onChange={handleReceiptUpload}
+													className="hidden"
+												/>
+												<Button
+													type="button"
+													variant="outline"
+													onClick={() =>
+														document.getElementById("receipts")?.click()
+													}
+													className="border-gray-300 hover:bg-emerald-50 text-sm mt-2"
+												>
+													<Upload className="h-4 w-4 mr-2" />
+													Choose Files
+												</Button>
+											</div>
+										</div>
+										{formData.receiptImages.length > 0 && (
+											<div className="mt-2">
+												<p className="text-xs font-medium text-gray-700 mb-1">
+													Uploaded Files ({formData.receiptImages.length})
+												</p>
+												<div className="space-y-1">
+													{formData.receiptImages.map((file, index) => (
+														<div
+															key={index}
+															className="flex items-center justify-between p-2 bg-gray-50 rounded-lg"
+														>
+															<span className="text-xs text-gray-700 truncate max-w-[200px]">
+																{file.name}
+															</span>
+															<Badge className="bg-emerald-100 text-emerald-800 text-xs">
+																Uploaded
+															</Badge>
+														</div>
+													))}
+												</div>
+											</div>
+										)}
+									</div>
+								</CardContent>
+							</Card>
 						</div>
 
 						{/* Sidebar */}
-						<div className="xl:col-span-1 space-y-8">
+						<div className="xl:col-span-1 space-y-4">
 							{/* Payment Summary */}
-							<div
-								className="animate-in fade-in slide-in-from-right-4 duration-700 delay-600"
-								style={{ animationFillMode: "forwards" }}
-							>
-								<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm sticky top-8">
-									<CardHeader>
-										<CardTitle className="text-xl font-bold text-gray-900">
-											Payment Summary
-										</CardTitle>
-										<CardDescription>Final payment breakdown</CardDescription>
-									</CardHeader>
-									<CardContent className="space-y-4">
-										<div className="space-y-3">
-											<div className="flex justify-between items-center">
-												<span className="text-sm text-gray-600">
-													Sale Price:
+							<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200 sticky top-4">
+								<CardHeader>
+									<CardTitle className="text-base font-medium text-gray-900">
+										Payment Summary
+									</CardTitle>
+									<CardDescription className="text-xs text-gray-600">
+										Final payment breakdown
+									</CardDescription>
+								</CardHeader>
+								<CardContent className="p-3 space-y-2">
+									<div className="space-y-1">
+										<div className="flex justify-between items-center p-2 rounded-lg bg-emerald-50 border border-emerald-100">
+											<span className="text-xs font-medium text-emerald-700">
+												Sale Price:
+											</span>
+											<span className="text-xs font-medium text-emerald-600 truncate max-w-[150px]">
+												{formatCurrency(sale?.salePrice)}
+											</span>
+										</div>
+										<div className="flex justify-between items-center p-2 rounded-lg bg-blue-50 border border-blue-100">
+											<span className="text-xs font-medium text-blue-700">
+												Title Transfer Fee:
+											</span>
+											<span className="text-xs font-medium text-blue-600 truncate max-w-[150px]">
+												{formatCurrency(sale?.agreement?.titleTransferFee)}
+											</span>
+										</div>
+										<div className="flex justify-between items-center p-2 rounded-lg bg-purple-50 border border-purple-100">
+											<span className="text-xs font-medium text-purple-700">
+												Legal Fee:
+											</span>
+											<span className="text-xs font-medium text-purple-600 truncate max-w-[150px]">
+												{formatCurrency(sale?.agreement?.legalFee)}
+											</span>
+										</div>
+										<div className="flex justify-between items-center p-2 rounded-lg bg-orange-50 border border-orange-100">
+											<span className="text-xs font-medium text-orange-700">
+												Registration Fee:
+											</span>
+											<span className="text-xs font-medium text-orange-600 truncate max-w-[150px]">
+												{formatCurrency(sale?.agreement?.registrationFee)}
+											</span>
+										</div>
+										<div className="border-t pt-2 mt-2 border-gray-200">
+											<div className="flex justify-between items-center p-2 rounded-lg bg-purple-50 border border-purple-100">
+												<span className="text-xs font-medium text-gray-900">
+													Total Amount:
 												</span>
-												<span className="font-semibold">
-													{sale?.property.salePrice.toLocaleString()} ETB
+												<span className="text-xs font-medium text-purple-600 truncate max-w-[150px]">
+													{formatCurrency(totalCost)}
 												</span>
 											</div>
-
-											<div className="flex justify-between items-center">
-  <span className="text-sm text-gray-600">Title Transfer Fee:</span>
-  <span className="font-semibold">
-    {sale?.agreement.titleTransferFee.toLocaleString()} ETB
-  </span>
-</div>
-
-<div className="flex justify-between items-center">
-  <span className="text-sm text-gray-600">Legal Fee:</span>
-  <span className="font-semibold">
-    {sale?.agreement.legalFee.toLocaleString()} ETB
-  </span>
-</div>
-
-<div className="flex justify-between items-center">
-  <span className="text-sm text-gray-600">Registration Fee:</span>
-  <span className="font-semibold">
-    {sale?.agreement.registrationFee.toLocaleString()} ETB
-  </span>
-</div>
-
-
-											<div className="border-t pt-3">
-												<div className="flex justify-between items-center">
-													<span className="text-lg font-bold text-gray-900">
-														Total Amount:
-													</span>
-													<span className="text-2xl font-bold text-emerald-600">
-														{totalCost.toLocaleString()} ETB
-													</span>
-												</div>
-											</div>
 										</div>
-
-										<div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200">
-											<h4 className="font-semibold text-emerald-800 mb-2">
-												✓ Purchase Agreement Signed
-											</h4>
-											<p className="text-emerald-700 text-sm">
-												Your digital purchase agreement has been successfully
-												signed and is now active.
-											</p>
-										</div>
-
-										<div className="bg-yellow-50 p-4 rounded-xl border border-yellow-200">
-											<h4 className="font-semibold text-yellow-800 mb-2">
-												Payment Verification
-											</h4>
-											<ul className="text-yellow-700 text-sm space-y-1">
-												<li>• Payment verification: 1-48 hours</li>
-												<li>• SMS confirmation upon verification</li>
-												<li>• Title transfer process begins</li>
-												<li>• Legal documentation prepared</li>
-											</ul>
-										</div>
-									</CardContent>
-								</Card>
-							</div>
+									</div>
+									<div className="bg-emerald-50 p-2 rounded-lg border border-emerald-100">
+										<h4 className="text-xs font-medium text-emerald-800 mb-1">
+											Purchase Agreement Status
+										</h4>
+										<p className="text-xs text-emerald-700">
+											Your digital purchase agreement has been successfully
+											signed and is now active.
+										</p>
+									</div>
+									<div className="bg-yellow-50 p-2 rounded-lg border border-yellow-100">
+										<h4 className="text-xs font-medium text-yellow-800 mb-1">
+											Payment Verification
+										</h4>
+										<ul className="text-xs text-yellow-700 space-y-1">
+											<li>• Payment verification: 1-48 hours</li>
+											<li>• SMS confirmation upon verification</li>
+											<li>• Title transfer process begins</li>
+											<li>• Legal documentation prepared</li>
+										</ul>
+									</div>
+								</CardContent>
+							</Card>
 						</div>
 					</div>
 
 					{/* Submit Button */}
-					<div
-						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1200"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<div className="flex justify-end space-x-4 mt-8">
-							{/* <Button
-								type="button"
-								variant="outline"
-								asChild
-								className="border-gray-300 hover:bg-gray-50"
+					<div className="flex justify-end space-x-2 mt-4">
+						<Button
+							type="button"
+							variant="outline"
+							asChild
+							className="border-gray-300 hover:bg-gray-50 text-sm"
+						>
+							<Link
+								href={
+									params.unitId
+										? `/dashboard/tenant/properties/${params.id}/units/${params.unitId}/sale-agreement`
+										: `/dashboard/tenant/properties/${params.id}/sale-agreement`
+								}
 							>
-								<Link
-									href={`/dashboard/tenant/properties/${params.id}/units/${params.unitId}/sale-agreement`}
-								>
-									Back to Agreement
-								</Link>
-							</Button> */}
-							<Button
-								type="submit"
-								className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
-								disabled={isLoading}
-							>
-								{isLoading ? (
-									<div className="flex items-center space-x-3">
-										<div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-										<span>Processing Payment...</span>
-									</div>
-								) : (
-									<div className="flex items-center space-x-3">
-										<CreditCard className="h-5 w-5" />
-										<span>Submit Payment</span>
-									</div>
-								)}
-							</Button>
-						</div>
+								Back to Agreement
+							</Link>
+						</Button>
+						<Button
+							type="submit"
+							className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm"
+							disabled={isLoading}
+						>
+							{isLoading ? (
+								<div className="flex items-center space-x-2">
+									<div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+									<span>Processing Payment...</span>
+								</div>
+							) : (
+								<div className="flex items-center space-x-2">
+									<CreditCard className="h-4 w-4" />
+									<span>Submit Payment</span>
+								</div>
+							)}
+						</Button>
 					</div>
 				</form>
 			</div>

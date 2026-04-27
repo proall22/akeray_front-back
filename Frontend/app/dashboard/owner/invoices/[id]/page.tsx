@@ -78,11 +78,21 @@ interface Invoice {
 }
 
 function formatCurrency(value: number): string {
-	if (value === 0) return "0 ETB";
-	if (value >= 1e9) return `${(value / 1e9).toFixed(1)}B ETB`;
-	if (value >= 1e6) return `${(value / 1e6).toFixed(1)}M ETB`;
-	if (value >= 1e3) return `${(value / 1e3).toFixed(0)}K ETB`;
 	return `${value.toLocaleString()} ETB`;
+}
+function getStatusColor(status: string) {
+	switch (status) {
+		case "generated":
+			return "bg-blue-100 text-blue-800";
+		case "sent":
+			return "bg-yellow-100 text-yellow-800";
+		case "paid":
+			return "bg-emerald-100 text-emerald-800";
+		case "overdue":
+			return "bg-red-100 text-red-800";
+		default:
+			return "bg-gray-100 text-gray-800";
+	}
 }
 
 export default function OwnerInvoiceDetailsPage() {
@@ -195,11 +205,9 @@ export default function OwnerInvoiceDetailsPage() {
 	if (loading) {
 		return (
 			<DashboardLayout>
-				<div className="flex flex-col justify-center items-center h-[50vh] space-y-4">
-					<div className="w-8 h-8 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
-						<div className="w-full h-full bg-white rounded-full m-1"></div>
-					</div>
-					<p className="text-lg text-gray-600 font-medium animate-pulse">
+				<div className="flex flex-col items-center justify-center h-[50vh]">
+					<FileText className="h-12 w-12 text-gray-600 animate-spin" />
+					<p className="mt-4 text-sm text-gray-600">
 						Loading invoice details...
 					</p>
 				</div>
@@ -210,10 +218,9 @@ export default function OwnerInvoiceDetailsPage() {
 	if (error || !invoiceData || !businessSetup) {
 		return (
 			<DashboardLayout>
-				<div className="flex flex-col justify-center items-center h-[50vh] space-y-4">
-					<FileText className="h-12 w-12 text-gray-400" />
-					<h3 className="text-lg font-medium text-gray-900">Error</h3>
-					<p className="text-gray-600">
+				<div className="flex flex-col items-center justify-center h-[50vh]">
+					<FileText className="h-12 w-12 text-gray-600" />
+					<p className="mt-4 text-sm text-red-600">
 						{error || "Failed to load invoice details"}
 					</p>
 				</div>
@@ -223,39 +230,37 @@ export default function OwnerInvoiceDetailsPage() {
 
 	return (
 		<DashboardLayout>
-			<div className="space-y-8">
+			<div className="space-y-4 p-4">
 				{/* Header */}
-				<div className="animate-in fade-in duration-1000">
-					<div className="flex items-center space-x-4 mb-6">
-						<Button
-							variant="outline"
-							asChild
-							className="border-emerald-300 hover:bg-emerald-50"
-						>
-							<Link href="/dashboard/owner/invoices">
-								<ArrowLeft className="h-4 w-4 mr-2" />
-								Back to Invoices
-							</Link>
-						</Button>
-					</div>
+				<div>
+					<Button
+						variant="outline"
+						asChild
+						className="border-emerald-300 hover:bg-emerald-50 text-sm mb-4"
+					>
+						<Link href="/dashboard/owner/invoices">
+							<ArrowLeft className="h-4 w-4 mr-2" />
+							Back to Invoices
+						</Link>
+					</Button>
 					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 						<div>
-							<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
+							<h1 className="text-lg font-semibold text-gray-900">
 								Invoice Details
 							</h1>
-							<p className="text-lg text-gray-600">
+							<p className="text-sm text-gray-600">
 								Complete invoice information and payment details
 							</p>
-							<p className="text-sm text-gray-500">
+							<p className="text-xs text-gray-500">
 								Invoice ID: {invoiceData.id} •{" "}
 								{invoiceData.month || "Purchase Invoice"}
 							</p>
 						</div>
-						<div className="flex space-x-3">
+						<div className="flex space-x-2">
 							<Button
 								variant="outline"
 								onClick={handleDownloadPDF}
-								className="border-emerald-300 hover:bg-emerald-50 bg-transparent"
+								className="border-emerald-300 hover:bg-emerald-50 text-sm"
 							>
 								<Download className="h-4 w-4 mr-2" />
 								Download PDF
@@ -263,7 +268,7 @@ export default function OwnerInvoiceDetailsPage() {
 							<Button
 								variant="outline"
 								onClick={handlePrintInvoice}
-								className="border-blue-300 hover:bg-blue-50 bg-transparent"
+								className="border-blue-300 hover:bg-blue-50 text-sm"
 							>
 								Print Invoice
 							</Button>
@@ -272,252 +277,232 @@ export default function OwnerInvoiceDetailsPage() {
 				</div>
 
 				{/* Invoice Overview */}
-				<div
-					className="animate-in fade-in slide-in-from-top-4 duration-700 delay-300"
-					style={{ animationFillMode: "forwards" }}
-				>
-					<Card className="shadow-xl border-0 bg-gradient-to-r from-emerald-50 to-blue-50 backdrop-blur-sm">
+				<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+					<CardHeader>
+						<CardTitle className="flex items-center space-x-2 text-base">
+							<Receipt className="h-5 w-5 text-emerald-600" />
+							<span>Invoice Overview</span>
+						</CardTitle>
+						<CardDescription>Summary of the invoice</CardDescription>
+					</CardHeader>
+					<CardContent className="p-3">
+						<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+							<div className="space-y-2">
+								<p className="text-sm font-medium text-gray-500">
+									Invoice Number
+								</p>
+								<p className="text-sm font-semibold text-gray-900 truncate max-w-[150px]">
+									{invoiceData.invoiceNumber}
+								</p>
+								<Badge className="bg-blue-100 text-blue-800 text-sm">
+									{invoiceData.invoiceType === "rental" ? "Rental" : "Purchase"}
+								</Badge>
+							</div>
+							<div className="space-y-2">
+								<p className="text-sm font-medium text-gray-500">
+									Total Amount
+								</p>
+								<p className="text-base font-semibold text-gray-900 truncate max-w-[150px]">
+									{formatCurrency(invoiceData.totalAmount)}
+								</p>
+								<p className="text-xs text-gray-500">
+									VAT: {formatCurrency(invoiceData.vatAmount)}
+								</p>
+							</div>
+							<div className="space-y-2">
+								<p className="text-sm font-medium text-gray-500">
+									Invoice Date
+								</p>
+								<p className="text-sm font-semibold text-gray-900">
+									{new Date(invoiceData.createdAt).toLocaleDateString()}
+								</p>
+								<p className="text-xs text-gray-500">
+									Due: {new Date(invoiceData.dueDate).toLocaleDateString()}
+								</p>
+							</div>
+							<div className="space-y-2">
+								<p className="text-sm font-medium text-gray-500">Status</p>
+								<Badge
+									className={`${getStatusColor(invoiceData.status)} text-sm`}
+								>
+									{invoiceData.status}
+								</Badge>
+							</div>
+						</div>
+					</CardContent>
+				</Card>
+
+				<div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+					{/* Invoice Details */}
+					<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
 						<CardHeader>
-							<CardTitle className="flex items-center space-x-3 text-xl">
-								<Receipt className="h-6 w-6 text-emerald-600" />
-								<span>Invoice Overview</span>
+							<CardTitle className="flex items-center space-x-2 text-base">
+								<FileText className="h-5 w-5 text-blue-600" />
+								<span>Invoice Details</span>
 							</CardTitle>
+							<CardDescription>
+								Detailed breakdown of charges and fees
+							</CardDescription>
 						</CardHeader>
-						<CardContent>
-							<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-								<div className="space-y-2">
-									<p className="text-sm font-medium text-gray-500">
-										Invoice Number
-									</p>
-									<p className="text-sm text-gray-900 truncate overflow-hidden whitespace-nowrap">
-										{invoiceData.id}
-									</p>
-									<Badge className="bg-blue-100 text-blue-800">
-										{invoiceData.invoiceType === "rental"
-											? "Rental"
-											: "Purchase"}
-									</Badge>
+						<CardContent className="p-3">
+							<div className="space-y-4">
+								<div className="p-2 rounded-lg bg-blue-50 border border-blue-100">
+									<h3 className="text-base font-semibold text-gray-900 mb-1">
+										{invoiceData.property.name}
+									</h3>
+									{invoiceData.unit && (
+										<p className="text-sm text-blue-600 font-medium">
+											Unit {invoiceData.unit.unitNumber}
+										</p>
+									)}
+									{invoiceData.month && (
+										<p className="text-sm text-gray-500 mt-1">
+											Billing Period: {invoiceData.month}
+										</p>
+									)}
 								</div>
 								<div className="space-y-2">
-									<p className="text-sm font-medium text-gray-500">
-										Total Amount
-									</p>
-									<p className="text-3xl font-bold text-emerald-600 truncate max-w-[150px]">
-										{formatCurrency(invoiceData.totalAmount)}
-									</p>
-									<p className="text-sm text-gray-600">
-										VAT: {formatCurrency(invoiceData.vatAmount)}
-									</p>
-								</div>
-								<div className="space-y-2">
-									<p className="text-sm font-medium text-gray-500">
-										Invoice Date
-									</p>
-									<p className="text-lg font-semibold text-gray-900">
-										{new Date(invoiceData.createdAt).toLocaleDateString()}
-									</p>
-									<p className="text-sm text-gray-600">
-										Due: {new Date(invoiceData.dueDate).toLocaleDateString()}
-									</p>
-								</div>
-								<div className="space-y-2">
-									<p className="text-sm font-medium text-gray-500">Status</p>
-									<Badge className="bg-yellow-100 text-yellow-800 font-semibold text-lg px-4 py-2">
-										{invoiceData.status}
-									</Badge>
+									<h4 className="text-sm font-semibold text-gray-900">
+										Invoice Breakdown
+									</h4>
+									<div className="space-y-2">
+										<div className="flex justify-between items-center p-2 rounded-lg bg-gray-50">
+											<span className="text-sm font-medium text-gray-700">
+												{invoiceData.invoiceType === "rental"
+													? "Monthly Rent"
+													: "Property Purchase"}
+												:
+											</span>
+											<span className="text-sm font-semibold truncate max-w-[150px]">
+												{formatCurrency(invoiceData.amount)}
+											</span>
+										</div>
+										<div className="flex justify-between items-center p-2 rounded-lg bg-blue-50">
+											<span className="text-sm font-medium text-blue-700">
+												VAT (15%):
+											</span>
+											<span className="text-sm font-semibold text-blue-600 truncate max-w-[150px]">
+												{formatCurrency(invoiceData.vatAmount)}
+											</span>
+										</div>
+										<Separator />
+										<div className="flex justify-between items-center p-2 rounded-lg bg-emerald-50 border border-emerald-100">
+											<span className="text-sm font-semibold text-gray-900">
+												Total Amount:
+											</span>
+											<span className="text-base font-semibold text-emerald-600 truncate max-w-[150px]">
+												{formatCurrency(invoiceData.totalAmount)}
+											</span>
+										</div>
+									</div>
 								</div>
 							</div>
 						</CardContent>
 					</Card>
-				</div>
-
-				<div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-					{/* Invoice Details */}
-					<div
-						className="animate-in fade-in slide-in-from-left-4 duration-700 delay-600"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-							<CardHeader>
-								<CardTitle className="flex items-center space-x-3 text-xl">
-									<FileText className="h-6 w-6 text-blue-600" />
-									<span>Invoice Details</span>
-								</CardTitle>
-								<CardDescription>
-									Detailed breakdown of charges and fees
-								</CardDescription>
-							</CardHeader>
-							<CardContent>
-								<div className="space-y-6">
-									<div className="p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100">
-										<h3 className="font-semibold text-lg text-gray-900 mb-2">
-											{invoiceData.property.name}
-										</h3>
-										{invoiceData.unit && (
-											<p className="text-blue-600 font-medium">
-												Unit {invoiceData.unit.unitNumber}
-											</p>
-										)}
-										{invoiceData.month && (
-											<p className="text-sm text-gray-600 mt-1">
-												Billing Period: {invoiceData.month}
-											</p>
-										)}
-									</div>
-									<div className="space-y-4">
-										<h4 className="font-semibold text-gray-900">
-											Invoice Breakdown
-										</h4>
-										<div className="space-y-3">
-											<div className="flex justify-between items-center p-3 rounded-xl bg-gray-50">
-												<span className="text-sm font-medium text-gray-700">
-													{invoiceData.invoiceType === "rental"
-														? "Monthly Rent"
-														: "Property Purchase"}
-													:
-												</span>
-												<span className="font-semibold">
-													{formatCurrency(invoiceData.amount)}
-												</span>
-											</div>
-											<div className="flex justify-between items-center p-3 rounded-xl bg-blue-50">
-												<span className="text-sm font-medium text-blue-700">
-													VAT (15%):
-												</span>
-												<span className="font-semibold text-blue-600">
-													{formatCurrency(invoiceData.vatAmount)}
-												</span>
-											</div>
-											<Separator />
-											<div className="flex justify-between items-center p-4 rounded-xl bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-200">
-												<span className="text-lg font-bold text-gray-900">
-													Total Amount:
-												</span>
-												<span className="text-2xl font-bold text-emerald-600 truncate max-w-[150px]">
-													{formatCurrency(invoiceData.totalAmount)}
-												</span>
-											</div>
-										</div>
-									</div>
-								</div>
-							</CardContent>
-						</Card>
-					</div>
 
 					{/* Customer Information */}
-					<div
-						className="animate-in fade-in slide-in-from-right-4 duration-700 delay-800"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-							<CardHeader>
-								<CardTitle className="flex items-center space-x-3 text-xl">
-									<User className="h-6 w-6 text-purple-600" />
-									<span>Customer Information</span>
-								</CardTitle>
-								<CardDescription>
-									Details about the invoice recipient
-								</CardDescription>
-							</CardHeader>
-							<CardContent>
-								<div className="space-y-4">
-									<div className="p-4 rounded-2xl bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-100 flex items-center space-x-4">
-										<Avatar className="h-12 w-12 border border-purple-300">
-											<AvatarImage
-												src={
-													invoiceData.tenant?.profileImage
-														? invoiceData.tenant.profileImage.startsWith("http")
-															? invoiceData.tenant.profileImage
-															: `http://localhost:5000${invoiceData.tenant.profileImage}`
-														: "/placeholder-user.jpg"
-												}
-												alt={`${invoiceData.tenant?.firstname ?? "User"} ${
-													invoiceData.tenant?.lastname ?? ""
-												}`}
-											/>
-											<AvatarFallback>
-												{`${invoiceData.tenant?.firstname?.[0] ?? "U"}${
-													invoiceData.tenant?.lastname?.[0] ?? ""
-												}`.toUpperCase()}
-											</AvatarFallback>
-										</Avatar>
+					<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+						<CardHeader>
+							<CardTitle className="flex items-center space-x-2 text-base">
+								<User className="h-5 w-5 text-purple-600" />
+								<span>Customer Information</span>
+							</CardTitle>
+							<CardDescription>
+								Details about the invoice recipient
+							</CardDescription>
+						</CardHeader>
+						<CardContent className="p-3">
+							<div className="space-y-4">
+								<div className="p-2 rounded-lg bg-purple-50 border border-purple-100 flex items-center space-x-3">
+									<Avatar className="h-10 w-10 ring-2 ring-purple-200">
+										<AvatarImage
+											src={
+												invoiceData.tenant?.profileImage
+													? invoiceData.tenant.profileImage.startsWith("http")
+														? invoiceData.tenant.profileImage
+														: `http://localhost:5000${invoiceData.tenant.profileImage}`
+													: undefined
+											}
+											alt={`${invoiceData.tenant?.firstname ?? "User"} ${
+												invoiceData.tenant?.lastname ?? ""
+											}`}
+										/>
+										<AvatarFallback className="bg-purple-100 text-purple-600">
+											{(invoiceData.tenant?.firstname?.[0] ?? "") +
+												(invoiceData.tenant?.lastname?.[0] ?? "")}
+										</AvatarFallback>
+									</Avatar>
+									<div>
+										<h3 className="text-base font-semibold text-gray-900">
+											{`${invoiceData.tenant.firstname} ${invoiceData.tenant.lastname}`}
+										</h3>
+										<p className="text-sm text-purple-600 font-medium">
+											{invoiceData.invoiceType === "rental"
+												? "Tenant"
+												: "Buyer"}
+										</p>
+									</div>
+								</div>
+								<div className="space-y-2">
+									<div className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-50 transition-colors">
+										<div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center">
+											<Phone className="h-4 w-4 text-emerald-600" />
+										</div>
 										<div>
-											<h3 className="font-semibold text-lg text-gray-900 mb-1">
-												{`${invoiceData.tenant.firstname} ${invoiceData.tenant.lastname}`}
-											</h3>
-											<p className="text-purple-600 font-medium">
-												{invoiceData.invoiceType === "rental"
-													? "Tenant"
-													: "Buyer"}
+											<p className="text-sm font-medium text-gray-900">
+												{invoiceData.tenant.phone}
 											</p>
+											<p className="text-xs text-gray-500">Phone</p>
 										</div>
 									</div>
-									<div className="space-y-3">
-										<div className="flex items-center space-x-3 p-3 rounded-xl hover:bg-gray-50 transition-colors">
-											<div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
-												<Phone className="h-5 w-5 text-emerald-600" />
-											</div>
-											<div>
-												<p className="text-sm font-medium text-gray-900">
-													{invoiceData.tenant.phone}
-												</p>
-												<p className="text-xs text-gray-500">Phone</p>
-											</div>
+									<div className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-50 transition-colors">
+										<div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
+											<Mail className="h-4 w-4 text-blue-600" />
 										</div>
-										<div className="flex items-center space-x-3 p-3 rounded-xl hover:bg-gray-50 transition-colors">
-											<div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
-												<Mail className="h-5 w-5 text-blue-600" />
-											</div>
-											<div>
-												<p className="text-sm font-medium text-gray-900">
-													{invoiceData.tenant.email}
-												</p>
-												<p className="text-xs text-gray-500">Email</p>
-											</div>
+										<div>
+											<p className="text-sm font-medium text-gray-900">
+												{invoiceData.tenant.email}
+											</p>
+											<p className="text-xs text-gray-500">Email</p>
 										</div>
 									</div>
 								</div>
-							</CardContent>
-						</Card>
-					</div>
+							</div>
+						</CardContent>
+					</Card>
 				</div>
 
 				{/* Payment Instructions */}
-				<div
-					className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1000"
-					style={{ animationFillMode: "forwards" }}
-				>
-					<Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-						<CardHeader>
-							<CardTitle className="flex items-center space-x-3 text-xl">
-								<DollarSign className="h-6 w-6 text-emerald-600" />
-								<span>Payment Instructions</span>
-							</CardTitle>
-							<CardDescription>
-								How the customer can make payment for this invoice
-							</CardDescription>
-						</CardHeader>
-						<CardContent>
-							<div className="space-y-4">
-								{paymentInstructions.map((instruction, index) => (
-									<div
-										key={index}
-										className="flex items-start space-x-3 p-3 rounded-xl bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-100"
-									>
-										<div className="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-											<span className="text-xs font-bold text-emerald-600">
-												{index + 1}
-											</span>
-										</div>
-										<p className="text-sm text-gray-700 leading-relaxed">
-											{instruction}
-										</p>
+				<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+					<CardHeader>
+						<CardTitle className="flex items-center space-x-2 text-base">
+							<DollarSign className="h-5 w-5 text-emerald-600" />
+							<span>Payment Instructions</span>
+						</CardTitle>
+						<CardDescription>
+							How the customer can make payment for this invoice
+						</CardDescription>
+					</CardHeader>
+					<CardContent className="p-3">
+						<div className="space-y-2">
+							{paymentInstructions.map((instruction, index) => (
+								<div
+									key={index}
+									className="flex items-start space-x-2 p-2 rounded-lg bg-emerald-50 border border-emerald-100"
+								>
+									<div className="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0">
+										<span className="text-xs font-semibold text-emerald-600">
+											{index + 1}
+										</span>
 									</div>
-								))}
-							</div>
-						</CardContent>
-					</Card>
-				</div>
+									<p className="text-sm text-gray-700 leading-relaxed">
+										{instruction}
+									</p>
+								</div>
+							))}
+						</div>
+					</CardContent>
+				</Card>
 			</div>
 		</DashboardLayout>
 	);

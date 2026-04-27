@@ -11,6 +11,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Admin = void 0;
 const typeorm_1 = require("typeorm");
+const property_entity_1 = require("../../properties/entities/property.entity");
 let Admin = class Admin {
     id;
     firstname;
@@ -25,6 +26,7 @@ let Admin = class Admin {
     employeeId;
     profileImage;
     refreshToken;
+    properties;
     createdAt;
     updatedAt;
 };
@@ -82,6 +84,10 @@ __decorate([
     __metadata("design:type", String)
 ], Admin.prototype, "refreshToken", void 0);
 __decorate([
+    (0, typeorm_1.OneToMany)(() => property_entity_1.Property, property => property.admins),
+    __metadata("design:type", Array)
+], Admin.prototype, "properties", void 0);
+__decorate([
     (0, typeorm_1.Column)({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' }),
     __metadata("design:type", Date)
 ], Admin.prototype, "createdAt", void 0);
@@ -90,6 +96,6 @@ __decorate([
     __metadata("design:type", Date)
 ], Admin.prototype, "updatedAt", void 0);
 exports.Admin = Admin = __decorate([
-    (0, typeorm_1.Entity)()
+    (0, typeorm_1.Entity)('admins')
 ], Admin);
 //# sourceMappingURL=admin.entity.js.map

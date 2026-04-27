@@ -9,6 +9,9 @@ import { Property } from '../properties/entities/property.entity';
 import { MaintenanceRequest } from '../tenant/maintenance/maintenance.entity';
 import { Lease } from '../leases/lease.entity';
 import { Payment } from '../payments/payment.entity';
+import { PurchasePayment } from '../purchase/PurchasePayment.entity';
+import { Notification } from '../notifications/notification.entity';
+import { PropertyModule } from 'src/properties/properties.module';
 
 @Module({
   imports: [
@@ -19,8 +22,10 @@ import { Payment } from '../payments/payment.entity';
      MaintenanceRequest,
       Lease,
       Payment,
+      Notification,
+      PurchasePayment,
     ]),
-    forwardRef(() => AuthModule),
+    forwardRef(() => AuthModule),PropertyModule, 
   ],
   controllers: [AdminController],
   providers: [AdminService],

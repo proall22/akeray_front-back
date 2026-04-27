@@ -29,9 +29,10 @@ export class Invoice {
   @Column()
   tenantId: number;
 
-  @ManyToOne(() => Property)
-  @JoinColumn({ name: 'propertyId' })
-  property: Property;
+ @ManyToOne(() => Property, { onDelete: 'CASCADE' })
+@JoinColumn({ name: 'propertyId' })
+property: Property;
+
 
   @Column()
   propertyId: number;
@@ -50,8 +51,9 @@ export class Invoice {
   @JoinColumn({ name: 'ownerId' })
   owner: Owner;
 
-  @Column()
-  ownerId: number;
+@Column({ nullable: false })
+ownerId: number;
+
 
   @Column()
   invoiceType: string;
@@ -91,4 +93,5 @@ export class Invoice {
 
   @Column({ type: 'int', nullable: true })
   year?: number;
+
 }

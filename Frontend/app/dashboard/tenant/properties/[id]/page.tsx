@@ -35,27 +35,8 @@ import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import axios from "axios";
-import {
-	AlertDialog,
-	AlertDialogTrigger,
-	AlertDialogContent,
-	AlertDialogHeader,
-	AlertDialogTitle,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogCancel,
-	AlertDialogAction,
-} from "@/components/ui/alert-dialog";
-import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
 
-// --- Types ---
 type OwnerType = "individual" | "company" | "other";
 
 interface LocationType {
@@ -128,16 +109,8 @@ interface Unit {
 	tenantId?: number;
 }
 
-function formatCurrency(value: number): { short: string; full: string } {
-	const full = value.toLocaleString("en-US");
-	if (value === 0) return { short: "0 ETB", full: "0 ETB" };
-	if (value >= 1e9)
-		return { short: `${(value / 1e9).toFixed(1)}B ETB`, full: `${full} ETB` };
-	if (value >= 1e6)
-		return { short: `${(value / 1e6).toFixed(1)}M ETB`, full: `${full} ETB` };
-	if (value >= 1e3)
-		return { short: `${(value / 1e3).toFixed(0)}K ETB`, full: `${full} ETB` };
-	return { short: `${full} ETB`, full: `${full} ETB` };
+function formatCurrency(value: number): string {
+	return `${value.toLocaleString()} ETB`;
 }
 
 export default function PropertyDetailsPage() {
@@ -303,12 +276,10 @@ export default function PropertyDetailsPage() {
 	if (loading) {
 		return (
 			<DashboardLayout>
-				<div className="flex flex-col justify-center items-center h-64 space-y-4">
-					<div className="w-7 h-7 rounded-full animate-spin bg-gradient-to-r from-emerald-600 to-blue-600 shadow-lg">
-						<div className="w-full h-full bg-white rounded-full m-1"></div>
-					</div>
-					<p className="text-blue-600 text-sm font-medium animate-pulse">
-						<span className="animate-bounce">...</span>
+				<div className="flex flex-col items-center justify-center h-[50vh]">
+					<Building className="h-12 w-12 text-gray-600 animate-spin" />
+					<p className="mt-4 text-sm text-gray-600">
+						Loading property details...
 					</p>
 				</div>
 			</DashboardLayout>
@@ -318,10 +289,19 @@ export default function PropertyDetailsPage() {
 	if (error) {
 		return (
 			<DashboardLayout>
-				<div className="flex flex-col justify-center items-center h-[50vh] space-y-4">
-					<Building className="h-12 w-12 text-gray-400" />
-					<h3 className="text-lg font-medium text-gray-900">Error</h3>
-					<p className="text-red-600">{error}</p>
+				<div className="flex flex-col items-center justify-center h-[50vh]">
+					<Building className="h-12 w-12 text-red-600" />
+					<p className="mt-4 text-sm text-red-600">{error}</p>
+					<Button
+						variant="outline"
+						asChild
+						className="mt-4 border-gray-300 hover:bg-gray-50 text-sm"
+					>
+						<Link href="/dashboard/tenant/properties">
+							<ArrowLeft className="h-4 w-4 mr-2" />
+							Back to Properties
+						</Link>
+					</Button>
 				</div>
 			</DashboardLayout>
 		);
@@ -330,14 +310,24 @@ export default function PropertyDetailsPage() {
 	if (!property) {
 		return (
 			<DashboardLayout>
-				<div className="flex flex-col justify-center items-center h-[50vh] space-y-4">
+				<div className="flex flex-col items-center justify-center h-[50vh]">
 					<Building className="h-12 w-12 text-gray-400" />
-					<h3 className="text-lg font-medium text-gray-900">
+					<h3 className="mt-4 text-base font-medium text-gray-900">
 						Property Not Found
 					</h3>
-					<p className="text-gray-600">
+					<p className="text-sm text-gray-600">
 						The requested property could not be found.
 					</p>
+					<Button
+						variant="outline"
+						asChild
+						className="mt-4 border-gray-300 hover:bg-gray-50 text-sm"
+					>
+						<Link href="/dashboard/tenant/properties">
+							<ArrowLeft className="h-4 w-4 mr-2" />
+							Back to Properties
+						</Link>
+					</Button>
 				</div>
 			</DashboardLayout>
 		);
@@ -351,7 +341,6 @@ export default function PropertyDetailsPage() {
 		property.totalUnits > 0
 			? Math.round((property.occupiedUnits / property.totalUnits) * 100)
 			: 0;
-
 	const owner = property.owner;
 	const images = property.images ?? [];
 	const amenities = property.amenities ?? [];
@@ -359,50 +348,50 @@ export default function PropertyDetailsPage() {
 
 	return (
 		<DashboardLayout>
-			<div className="space-y-8">
+			<div className="space-y-4 p-4">
 				{/* Header */}
-				<div className="animate-in fade-in duration-1000">
-					<div className="flex items-center space-x-4 mb-6">
-						<Button
-							variant="outline"
-							asChild
-							className="!border-emerald-300 hover:bg-emerald-50"
-						>
-							<Link href="/dashboard/tenant/properties">
-								<ArrowLeft className="h-4 w-4 mr-2" />
-								Back to Properties
-							</Link>
-						</Button>
-					</div>
+				<div>
 					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 						<div>
-							<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
+							<div className="flex items-center space-x-2 mb-2">
+								<Button
+									variant="outline"
+									asChild
+									className="border-gray-300 hover:bg-gray-50 text-sm"
+								>
+									<Link href="/dashboard/tenant/properties">
+										<ArrowLeft className="h-4 w-4 mr-2" />
+										Back to Properties
+									</Link>
+								</Button>
+							</div>
+							<h1 className="text-lg font-semibold text-gray-900">
 								{property.name}
 							</h1>
-							<p className="text-lg text-gray-600 flex items-center">
-								<MapPin className="h-5 w-5 mr-2" />
+							<p className="text-sm text-gray-600 flex items-center">
+								<MapPin className="h-4 w-4 mr-1" />
 								{property.address}
 							</p>
-							<div className="flex items-center space-x-4 mt-2">
+							<div className="flex items-center space-x-2 mt-1">
 								<div className="flex items-center space-x-1">
-									<Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-									<span className="font-medium">
+									<Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+									<span className="text-sm font-medium text-gray-700">
 										{property.rating ?? 0}
 									</span>
-									<span className="text-sm text-gray-500">
-										({property.reviews ?? 0} reviews)
-									</span>
 								</div>
-								<Badge className="!bg-emerald-100 !text-emerald-800">
+								<span className="text-xs text-gray-500">
+									({property.reviews ?? 0} reviews)
+								</span>
+								<Badge className="bg-emerald-100 text-emerald-800 text-xs">
 									{property.type}
 								</Badge>
 							</div>
 						</div>
-						<div className="flex space-x-3">
+						<div className="flex space-x-2">
 							<Button
 								variant="outline"
 								onClick={toggleFavorite}
-								className={`border-red-300 hover:bg-red-50 ${
+								className={`border-gray-300 hover:bg-gray-50 text-sm ${
 									isFavorite ? "bg-red-50" : ""
 								}`}
 							>
@@ -414,112 +403,99 @@ export default function PropertyDetailsPage() {
 								{isFavorite ? "Saved" : "Save"}
 							</Button>
 							<Button
-											size="lg"
-											asChild
-											className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
-										>
-											<Link
-												href={`/dashboard/tenant/properties/${property.id}/units`}
-											>
-												View Available Units
-											</Link>
-										</Button>
+								className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm"
+								asChild
+							>
+								<Link
+									href={`/dashboard/tenant/properties/${property.id}/units`}
+								>
+									View Available Units
+								</Link>
+							</Button>
 						</div>
 					</div>
 				</div>
 
 				{/* Property Overview */}
-				<div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+				<div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
 					{/* Images and Details */}
-					<div className="xl:col-span-2 space-y-8">
+					<div className="xl:col-span-2 space-y-4">
 						{/* Image Gallery */}
-						<div
-							className="animate-in fade-in slide-in-from-left-4 duration-700 delay-300"
-							style={{ animationFillMode: "forwards" }}
-						>
-							<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
-								<CardHeader>
-									<CardTitle className="text-xl font-bold text-gray-900">
-										Property Images
-									</CardTitle>
-									<CardDescription>
-										Visual showcase of the property
-									</CardDescription>
-								</CardHeader>
-								<CardContent>
-									<div className="space-y-4">
-										{/* Main Image */}
-										<div className="relative">
-											{images.length > 0 ? (
-												<>
-													<img
-														src={`${backendUrl.replace(/\/$/, "")}${
-															images[selectedImage]
-														}`}
-														alt={`Property ${selectedImage + 1}`}
-														className="w-full h-96 object-cover rounded-2xl shadow-lg cursor-pointer"
-														loading="lazy"
-														onError={(e) => {
-															(e.currentTarget as HTMLImageElement).src =
-																"/default.jpg";
-														}}
-														onClick={handleImageClick}
-													/>
-													<button
-														onClick={handleImageClick}
-														className="absolute top-4 right-4 p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
-														aria-label="View image in full screen"
-													>
-														<Eye className="h-5 w-5 text-gray-600" />
-													</button>
-												</>
-											) : (
-												<div className="flex flex-col justify-center items-center h-96 bg-gray-100 rounded-2xl shadow-lg">
-													<Building className="h-12 w-12 text-gray-400" />
-													<p className="text-gray-600 mt-2">
-														No images available
-													</p>
-												</div>
-											)}
-											{images.length > 0 && (
-												<div className="absolute top-4 left-4">
-													<Badge className="bg-white/90 text-gray-800 font-semibold">
+						<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+							<CardHeader>
+								<CardTitle className="text-base font-medium text-gray-900">
+									Property Images
+								</CardTitle>
+								<CardDescription className="text-xs text-gray-600">
+									Visual showcase of the property
+								</CardDescription>
+							</CardHeader>
+							<CardContent className="p-3">
+								<div className="space-y-3">
+									<div className="relative">
+										{images.length > 0 ? (
+											<>
+												<img
+													src={`${backendUrl.replace(/\/$/, "")}${
+														images[selectedImage]
+													}`}
+													alt={`Property ${selectedImage + 1}`}
+													className="w-full h-64 object-cover rounded-lg"
+													loading="lazy"
+													onError={(e) =>
+														(e.currentTarget.src = "/default.jpg")
+													}
+													onClick={handleImageClick}
+												/>
+												<button
+													onClick={handleImageClick}
+													className="absolute top-2 right-2 p-1 bg-white/80 rounded-full hover:bg-white"
+													aria-label="View image in full screen"
+												>
+													<Eye className="h-4 w-4 text-gray-600" />
+												</button>
+												<div className="absolute top-2 left-2">
+													<Badge className="bg-white/80 text-gray-700 text-xs">
 														{selectedImage + 1} / {images.length}
 													</Badge>
 												</div>
-											)}
-										</div>
-
-										{/* Thumbnail Gallery */}
-										{images.length > 0 && (
-											<div className="grid grid-cols-4 gap-3">
-												{images.map((image, index) => (
-													<button
-														key={index}
-														onClick={() => setSelectedImage(index)}
-														className={`relative rounded-lg overflow-hidden transition-all duration-300 ${
-															selectedImage === index
-																? "ring-4 ring-emerald-500 scale-105"
-																: "hover:scale-105 hover:shadow-lg"
-														}`}
-													>
-														<img
-															src={`${backendUrl.replace(/\/$/, "")}${image}`}
-															alt={`Thumbnail ${index + 1}`}
-															className="w-full h-20 object-cover"
-															onError={(e) => {
-																(e.currentTarget as HTMLImageElement).src =
-																	"/default.jpg";
-															}}
-														/>
-													</button>
-												))}
+											</>
+										) : (
+											<div className="flex flex-col justify-center items-center h-64 bg-gray-50 rounded-lg">
+												<Building className="h-10 w-10 text-gray-400" />
+												<p className="text-sm text-gray-600 mt-2">
+													No images available
+												</p>
 											</div>
 										)}
 									</div>
-								</CardContent>
-							</Card>
-						</div>
+									{images.length > 0 && (
+										<div className="grid grid-cols-4 gap-2">
+											{images.map((image, index) => (
+												<button
+													key={index}
+													onClick={() => setSelectedImage(index)}
+													className={`relative rounded-md overflow-hidden ${
+														selectedImage === index
+															? "ring-2 ring-emerald-500"
+															: "hover:ring-2 hover:ring-gray-300"
+													}`}
+												>
+													<img
+														src={`${backendUrl.replace(/\/$/, "")}${image}`}
+														alt={`Thumbnail ${index + 1}`}
+														className="w-full h-16 object-cover"
+														onError={(e) =>
+															(e.currentTarget.src = "/default.jpg")
+														}
+													/>
+												</button>
+											))}
+										</div>
+									)}
+								</div>
+							</CardContent>
+						</Card>
 
 						{/* Full-Screen Image Viewer */}
 						{isFullScreenImageOpen && (
@@ -534,14 +510,11 @@ export default function PropertyDetailsPage() {
 											images[selectedImage]
 										}`}
 										alt={`Property ${selectedImage + 1}`}
-										className="max-w-[90vw] max-h-[90vh] object-contain transition-transform duration-200 cursor-move"
+										className="max-w-[90vw] max-h-[90vh] object-contain cursor-move"
 										style={{
 											transform: `scale(${zoomLevel}) translate(${dragPosition.x}px, ${dragPosition.y}px)`,
 										}}
-										onError={(e) => {
-											(e.currentTarget as HTMLImageElement).src =
-												"/default.jpg";
-										}}
+										onError={(e) => (e.currentTarget.src = "/default.jpg")}
 										onClick={(e) => e.stopPropagation()}
 										onWheel={handleWheel}
 										onMouseDown={handleMouseDown}
@@ -551,45 +524,45 @@ export default function PropertyDetailsPage() {
 									/>
 									<button
 										onClick={handleCloseFullScreenImage}
-										className="absolute top-4 right-4 p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
+										className="absolute top-2 right-2 p-1 bg-white/80 rounded-full hover:bg-white"
 										aria-label="Close full-screen image"
 									>
-										<X className="h-5 w-5 text-gray-600" />
+										<X className="h-4 w-4 text-gray-600" />
 									</button>
 									{images.length > 1 && (
 										<>
 											<button
 												onClick={handlePrevImage}
-												className="absolute left-4 top-1/2 transform -translate-y-1/2 p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
+												className="absolute left-2 top-1/2 transform -translate-y-1/2 p-1 bg-white/80 rounded-full hover:bg-white"
 												aria-label="Previous image"
 											>
-												<ChevronLeft className="h-5 w-5 text-gray-600" />
+												<ChevronLeft className="h-4 w-4 text-gray-600" />
 											</button>
 											<button
 												onClick={handleNextImage}
-												className="absolute right-4 top-1/2 transform -translate-y-1/2 p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
+												className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1 bg-white/80 rounded-full hover:bg-white"
 												aria-label="Next image"
 											>
-												<ChevronRight className="h-5 w-5 text-gray-600" />
+												<ChevronRight className="h-4 w-4 text-gray-600" />
 											</button>
 										</>
 									)}
-									<div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
+									<div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 flex space-x-1">
 										<button
 											onClick={handleZoomIn}
-											className="p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
+											className="p-1 bg-white/80 rounded-full hover:bg-white"
 											aria-label="Zoom in"
 										>
-											<ZoomIn className="h-5 w-5 text-gray-600" />
+											<ZoomIn className="h-4 w-4 text-gray-600" />
 										</button>
 										<button
 											onClick={handleZoomOut}
-											className="p-2 bg-white/90 rounded-full shadow-md hover:bg-white transition-colors"
+											className="p-1 bg-white/80 rounded-full hover:bg-white"
 											aria-label="Zoom out"
 										>
-											<ZoomOut className="h-5 w-5 text-gray-600" />
+											<ZoomOut className="h-4 w-4 text-gray-600" />
 										</button>
-										<Badge className="bg-white/90 text-gray-800 font-semibold">
+										<Badge className="bg-white/80 text-gray-700 text-xs">
 											{selectedImage + 1} / {images.length}
 										</Badge>
 									</div>
@@ -598,296 +571,264 @@ export default function PropertyDetailsPage() {
 						)}
 
 						{/* Property Description */}
-						<div
-							className="animate-in fade-in slide-in-from-left-4 duration-700 delay-600"
-							style={{ animationFillMode: "forwards" }}
-						>
-							<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
-								<CardHeader>
-									<CardTitle className="text-xl font-bold text-gray-900">
-										About This Property
-									</CardTitle>
-								</CardHeader>
-								<CardContent>
-									<p className="text-gray-700 leading-relaxed text-lg mb-6">
-										{property.description || "No description available."}
-									</p>
+						<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+							<CardHeader>
+								<CardTitle className="text-base font-medium text-gray-900">
+									About This Property
+								</CardTitle>
+							</CardHeader>
+							<CardContent className="p-3">
+								<p className="text-sm text-gray-600 leading-relaxed mb-3">
+									{property.description || "No description available."}
+								</p>
+								<div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+									<div className="text-center p-2 rounded-lg bg-emerald-50 border border-emerald-100">
+										<Building className="h-5 w-5 text-emerald-600 mx-auto mb-1" />
+										<p className="text-sm font-medium text-gray-700">
+											{property.totalUnits}
+										</p>
+										<p className="text-xs text-gray-500">Total Units</p>
+									</div>
+									<div className="text-center p-2 rounded-lg bg-blue-50 border border-blue-100">
+										<Users className="h-5 w-5 text-blue-600 mx-auto mb-1" />
+										<p className="text-sm font-medium text-gray-700">
+											{availableUnits} unit{availableUnits > 1 ? "s" : ""}
+										</p>
+										<p className="text-xs text-gray-500">Available</p>
+									</div>
+									<div className="text-center p-2 rounded-lg bg-purple-50 border border-purple-100">
+										<Calendar className="h-5 w-5 text-purple-600 mx-auto mb-1" />
+										<p className="text-sm font-medium text-gray-700">
+											{property.yearBuilt || "N/A"}
+										</p>
+										<p className="text-xs text-gray-500">Year Built</p>
+									</div>
+									<div className="text-center p-2 rounded-lg bg-yellow-50 border border-yellow-100">
+										<Star className="h-5 w-5 text-yellow-600 mx-auto mb-1" />
+										<p className="text-sm font-medium text-gray-700">
+											{property.rating ?? "N/A"}
+										</p>
+										<p className="text-xs text-gray-500">Rating</p>
+									</div>
+								</div>
+								<Separator className="my-3" />
+								<div>
+									<h4 className="text-sm font-medium text-gray-700 mb-2">
+										Property Amenities
+									</h4>
+									{amenities.length > 0 ? (
+										<div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+											{amenities.map((amenity, index) => (
+												<div
+													key={index}
+													className="flex items-center space-x-1 p-2 rounded-lg bg-emerald-50 border border-emerald-100"
+												>
+													<div className="w-1.5 h-1.5 bg-emerald-500 rounded-full" />
+													<span className="text-xs text-gray-600 truncate">
+														{amenity}
+													</span>
+												</div>
+											))}
+										</div>
+									) : (
+										<div className="flex flex-col justify-center items-center p-3 bg-gray-50 rounded-lg">
+											<Building className="h-6 w-6 text-gray-400 mb-1" />
+											<p className="text-xs text-gray-500">
+												No amenities available
+											</p>
+										</div>
+									)}
+								</div>
+							</CardContent>
+						</Card>
+					</div>
 
-									<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-										<div className="text-center p-4 rounded-xl bg-emerald-50 border border-emerald-200">
-											<Building className="h-8 w-8 text-emerald-600 mx-auto mb-2" />
-											<p className="text-2xl font-bold text-emerald-600">
-												{property.totalUnits}
+					{/* Sidebar */}
+					<div className="xl:col-span-1 space-y-4">
+						{/* Property Owner */}
+						<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200 sticky top-4">
+							<CardHeader>
+								<CardTitle className="text-base font-medium text-gray-900">
+									Property Owner
+								</CardTitle>
+								<CardDescription className="text-xs text-gray-600">
+									Contact information
+								</CardDescription>
+							</CardHeader>
+							<CardContent className="p-3">
+								<div className="space-y-3">
+									<div className="flex items-center space-x-3 p-2 rounded-lg bg-purple-50 border border-purple-100">
+										<Avatar className="h-10 w-10">
+											{owner?.avatar ? (
+												<AvatarImage src={owner.avatar} />
+											) : (
+												<AvatarFallback className="bg-purple-100 text-purple-600">
+													{owner?.firstname
+														? owner.firstname
+																.split(" ")
+																.map((n) => n[0])
+																.join("")
+														: "PO"}
+												</AvatarFallback>
+											)}
+										</Avatar>
+										<div className="flex-1">
+											<p className="text-sm font-medium text-gray-700 truncate">
+												{owner?.firstname || "Unknown Owner"}
 											</p>
-											<p className="text-sm text-emerald-700">Total Units</p>
-										</div>
-										<div className="text-center p-4 rounded-xl bg-blue-50 border border-blue-200">
-											<Users className="h-8 w-8 text-blue-600 mx-auto mb-2" />
-											<p className="text-2xl font-bold text-blue-600">
-												{availableUnits} unit{availableUnits > 1 ? "s" : ""}
+											<p className="text-xs text-gray-500">Property Owner</p>
+											<p className="text-xs text-purple-600 truncate">
+												{owner?.company || "No company info"}
 											</p>
-											<p className="text-sm text-blue-700">Available</p>
-										</div>
-										<div className="text-center p-4 rounded-xl bg-purple-50 border border-purple-200">
-											<Calendar className="h-8 w-8 text-purple-600 mx-auto mb-2" />
-											<p className="text-2xl font-bold text-purple-600">
-												{property.yearBuilt || "N/A"}
-											</p>
-											<p className="text-sm text-purple-700">Year Built</p>
-										</div>
-										<div className="text-center p-4 rounded-xl bg-yellow-50 border border-yellow-200">
-											<Star className="h-8 w-8 text-yellow-600 mx-auto mb-2" />
-											<p className="text-2xl font-bold text-yellow-600">
-												{property.rating ?? "N/A"}
-											</p>
-											<p className="text-sm text-yellow-700">Rating</p>
 										</div>
 									</div>
+									<div className="space-y-2">
+										<div className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-50">
+											<div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center">
+												<Phone className="h-4 w-4 text-emerald-600" />
+											</div>
+											<div>
+												<p className="text-sm font-medium text-gray-700 truncate max-w-[200px]">
+													{owner?.phone || "No phone available"}
+												</p>
+												<p className="text-xs text-gray-500">Phone</p>
+											</div>
+										</div>
+										<div className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-50">
+											<div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center">
+												<Mail className="h-4 w-4 text-blue-600" />
+											</div>
+											<div>
+												<p className="text-sm font-medium text-gray-700 truncate max-w-[200px]">
+													{owner?.email || "No email available"}
+												</p>
+												<p className="text-xs text-gray-500">Email</p>
+											</div>
+										</div>
+									</div>
+									<Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm">
+										Contact Owner
+									</Button>
+								</div>
+							</CardContent>
+						</Card>
 
-									<Separator className="my-6" />
-
+						{/* Location Info */}
+						<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+							<CardHeader>
+								<CardTitle className="text-base font-medium text-gray-900">
+									Location & Nearby
+								</CardTitle>
+								<CardDescription className="text-xs text-gray-600 truncate">
+									{property.address}
+								</CardDescription>
+							</CardHeader>
+							<CardContent className="p-3">
+								<div className="space-y-3">
 									<div>
-										<h4 className="font-semibold mb-3 text-gray-900">
-											Property Amenities
+										<h4 className="text-sm font-medium text-gray-700 mb-2">
+											Nearby Places
 										</h4>
-										{amenities.length > 0 ? (
-											<div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-												{amenities.map((amenity, index) => (
+										{location?.nearby?.length ? (
+											<div className="space-y-1">
+												{location.nearby.map((place, index) => (
 													<div
 														key={index}
-														className="flex items-center space-x-2 p-3 rounded-xl bg-emerald-50 border border-emerald-100"
+														className="flex items-center space-x-1 text-sm"
 													>
-														<div className="w-2 h-2 bg-emerald-500 rounded-full" />
-														<span className="text-sm text-emerald-700 font-medium">
-															{amenity}
+														<div className="w-1.5 h-1.5 bg-emerald-500 rounded-full" />
+														<span className="text-xs text-gray-600 truncate max-w-[200px]">
+															{place}
 														</span>
 													</div>
 												))}
 											</div>
 										) : (
-											<div className="flex flex-col justify-center items-center p-4 bg-gray-100 rounded-xl">
-												<Building className="h-8 w-8 text-gray-400 mb-2" />
-												<p className="text-gray-500 text-sm">
-													No amenities available
+											<div className="flex flex-col justify-center items-center p-3 bg-gray-50 rounded-lg">
+												<Building className="h-6 w-6 text-gray-400 mb-1" />
+												<p className="text-xs text-gray-500">
+													No nearby places available
 												</p>
 											</div>
 										)}
 									</div>
-
-									{/* <Separator className="my-6" /> */}
-								</CardContent>
-							</Card>
-						</div>
-					</div>
-
-					{/* Sidebar */}
-					<div className="xl:col-span-1 space-y-8">
-						{/* Property Owner */}
-						<div
-							className="animate-in fade-in slide-in-from-right-4 duration-700 delay-600"
-							style={{ animationFillMode: "forwards" }}
-						>
-							<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm sticky top-8">
-								<CardHeader>
-									<CardTitle className="text-xl font-bold text-gray-900">
-										Property Owner
-									</CardTitle>
-									<CardDescription>Contact information</CardDescription>
-								</CardHeader>
-								<CardContent>
-									<div className="space-y-4">
-										<div className="flex items-center space-x-4 p-4 rounded-xl bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-100">
-											<Avatar className="h-16 w-16 ring-4 ring-purple-200">
-												{owner?.avatar ? (
-													<AvatarImage src={owner.avatar} />
-												) : (
-													<AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-500 text-white font-bold text-lg">
-														{owner?.firstname
-															? owner.firstname
-																	.split(" ")
-																	.map((n) => n[0])
-																	.join("")
-															: "PO"}
-													</AvatarFallback>
-												)}
-											</Avatar>
-											<div className="flex-1">
-												<p className="font-semibold text-lg text-gray-900">
-													{owner?.firstname || "Unknown Owner"}
-												</p>
-												<p className="text-sm text-gray-600">Property Owner</p>
-												<p className="text-sm text-purple-600 font-medium">
-													{owner?.company || "No company info"}
+									<Separator />
+									<div>
+										<h4 className="text-sm font-medium text-gray-700 mb-2">
+											Transportation
+										</h4>
+										{location?.transportation?.length ? (
+											<div className="space-y-1">
+												{location.transportation.map((transport, index) => (
+													<div
+														key={index}
+														className="flex items-center space-x-1 text-sm"
+													>
+														<div className="w-1.5 h-1.5 bg-blue-500 rounded-full" />
+														<span className="text-xs text-gray-600 truncate max-w-[200px]">
+															{transport}
+														</span>
+													</div>
+												))}
+											</div>
+										) : (
+											<div className="flex flex-col justify-center items-center p-3 bg-gray-50 rounded-lg">
+												<Building className="h-6 w-6 text-gray-400 mb-1" />
+												<p className="text-xs text-gray-500">
+													No transportation info available
 												</p>
 											</div>
-										</div>
-
-										<div className="space-y-3">
-											<div className="flex items-center space-x-3 p-3 rounded-xl hover:bg-gray-50 transition-colors">
-												<div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
-													<Phone className="h-5 w-5 text-emerald-600" />
-												</div>
-												<div>
-													<p className="text-sm font-medium text-gray-900">
-														{owner?.phone || "No phone available"}
-													</p>
-													<p className="text-xs text-gray-500">Phone</p>
-												</div>
-											</div>
-											<div className="flex items-center space-x-3 p-3 rounded-xl hover:bg-gray-50 transition-colors">
-												<div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
-													<Mail className="h-5 w-5 text-blue-600" />
-												</div>
-												<div>
-													<p className="text-sm font-medium text-gray-900">
-														{owner?.email || "No email available"}
-													</p>
-													<p className="text-xs text-gray-500">Email</p>
-												</div>
-											</div>
-										</div>
-
-										<Button className="w-full bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700">
-											Contact Owner
-										</Button>
+										)}
 									</div>
-								</CardContent>
-							</Card>
-						</div>
-
-						{/* Location Info */}
-						<div
-							className="animate-in fade-in slide-in-from-right-4 duration-700 delay-900"
-							style={{ animationFillMode: "forwards" }}
-						>
-							<Card className="shadow-xl border-0 bg-white/95 backdrop-blur-sm">
-								<CardHeader>
-									<CardTitle className="text-xl font-bold text-gray-900">
-										Location & Nearby
-									</CardTitle>
-									<CardDescription>{property.address}</CardDescription>
-								</CardHeader>
-								<CardContent>
-									<div className="space-y-4">
-										<div>
-											<h4 className="font-semibold text-gray-900 mb-3">
-												Nearby Places
-											</h4>
-											{location?.nearby?.length ? (
-												<div className="space-y-2">
-													{location.nearby.map((place, index) => (
-														<div
-															key={index}
-															className="flex items-center space-x-2 text-sm"
-														>
-															<div className="w-2 h-2 bg-emerald-500 rounded-full" />
-															<span className="text-gray-700">{property.address}</span>
-														</div>
-													))}
-												</div>
-											) : (
-												<div className="flex flex-col justify-center items-center p-4 bg-gray-100 rounded-xl">
-													<Building className="h-8 w-8 text-gray-400 mb-2" />
-													<p className="text-gray-500 text-sm">
-														No nearby places available
-													</p>
-												</div>
-											)}
-										</div>
-
-										<Separator />
-
-										<div>
-											<h4 className="font-semibold text-gray-900 mb-3">
-												Transportation
-											</h4>
-											{location?.transportation?.length ? (
-												<div className="space-y-2">
-													{location.transportation.map((transport, index) => (
-														<div
-															key={index}
-															className="flex items-center space-x-2 text-sm"
-														>
-															<div className="w-2 h-2 bg-blue-500 rounded-full" />
-															<span className="text-gray-700">{transport}</span>
-														</div>
-													))}
-												</div>
-											) : (
-												<div className="flex flex-col justify-center items-center p-4 bg-gray-100 rounded-xl">
-													<Building className="h-8 w-8 text-gray-400 mb-2" />
-													<p className="text-gray-500 text-sm">
-														No transportation info available
-													</p>
-												</div>
-											)}
-										</div>
-									</div>
-								</CardContent>
-							</Card>
-						</div>
+								</div>
+							</CardContent>
+						</Card>
 					</div>
 				</div>
 
 				{/* Action Section */}
 				{availableUnits > 0 ? (
-					<div
-						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1200"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<Card className="shadow-xl border-0 bg-gradient-to-r from-emerald-50 to-blue-50 backdrop-blur-sm">
-							<CardContent className="p-8">
-								<div className="text-center space-y-4">
-									<h3 className="text-2xl font-bold text-gray-900">
-										Ready to Make This Your Home?
-									</h3>
-									<p className="text-gray-600">
-										{availableUnits} unit{availableUnits > 1 ? "s" : ""}{" "}
-										available for rent
-									</p>
-									<div className="flex flex-col sm:flex-row gap-4 justify-center">
-										<Button
-											size="lg"
-											asChild
-											className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300"
-										>
-											<Link
-												href={`/dashboard/tenant/properties/${property.id}/units`}
-											>
-												View Available Units
-											</Link>
-										</Button>
-										<Button
-											variant="outline"
-											size="lg"
-											className="border-emerald-300 hover:bg-emerald-50"
-										>
-											Schedule Property Tour
-										</Button>
-									</div>
-								</div>
-							</CardContent>
-						</Card>
-					</div>
+					<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+						<CardContent className="p-4 text-center">
+							<h3 className="text-base font-medium text-gray-900 mb-2">
+								Ready to Make This Your Home?
+							</h3>
+							<p className="text-sm text-gray-600 mb-3">
+								{availableUnits} unit{availableUnits > 1 ? "s" : ""} available
+								for rent
+							</p>
+							<div className="flex flex-col sm:flex-row gap-2 justify-center">
+								<Button
+									className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm"
+									asChild
+								>
+									<Link
+										href={`/dashboard/tenant/properties/${property.id}/units`}
+									>
+										View Available Units
+									</Link>
+								</Button>
+								<Button
+									variant="outline"
+									className="border-gray-300 hover:bg-gray-50 text-sm"
+								>
+									Schedule Property Tour
+								</Button>
+							</div>
+						</CardContent>
+					</Card>
 				) : (
-					<div
-						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1200"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<Card className="shadow-xl border-0 bg-gradient-to-r from-emerald-50 to-blue-50 backdrop-blur-sm">
-							<CardContent className="p-8">
-								<div className="flex flex-col justify-center items-center space-y-4">
-									<Info className="h-8 w-8 text-gray-400" />
-									<h3 className="text-2xl font-bold text-gray-900">
-										No Units Available
-									</h3>
-									<p className="text-gray-600">
-										No units are currently available for rent.
-									</p>
-								</div>
-							</CardContent>
-						</Card>
-					</div>
+					<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200">
+						<CardContent className="p-4 text-center">
+							<Info className="h-6 w-6 text-gray-400 mx-auto mb-2" />
+							<h3 className="text-base font-medium text-gray-900 mb-2">
+								No Units Available
+							</h3>
+							<p className="text-sm text-gray-600">
+								No units are currently available for rent.
+							</p>
+						</CardContent>
+					</Card>
 				)}
 			</div>
 		</DashboardLayout>

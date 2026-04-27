@@ -85,52 +85,57 @@ export default function SettingsPage() {
 
 	return (
 		<DashboardLayout>
-			<div className="space-y-6">
+			<div className="space-y-6 p-4 sm:p-6 bg-gray-50 min-h-screen">
 				{/* Header */}
-				<div className="flex items-center justify-between">
+				<div className="flex items-center justify-between flex-col sm:flex-row gap-4">
 					<div>
-						<h1 className="text-3xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent">
+						<h1 className="text-lg font-semibold text-gray-900">
 							የሲስተም ቅንብሮች / System Settings
 						</h1>
-						<p className="text-gray-600 mt-1">
+						<p className="text-sm text-gray-500 mt-1">
 							የሲስተም ውቅሮች እና ምርጫዎች ያስተዳድሩ / Manage system configurations and
 							preferences
 						</p>
 					</div>
 					<Button
 						onClick={handleSave}
-						className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700"
+						className="bg-blue-600 hover:bg-blue-700 text-white transition-colors duration-200"
 					>
 						<Save className="h-4 w-4 mr-2" />
 						ቅንብሮች ቀምጥ / Save Settings
 					</Button>
 				</div>
 
-				<div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					{/* General Settings */}
-					<Card>
-						<CardHeader>
-							<CardTitle className="flex items-center space-x-2">
-								<Settings className="h-5 w-5 text-emerald-600" />
+					<Card className="w-full sm:w-auto h-auto border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+						<CardHeader className="p-4">
+							<CardTitle className="flex items-center space-x-2 text-sm text-gray-800">
+								<Settings className="h-4 w-4 text-gray-600" />
 								<span>አጠቃላይ ቅንብሮች / General Settings</span>
 							</CardTitle>
-							<CardDescription>
+							<CardDescription className="text-xs text-gray-500">
 								መሰረታዊ የሲስተም መረጃዎች / Basic system information
 							</CardDescription>
 						</CardHeader>
-						<CardContent className="space-y-4">
+						<CardContent className="p-4 space-y-3">
 							<div className="space-y-2">
-								<Label htmlFor="systemName">የሲስተም ስም / System Name</Label>
+								<Label htmlFor="systemName" className="text-sm text-gray-700">
+									የሲስተም ስም / System Name
+								</Label>
 								<Input
 									id="systemName"
 									value={settings.systemName}
 									onChange={(e) =>
 										setSettings({ ...settings, systemName: e.target.value })
 									}
+									className="text-sm border-gray-300 focus:border-blue-500"
 								/>
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="systemEmail">የሲስተም ኢሜይል / System Email</Label>
+								<Label htmlFor="systemEmail" className="text-sm text-gray-700">
+									የሲስተም ኢሜይል / System Email
+								</Label>
 								<Input
 									id="systemEmail"
 									type="email"
@@ -138,51 +143,73 @@ export default function SettingsPage() {
 									onChange={(e) =>
 										setSettings({ ...settings, systemEmail: e.target.value })
 									}
+									className="text-sm border-gray-300 focus:border-blue-500"
 								/>
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="systemPhone">የሲስተም ስልክ / System Phone</Label>
+								<Label htmlFor="systemPhone" className="text-sm text-gray-700">
+									የሲስተም ስልክ / System Phone
+								</Label>
 								<Input
 									id="systemPhone"
 									value={settings.systemPhone}
 									onChange={(e) =>
 										setSettings({ ...settings, systemPhone: e.target.value })
 									}
+									className="text-sm border-gray-300 focus:border-blue-500"
 								/>
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="currency">ምንዛሬ / Currency</Label>
+								<Label htmlFor="currency" className="text-sm text-gray-700">
+									ምንዛሬ / Currency
+								</Label>
 								<Select
 									value={settings.currency}
 									onValueChange={(value) =>
 										setSettings({ ...settings, currency: value })
 									}
+									className="text-sm"
 								>
-									<SelectTrigger>
+									<SelectTrigger className="border-gray-300 focus:ring-0 focus:border-blue-500">
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
-										<SelectItem value="ETB">ኢትዮጵያ ብር (ETB)</SelectItem>
-										<SelectItem value="USD">US Dollar (USD)</SelectItem>
-										<SelectItem value="EUR">Euro (EUR)</SelectItem>
+										<SelectItem value="ETB" className="text-sm">
+											ኢትዮጵያ ብር (ETB)
+										</SelectItem>
+										<SelectItem value="USD" className="text-sm">
+											US Dollar (USD)
+										</SelectItem>
+										<SelectItem value="EUR" className="text-sm">
+											Euro (EUR)
+										</SelectItem>
 									</SelectContent>
 								</Select>
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="language">ቋንቋ / Language</Label>
+								<Label htmlFor="language" className="text-sm text-gray-700">
+									ቋንቋ / Language
+								</Label>
 								<Select
 									value={settings.language}
 									onValueChange={(value) =>
 										setSettings({ ...settings, language: value })
 									}
+									className="text-sm"
 								>
-									<SelectTrigger>
+									<SelectTrigger className="border-gray-300 focus:ring-0 focus:border-blue-500">
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
-										<SelectItem value="am-en">አማርኛ-English</SelectItem>
-										<SelectItem value="am">አማርኛ</SelectItem>
-										<SelectItem value="en">English</SelectItem>
+										<SelectItem value="am-en" className="text-sm">
+											አማርኛ-English
+										</SelectItem>
+										<SelectItem value="am" className="text-sm">
+											አማርኛ
+										</SelectItem>
+										<SelectItem value="en" className="text-sm">
+											English
+										</SelectItem>
 									</SelectContent>
 								</Select>
 							</div>
@@ -190,21 +217,23 @@ export default function SettingsPage() {
 					</Card>
 
 					{/* Notification Settings */}
-					<Card>
-						<CardHeader>
-							<CardTitle className="flex items-center space-x-2">
-								<Bell className="h-5 w-5 text-blue-600" />
+					<Card className="w-full sm:w-auto h-auto border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+						<CardHeader className="p-4">
+							<CardTitle className="flex items-center space-x-2 text-sm text-gray-800">
+								<Bell className="h-4 w-4 text-gray-600" />
 								<span>የማሳወቂያ ቅንብሮች / Notification Settings</span>
 							</CardTitle>
-							<CardDescription>
+							<CardDescription className="text-xs text-gray-500">
 								የማሳወቂያ ምርጫዎች ያስተዳድሩ / Manage notification preferences
 							</CardDescription>
 						</CardHeader>
-						<CardContent className="space-y-4">
+						<CardContent className="p-4 space-y-3">
 							<div className="flex items-center justify-between">
 								<div className="space-y-0.5">
-									<Label>የኢሜይል ማሳወቂያዎች / Email Notifications</Label>
-									<p className="text-sm text-gray-500">
+									<Label className="text-sm text-gray-700">
+										የኢሜይል ማሳወቂያዎች / Email Notifications
+									</Label>
+									<p className="text-xs text-gray-500">
 										በኢሜይል ማሳወቂያዎችን ይላኩ / Send notifications via email
 									</p>
 								</div>
@@ -213,13 +242,16 @@ export default function SettingsPage() {
 									onCheckedChange={(checked) =>
 										setSettings({ ...settings, emailNotifications: checked })
 									}
+									className="data-[state=checked]:bg-blue-600"
 								/>
 							</div>
-							<Separator />
+							<Separator className="bg-gray-200" />
 							<div className="flex items-center justify-between">
 								<div className="space-y-0.5">
-									<Label>የSMS ማሳወቂያዎች / SMS Notifications</Label>
-									<p className="text-sm text-gray-500">
+									<Label className="text-sm text-gray-700">
+										የSMS ማሳወቂያዎች / SMS Notifications
+									</Label>
+									<p className="text-xs text-gray-500">
 										በSMS ማሳወቂያዎችን ይላኩ / Send notifications via SMS
 									</p>
 								</div>
@@ -228,13 +260,16 @@ export default function SettingsPage() {
 									onCheckedChange={(checked) =>
 										setSettings({ ...settings, smsNotifications: checked })
 									}
+									className="data-[state=checked]:bg-blue-600"
 								/>
 							</div>
-							<Separator />
+							<Separator className="bg-gray-200" />
 							<div className="flex items-center justify-between">
 								<div className="space-y-0.5">
-									<Label>የክፍያ ማስታወሻዎች / Payment Reminders</Label>
-									<p className="text-sm text-gray-500">
+									<Label className="text-sm text-gray-700">
+										የክፍያ ማስታወሻዎች / Payment Reminders
+									</Label>
+									<p className="text-xs text-gray-500">
 										የክፍያ ማስታወሻዎችን በራስ-ሰር ይላኩ / Send automatic payment reminders
 									</p>
 								</div>
@@ -243,13 +278,16 @@ export default function SettingsPage() {
 									onCheckedChange={(checked) =>
 										setSettings({ ...settings, paymentReminders: checked })
 									}
+									className="data-[state=checked]:bg-blue-600"
 								/>
 							</div>
-							<Separator />
+							<Separator className="bg-gray-200" />
 							<div className="flex items-center justify-between">
 								<div className="space-y-0.5">
-									<Label>የጥገና ማንቂያዎች / Maintenance Alerts</Label>
-									<p className="text-sm text-gray-500">
+									<Label className="text-sm text-gray-700">
+										የጥገና ማንቂያዎች / Maintenance Alerts
+									</Label>
+									<p className="text-xs text-gray-500">
 										የጥገና ጥያቄዎች ማንቂያዎችን ይላኩ / Send maintenance request alerts
 									</p>
 								</div>
@@ -258,13 +296,16 @@ export default function SettingsPage() {
 									onCheckedChange={(checked) =>
 										setSettings({ ...settings, maintenanceAlerts: checked })
 									}
+									className="data-[state=checked]:bg-blue-600"
 								/>
 							</div>
-							<Separator />
+							<Separator className="bg-gray-200" />
 							<div className="flex items-center justify-between">
 								<div className="space-y-0.5">
-									<Label>የውል ማብቂያ ማሳወቂያዎች / Lease Expiry Notices</Label>
-									<p className="text-sm text-gray-500">
+									<Label className="text-sm text-gray-700">
+										የውል ማብቂያ ማሳወቂያዎች / Lease Expiry Notices
+									</Label>
+									<p className="text-xs text-gray-500">
 										የውል ማብቂያ ማሳወቂያዎችን ይላኩ / Send lease expiry notifications
 									</p>
 								</div>
@@ -273,43 +314,55 @@ export default function SettingsPage() {
 									onCheckedChange={(checked) =>
 										setSettings({ ...settings, leaseExpiryNotices: checked })
 									}
+									className="data-[state=checked]:bg-blue-600"
 								/>
 							</div>
 						</CardContent>
 					</Card>
 
 					{/* SMS Settings */}
-					<Card>
-						<CardHeader>
-							<CardTitle className="flex items-center space-x-2">
-								<Smartphone className="h-5 w-5 text-purple-600" />
+					<Card className="w-full sm:w-auto h-auto border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+						<CardHeader className="p-4">
+							<CardTitle className="flex items-center space-x-2 text-sm text-gray-800">
+								<Smartphone className="h-4 w-4 text-gray-600" />
 								<span>የSMS ቅንብሮች / SMS Settings</span>
 							</CardTitle>
-							<CardDescription>
+							<CardDescription className="text-xs text-gray-500">
 								የSMS አገልግሎት ቅንብሮች / SMS service configuration
 							</CardDescription>
 						</CardHeader>
-						<CardContent className="space-y-4">
+						<CardContent className="p-4 space-y-3">
 							<div className="space-y-2">
-								<Label htmlFor="smsProvider">የSMS አቅራቢ / SMS Provider</Label>
+								<Label htmlFor="smsProvider" className="text-sm text-gray-700">
+									የSMS አቅራቢ / SMS Provider
+								</Label>
 								<Select
 									value={settings.smsProvider}
 									onValueChange={(value) =>
 										setSettings({ ...settings, smsProvider: value })
 									}
+									className="text-sm"
 								>
-									<SelectTrigger>
+									<SelectTrigger className="border-gray-300 focus:ring-0 focus:border-blue-500">
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
-										<SelectItem value="geez">Geez SMS</SelectItem>
-										<SelectItem value="ethio-telecom">Ethio Telecom</SelectItem>
-										<SelectItem value="safaricom">Safaricom</SelectItem>
+										<SelectItem value="geez" className="text-sm">
+											Geez SMS
+										</SelectItem>
+										<SelectItem value="ethio-telecom" className="text-sm">
+											Ethio Telecom
+										</SelectItem>
+										<SelectItem value="safaricom" className="text-sm">
+											Safaricom
+										</SelectItem>
 									</SelectContent>
 								</Select>
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="smsApiKey">የAPI ቁልፍ / API Key</Label>
+								<Label htmlFor="smsApiKey" className="text-sm text-gray-700">
+									የAPI ቁልፍ / API Key
+								</Label>
 								<Input
 									id="smsApiKey"
 									type="password"
@@ -317,10 +370,13 @@ export default function SettingsPage() {
 									onChange={(e) =>
 										setSettings({ ...settings, smsApiKey: e.target.value })
 									}
+									className="text-sm border-gray-300 focus:border-blue-500"
 								/>
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="smsTemplate">የSMS አብነት / SMS Template</Label>
+								<Label htmlFor="smsTemplate" className="text-sm text-gray-700">
+									የSMS አብነት / SMS Template
+								</Label>
 								<Textarea
 									id="smsTemplate"
 									value={settings.smsTemplate}
@@ -328,6 +384,7 @@ export default function SettingsPage() {
 										setSettings({ ...settings, smsTemplate: e.target.value })
 									}
 									rows={3}
+									className="text-sm border-gray-300 focus:border-blue-500"
 								/>
 								<p className="text-xs text-gray-500">
 									ተለዋዋጮች:{" "}
@@ -338,49 +395,60 @@ export default function SettingsPage() {
 					</Card>
 
 					{/* Email Settings */}
-					<Card>
-						<CardHeader>
-							<CardTitle className="flex items-center space-x-2">
-								<Mail className="h-5 w-5 text-orange-600" />
+					<Card className="w-full sm:w-auto h-auto border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+						<CardHeader className="p-4">
+							<CardTitle className="flex items-center space-x-2 text-sm text-gray-800">
+								<Mail className="h-4 w-4 text-gray-600" />
 								<span>የኢሜይል ቅንብሮች / Email Settings</span>
 							</CardTitle>
-							<CardDescription>
+							<CardDescription className="text-xs text-gray-500">
 								የSMTP ኢሜይል ቅንብሮች / SMTP email configuration
 							</CardDescription>
 						</CardHeader>
-						<CardContent className="space-y-4">
+						<CardContent className="p-4 space-y-3">
 							<div className="space-y-2">
-								<Label htmlFor="smtpHost">SMTP አስተናጋጅ / SMTP Host</Label>
+								<Label htmlFor="smtpHost" className="text-sm text-gray-700">
+									SMTP አስተናጋጅ / SMTP Host
+								</Label>
 								<Input
 									id="smtpHost"
 									value={settings.smtpHost}
 									onChange={(e) =>
 										setSettings({ ...settings, smtpHost: e.target.value })
 									}
+									className="text-sm border-gray-300 focus:border-blue-500"
 								/>
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="smtpPort">SMTP ወደብ / SMTP Port</Label>
+								<Label htmlFor="smtpPort" className="text-sm text-gray-700">
+									SMTP ወደብ / SMTP Port
+								</Label>
 								<Input
 									id="smtpPort"
 									value={settings.smtpPort}
 									onChange={(e) =>
 										setSettings({ ...settings, smtpPort: e.target.value })
 									}
+									className="text-sm border-gray-300 focus:border-blue-500"
 								/>
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="smtpUsername">የተጠቃሚ ስም / Username</Label>
+								<Label htmlFor="smtpUsername" className="text-sm text-gray-700">
+									የተጠቃሚ ስም / Username
+								</Label>
 								<Input
 									id="smtpUsername"
 									value={settings.smtpUsername}
 									onChange={(e) =>
 										setSettings({ ...settings, smtpUsername: e.target.value })
 									}
+									className="text-sm border-gray-300 focus:border-blue-500"
 								/>
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="smtpPassword">የይለፍ ቃል / Password</Label>
+								<Label htmlFor="smtpPassword" className="text-sm text-gray-700">
+									የይለፍ ቃል / Password
+								</Label>
 								<Input
 									id="smtpPassword"
 									type="password"
@@ -388,25 +456,29 @@ export default function SettingsPage() {
 									onChange={(e) =>
 										setSettings({ ...settings, smtpPassword: e.target.value })
 									}
+									className="text-sm border-gray-300 focus:border-blue-500"
 								/>
 							</div>
 						</CardContent>
 					</Card>
 
 					{/* Security Settings */}
-					<Card>
-						<CardHeader>
-							<CardTitle className="flex items-center space-x-2">
-								<Shield className="h-5 w-5 text-red-600" />
+					<Card className="w-full sm:w-auto h-auto border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+						<CardHeader className="p-4">
+							<CardTitle className="flex items-center space-x-2 text-sm text-gray-800">
+								<Shield className="h-4 w-4 text-gray-600" />
 								<span>የደህንነት ቅንብሮች / Security Settings</span>
 							</CardTitle>
-							<CardDescription>
+							<CardDescription className="text-xs text-gray-500">
 								የሲስተም ደህንነት ውቅሮች / System security configurations
 							</CardDescription>
 						</CardHeader>
-						<CardContent className="space-y-4">
+						<CardContent className="p-4 space-y-3">
 							<div className="space-y-2">
-								<Label htmlFor="sessionTimeout">
+								<Label
+									htmlFor="sessionTimeout"
+									className="text-sm text-gray-700"
+								>
 									የክፍለ-ጊዜ ማብቂያ (ደቂቃዎች) / Session Timeout (minutes)
 								</Label>
 								<Input
@@ -416,10 +488,14 @@ export default function SettingsPage() {
 									onChange={(e) =>
 										setSettings({ ...settings, sessionTimeout: e.target.value })
 									}
+									className="text-sm border-gray-300 focus:border-blue-500"
 								/>
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="passwordMinLength">
+								<Label
+									htmlFor="passwordMinLength"
+									className="text-sm text-gray-700"
+								>
 									ዝቅተኛ የይለፍ ቃል ርዝመት / Minimum Password Length
 								</Label>
 								<Input
@@ -432,12 +508,15 @@ export default function SettingsPage() {
 											passwordMinLength: e.target.value,
 										})
 									}
+									className="text-sm border-gray-300 focus:border-blue-500"
 								/>
 							</div>
 							<div className="flex items-center justify-between">
 								<div className="space-y-0.5">
-									<Label>ሁለት-ደረጃ ማረጋገጫ / Two-Factor Authentication</Label>
-									<p className="text-sm text-gray-500">
+									<Label className="text-sm text-gray-700">
+										ሁለት-ደረጃ ማረጋገጫ / Two-Factor Authentication
+									</Label>
+									<p className="text-xs text-gray-500">
 										ተጨማሪ ደህንነት ያስፈልጋል / Require additional security
 									</p>
 								</div>
@@ -446,13 +525,16 @@ export default function SettingsPage() {
 									onCheckedChange={(checked) =>
 										setSettings({ ...settings, requireTwoFactor: checked })
 									}
+									className="data-[state=checked]:bg-blue-600"
 								/>
 							</div>
-							<Separator />
+							<Separator className="bg-gray-200" />
 							<div className="flex items-center justify-between">
 								<div className="space-y-0.5">
-									<Label>ብዙ ክፍለ-ጊዜዎች / Multiple Sessions</Label>
-									<p className="text-sm text-gray-500">
+									<Label className="text-sm text-gray-700">
+										ብዙ ክፍለ-ጊዜዎች / Multiple Sessions
+									</Label>
+									<p className="text-xs text-gray-500">
 										ብዙ መሳሪያዎች ላይ መግባትን ይፍቀዱ / Allow login on multiple devices
 									</p>
 								</div>
@@ -461,27 +543,30 @@ export default function SettingsPage() {
 									onCheckedChange={(checked) =>
 										setSettings({ ...settings, allowMultipleSessions: checked })
 									}
+									className="data-[state=checked]:bg-blue-600"
 								/>
 							</div>
 						</CardContent>
 					</Card>
 
 					{/* Backup Settings */}
-					<Card>
-						<CardHeader>
-							<CardTitle className="flex items-center space-x-2">
-								<Database className="h-5 w-5 text-green-600" />
+					<Card className="w-full sm:w-auto h-auto border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+						<CardHeader className="p-4">
+							<CardTitle className="flex items-center space-x-2 text-sm text-gray-800">
+								<Database className="h-4 w-4 text-gray-600" />
 								<span>የመጠባበቂያ ቅንብሮች / Backup Settings</span>
 							</CardTitle>
-							<CardDescription>
+							<CardDescription className="text-xs text-gray-500">
 								የውሂብ መጠባበቂያ ውቅሮች / Data backup configurations
 							</CardDescription>
 						</CardHeader>
-						<CardContent className="space-y-4">
+						<CardContent className="p-4 space-y-3">
 							<div className="flex items-center justify-between">
 								<div className="space-y-0.5">
-									<Label>ራስ-ሰር መጠባበቂያ / Automatic Backup</Label>
-									<p className="text-sm text-gray-500">
+									<Label className="text-sm text-gray-700">
+										ራስ-ሰር መጠባበቂያ / Automatic Backup
+									</Label>
+									<p className="text-xs text-gray-500">
 										ራስ-ሰር የውሂብ መጠባበቂያ ያንቁ / Enable automatic data backup
 									</p>
 								</div>
@@ -490,10 +575,14 @@ export default function SettingsPage() {
 									onCheckedChange={(checked) =>
 										setSettings({ ...settings, autoBackup: checked })
 									}
+									className="data-[state=checked]:bg-blue-600"
 								/>
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="backupFrequency">
+								<Label
+									htmlFor="backupFrequency"
+									className="text-sm text-gray-700"
+								>
 									የመጠባበቂያ ድግግሞሽ / Backup Frequency
 								</Label>
 								<Select
@@ -501,20 +590,32 @@ export default function SettingsPage() {
 									onValueChange={(value) =>
 										setSettings({ ...settings, backupFrequency: value })
 									}
+									className="text-sm"
 								>
-									<SelectTrigger>
+									<SelectTrigger className="border-gray-300 focus:ring-0 focus:border-blue-500">
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
-										<SelectItem value="hourly">በየሰዓቱ / Hourly</SelectItem>
-										<SelectItem value="daily">በየቀኑ / Daily</SelectItem>
-										<SelectItem value="weekly">በየሳምንቱ / Weekly</SelectItem>
-										<SelectItem value="monthly">በየወሩ / Monthly</SelectItem>
+										<SelectItem value="hourly" className="text-sm">
+											በየሰዓቱ / Hourly
+										</SelectItem>
+										<SelectItem value="daily" className="text-sm">
+											በየቀኑ / Daily
+										</SelectItem>
+										<SelectItem value="weekly" className="text-sm">
+											በየሳምንቱ / Weekly
+										</SelectItem>
+										<SelectItem value="monthly" className="text-sm">
+											በየወሩ / Monthly
+										</SelectItem>
 									</SelectContent>
 								</Select>
 							</div>
 							<div className="space-y-2">
-								<Label htmlFor="backupRetention">
+								<Label
+									htmlFor="backupRetention"
+									className="text-sm text-gray-700"
+								>
 									የመጠባበቂያ ማቆያ (ቀናት) / Backup Retention (days)
 								</Label>
 								<Input
@@ -527,6 +628,7 @@ export default function SettingsPage() {
 											backupRetention: e.target.value,
 										})
 									}
+									className="text-sm border-gray-300 focus:border-blue-500"
 								/>
 							</div>
 						</CardContent>
@@ -534,11 +636,16 @@ export default function SettingsPage() {
 				</div>
 
 				{/* Action Buttons */}
-				<div className="flex justify-end space-x-4">
-					<Button variant="outline">ተመለስ / Reset</Button>
+				<div className="flex justify-end space-x-4 p-4 bg-white">
+					<Button
+						variant="outline"
+						className="border-gray-300 hover:bg-gray-100 text-gray-700 transition-colors duration-200"
+					>
+						ተመለስ / Reset
+					</Button>
 					<Button
 						onClick={handleSave}
-						className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700"
+						className="bg-blue-600 hover:bg-blue-700 text-white transition-colors duration-200"
 					>
 						<Save className="h-4 w-4 mr-2" />
 						ቅንብሮች ቀምጥ / Save Settings

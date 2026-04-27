@@ -13,6 +13,7 @@ export declare class CreatePropertyDto {
     bedrooms: number;
     bathrooms: number;
     listingType?: ListingType;
+    ownerId?: number;
     squareMeters?: number;
     amenities: string[];
     images: string[];

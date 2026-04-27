@@ -5,6 +5,7 @@ import { Tenant } from '../../tenant/entities/tenant.entity';
 import { Landlord } from '../../landlord/landlord.entity';
 import { Amenity } from 'src/amenity/amenity.entity';
 import { Lease } from '../../leases/lease.entity';
+import { Admin } from 'src/admin/entities/admin.entity';
 import { Sale } from '../../sales/sales.entity';
 import { ListingType } from '../../shared/enums/listing-type.enum';
 export declare class Property {
@@ -34,7 +35,10 @@ export declare class Property {
     payForFeatured: boolean;
     featuredDuration: string;
     role: Role;
-    ownerId: number;
+    createdByAdminId: number;
+    ownerId?: number;
+    admins: Admin;
+    deletedAt?: Date;
     owner: Owner;
     units: Unit[];
     tenants: Tenant[];

@@ -31,4 +31,7 @@ export declare class MaintenanceRequestController {
     MaintenanceRequest(id: number, dto: UpdateMaintenanceRequestDto, req: Request & {
         user: any;
     }): Promise<import("./maintenance.entity").MaintenanceRequest>;
+    deleteMaintenance(id: number): Promise<{
+        message: string;
+    }>;
 }

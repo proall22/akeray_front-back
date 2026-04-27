@@ -57,10 +57,6 @@ async createUnit(propertyId: number, dto: CreateUnitDto): Promise<Unit> {
     return this.getUnitById(id);
   }
 
-  async deleteUnit(id: number): Promise<void> {
-    await this.unitRepo.delete(id);
-  }
-
   async findById(id: number): Promise<Unit | null> {
     return this.unitRepository.findOne({ where: { id } });
   }
@@ -83,6 +79,14 @@ async getOwnerByUnitId(unitId: number) {
     throw new NotFoundException('Owner not found for this unit');
   }
   return unit.owner;
+}
+
+async deleteUnit(id: number): Promise<void> {
+  const result = await this.unitRepository.softDelete(id);
+
+  if (result.affected === 0) {
+    throw new NotFoundException(`Unit with ID ${id} not found`);
+  }
 }
 
 

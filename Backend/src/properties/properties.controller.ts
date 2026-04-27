@@ -32,7 +32,7 @@ import { Roles } from 'src/shared/decorators/roles.decorator';
 import { Role } from 'src/shared/enums/role.enum';
 import { Unit } from '../units/entities/unit.entity';
 import { ListingType } from '../shared/enums/listing-type.enum';
-
+import { CreateUnitDto } from '../units/dto/create-unit.dto';
 import { CreatePropertyDto } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 
@@ -58,96 +58,104 @@ export class PropertiesController {
   }
 
 @Post('properties')
-@UseInterceptors(
-  AnyFilesInterceptor({
-    storage: diskStorage({
-      destination: './uploads/properties',
-      filename: (req, file, cb) => {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-        cb(null, `${file.fieldname}-${uniqueSuffix}${extname(file.originalname)}`);
-      },
+  @UseInterceptors(
+    AnyFilesInterceptor({
+      storage: diskStorage({
+        destination: './uploads/properties',
+        filename: (req, file, cb) => {
+          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+          cb(null, `${file.fieldname}-${uniqueSuffix}${extname(file.originalname)}`);
+        },
+      }),
     }),
-  }),
-)
-async createProperty(
-  @UploadedFiles() files: Express.Multer.File[],
-  @Body() body: any,
-  @Req() req: Request & { user: any },
-) {
-  const userId = req.user.id;
-  const userRole = req.user.role as Role;
+  )
+  async createProperty(
+    @UploadedFiles() files: Express.Multer.File[],
+    @Body() body: any,
+    @Req() req: Request & { user: any },
+  ) {
+    const userId = req.user.id;
+    const userRole = req.user.role as Role;
 
-  try {
-    const rawListingType = body.listingType;
-    if (!Object.values(ListingType).includes(rawListingType)) {
-      throw new HttpException('Invalid listingType value', HttpStatus.BAD_REQUEST);
-    }
+    try {
+      const rawListingType = body.listingType;
+      if (!Object.values(ListingType).includes(rawListingType)) {
+        throw new HttpException('Invalid listingType value', HttpStatus.BAD_REQUEST);
+      }
+      const propertyImages = files
+        .filter((f) => f.fieldname === 'images')
+        .map((f) => `/uploads/properties/${f.filename}`);
+      let units: CreateUnitDto[] = [];
 
-
-    const propertyImages = files
-      .filter(f => f.fieldname === 'images')
-      .map(f => `/uploads/properties/${f.filename}`);
-
-    const units = Array.isArray(body.units)
-      ? body.units.map((unit, index) => {
+      if (body.units) {
+        const parsedUnits = typeof body.units === 'string' ? JSON.parse(body.units) : body.units;
+        units = (parsedUnits as any[]).map((unit, index) => {
           const unitImages = files
-            .filter(f => f.fieldname === `units[${index}][images]`)
-            .map(f => `/uploads/properties/${f.filename}`);
+            .filter((f) => f.fieldname === `units[${index}][images]`)
+            .map((f) => `/uploads/properties/${f.filename}`);
+
           return {
-            unitNumber: String(unit.unitNumber),
-            unitType: String(unit.unitType),
-            size: unit.size ? Number(unit.size) : undefined,
-            bedrooms: parseInt(unit.bedrooms, 10),
+            ...unit,
+            images: unitImages,
+            bedrooms: Number(unit.bedrooms),
             bathrooms: Number(unit.bathrooms),
             monthlyRent: Number(unit.monthlyRent),
-            salePrice: unit.salePrice ? Number(unit.salePrice) : undefined,
-            securityDeposit: unit.securityDeposit ? Number(unit.securityDeposit) : 60000,
+            salePrice: unit.salePrice !== undefined ? Number(unit.salePrice) : undefined,
+            minLeaseTerm: unit.minLeaseTerm !== undefined ? Number(unit.minLeaseTerm) : undefined,
+            securityDeposit:
+              unit.securityDeposit !== undefined ? Number(unit.securityDeposit) : 60000,
+            unitNumber: String(unit.unitNumber),
+            unitType: String(unit.unitType),
             status: String(unit.status),
-            description: unit.description ? String(unit.description) : undefined,
-            images: unitImages,
             listingType: String(unit.listingType),
-          };
-        })
-      : [];
+            description: unit.description ? String(unit.description) : undefined,
+            size: unit.size ? Number(unit.size) : undefined,
+            availableFrom: unit.availableFrom ? String(unit.availableFrom) : undefined,
+          } as CreateUnitDto;
+        });
+      }
 
-    const dto: CreatePropertyDto = {
-      name: String(body.name),
-      description: String(body.description),
-      type: String(body.type),
-      address: String(body.address),
-      city: String(body.city),
-      area: String(body.area),
-      totalUnits: parseInt(body.totalUnits, 10),
-       pricePerUnit: body.pricePerUnit ? parseFloat(body.pricePerUnit) : 0,
-      bedrooms: parseInt(body.bedrooms, 10),
-      bathrooms: parseInt(body.bathrooms, 10),
-      squareMeters: body.squareMeters ? Number(body.squareMeters) : undefined,
-      googleMapLink: body.googleMapLink ? String(body.googleMapLink) : undefined,
-      yearBuilt: body.yearBuilt ? parseInt(body.yearBuilt, 10) : undefined,
-      featured: toBool(body.featured),
-      status: String(body.status),
-      payForFeatured: toBool(body.payForFeatured),
-      featuredDuration: String(body.featuredDuration),
-      amenities: Array.isArray(body.amenities)
-        ? body.amenities
-        : body.amenities
-        ? [body.amenities]
-        : [],
-      images: propertyImages,
-      listingType: rawListingType as ListingType,
-      minLeaseTerm: body.minLeaseTerm ? parseInt(body.minLeaseTerm, 10) : 6,
-      units,
-       monthlyRent: body.monthlyRent ? Number(body.monthlyRent) : undefined,
-      salePrice: body.salePrice ? Number(body.salePrice) : undefined,
-    };
+      const dto: CreatePropertyDto = {
+        name: String(body.name),
+        description: String(body.description),
+        type: String(body.type),
+        address: String(body.address),
+        city: String(body.city),
+        area: String(body.area),
+        totalUnits: body.totalUnits ? parseInt(body.totalUnits, 10) : 0,
+        pricePerUnit: body.pricePerUnit ? parseFloat(body.pricePerUnit) : 0,
+        bedrooms: body.bedrooms ? parseInt(body.bedrooms, 10) : 1,
+        bathrooms: body.bathrooms ? parseInt(body.bathrooms, 10) : 1,
+        squareMeters: body.squareMeters ? Number(body.squareMeters) : undefined,
+        googleMapLink: body.googleMapLink ? String(body.googleMapLink) : undefined,
+        yearBuilt: body.yearBuilt ? parseInt(body.yearBuilt, 10) : undefined,
+        featured: toBool(body.featured),
+        status: String(body.status),
+        payForFeatured: toBool(body.payForFeatured),
+        featuredDuration: String(body.featuredDuration),
+        amenities: Array.isArray(body.amenities)
+          ? body.amenities
+          : body.amenities
+          ? [body.amenities]
+          : [],
+        images: propertyImages,
+        listingType: rawListingType as ListingType,
+        minLeaseTerm: body.minLeaseTerm ? parseInt(body.minLeaseTerm, 10) : 6,
+        units,
+        monthlyRent: body.monthlyRent ? Number(body.monthlyRent) : undefined,
+        salePrice: body.salePrice ? Number(body.salePrice) : undefined,
+        securityDeposit: body.securityDeposit ? Number(body.securityDeposit) : 60000,
+      };
 
-    const property = await this.service.createProperty(userId, dto, userRole);
+      const ownerOrAdminId = userRole === Role.ADMIN ? userId : userId; 
+      const property = await this.service.createProperty(ownerOrAdminId, dto, userRole);
 
-    return { message: 'Property created successfully', property };
-  } catch (error) {
-    throw new HttpException('Invalid data format', HttpStatus.BAD_REQUEST);
+      return { message: 'Property created successfully', property };
+    } catch (error) {
+      console.error('CreateProperty Error:', error);
+      throw new HttpException(error.message || 'Invalid data format', HttpStatus.BAD_REQUEST);
+    }
   }
-}
 
   @Get('owner/properties')
   @Roles(Role.OWNER, Role.ADMIN)
@@ -380,4 +388,6 @@ async getPropertiesByTenant(@Req() req: Request & { user: any }) {
   }
 }
    
+
+
 

@@ -53,7 +53,11 @@ export class CreatePropertyDto {
 
   listingType?: ListingType; 
 
-
+@IsOptional()
+  @IsInt()
+  @IsPositive()
+  ownerId?: number;
+  
   @IsOptional()
   @IsNumber()
   @Type(() => Number)

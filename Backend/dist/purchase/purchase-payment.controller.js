@@ -14,10 +14,12 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PurchasePaymentController = void 0;
 const common_1 = require("@nestjs/common");
+const fs_1 = require("fs");
+const path_1 = require("path");
 const purchase_payment_service_1 = require("./purchase-payment.service");
 const create_purchase_payment_dto_1 = require("./dto/create-purchase-payment.dto");
 const multer_1 = require("multer");
-const path_1 = require("path");
+const path_2 = require("path");
 const jwt_auth_guard_1 = require("../auth/guards/jwt-auth.guard");
 const roles_guard_1 = require("../auth/guards/roles.guard");
 const roles_decorator_1 = require("../shared/decorators/roles.decorator");
@@ -28,7 +30,10 @@ let PurchasePaymentController = class PurchasePaymentController {
     constructor(paymentService) {
         this.paymentService = paymentService;
     }
-    async create(dto) {
+    async create(dto, uploadedDocuments) {
+        if (uploadedDocuments && uploadedDocuments.length > 0) {
+            dto.uploadedDocuments = uploadedDocuments.map((file) => file.filename);
+        }
         return this.paymentService.createPayment(dto);
     }
     async getMyRequests(req) {
@@ -76,6 +81,17 @@ let PurchasePaymentController = class PurchasePaymentController {
         }
         return payment;
     }
+    async downloadUploadedDocument(filename, res) {
+        const filePath = (0, path_1.join)(__dirname, '..', '..', 'uploads', 'purchase-documents', filename);
+        if (!(0, fs_1.existsSync)(filePath)) {
+            throw new common_1.NotFoundException('Document not found');
+        }
+        res.set({
+            'Content-Disposition': `inline; filename="${filename}"`,
+        });
+        const fileStream = (0, fs_1.createReadStream)(filePath);
+        fileStream.pipe(res);
+    }
     async getBySale(saleId) {
         return this.paymentService.getPaymentsBySale(saleId);
     }
@@ -88,19 +104,52 @@ let PurchasePaymentController = class PurchasePaymentController {
             throw new common_1.UnauthorizedException('Tenant not authenticated');
         }
         dto.tenantId = tenantId;
-        dto.uploadedDocuments = uploadedDocuments;
+        dto.uploadedDocuments = uploadedDocuments.map(file => file.filename);
         return this.paymentService.updatePurchasePayment(id, dto);
     }
     async getAll() {
         return this.paymentService.getAllPayments();
     }
+    async deletePurchasePayment(id, req) {
+        const user = req.user;
+        if (!user) {
+            throw new common_1.UnauthorizedException('User not authenticated');
+        }
+        await this.paymentService.deletePayment(id);
+        return { message: 'Purchase payment deleted successfully' };
+    }
 };
 exports.PurchasePaymentController = PurchasePaymentController;
 __decorate([
     (0, common_1.Post)('/purchase-payments'),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FilesInterceptor)('uploadedDocuments', 5, {
+        storage: (0, multer_1.diskStorage)({
+            destination: './uploads/purchase-documents',
+            filename: (req, file, cb) => {
+                const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+                const ext = (0, path_2.extname)(file.originalname);
+                cb(null, `doc-${uniqueSuffix}${ext}`);
+            },
+        }),
+        fileFilter: (req, file, cb) => {
+            const allowedMimes = [
+                'application/pdf',
+                'application/msword',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'image/jpeg',
+                'image/png',
+            ];
+            if (!allowedMimes.includes(file.mimetype)) {
+                return cb(new common_1.BadRequestException('Only PDF, DOC, DOCX, JPG, PNG files are allowed'), false);
+            }
+            cb(null, true);
+        },
+        limits: { fileSize: 10 * 1024 * 1024 },
+    })),
     __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.UploadedFiles)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [create_purchase_payment_dto_1.CreatePurchasePaymentDto]),
+    __metadata("design:paramtypes", [create_purchase_payment_dto_1.CreatePurchasePaymentDto, Array]),
     __metadata("design:returntype", Promise)
 ], PurchasePaymentController.prototype, "create", null);
 __decorate([
@@ -136,6 +185,15 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], PurchasePaymentController.prototype, "getMyRequestsById", null);
 __decorate([
+    (0, common_1.Get)('/purchase-payments/documents/:filename'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.OWNER, role_enum_1.Role.ADMIN, role_enum_1.Role.TENANT),
+    __param(0, (0, common_1.Param)('filename')),
+    __param(1, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], PurchasePaymentController.prototype, "downloadUploadedDocument", null);
+__decorate([
     (0, common_1.Get)(':saleId'),
     __param(0, (0, common_1.Param)('saleId', new common_1.ParseUUIDPipe())),
     __metadata("design:type", Function),
@@ -157,13 +215,20 @@ __decorate([
             destination: './uploads/purchase-documents',
             filename: (req, file, cb) => {
                 const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-                const ext = (0, path_1.extname)(file.originalname);
+                const ext = (0, path_2.extname)(file.originalname);
                 cb(null, `doc-${uniqueSuffix}${ext}`);
             },
         }),
         fileFilter: (req, file, cb) => {
-            if (!file.mimetype.startsWith('application/') && !file.mimetype.startsWith('image/')) {
-                return cb(new common_1.BadRequestException('Only PDF, DOC, and image files are allowed'), false);
+            const allowedMimes = [
+                'application/pdf',
+                'application/msword',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'image/jpeg',
+                'image/png',
+            ];
+            if (!allowedMimes.includes(file.mimetype)) {
+                return cb(new common_1.BadRequestException('Only PDF, DOC, DOCX, JPG, PNG files are allowed'), false);
             }
             cb(null, true);
         },
@@ -175,7 +240,7 @@ __decorate([
     __param(2, (0, common_1.Body)()),
     __param(3, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, Array, create_purchase_payment_dto_1.CreatePurchasePaymentDto, Object]),
+    __metadata("design:paramtypes", [String, Array, Object, Object]),
     __metadata("design:returntype", Promise)
 ], PurchasePaymentController.prototype, "updatePurchasePayment", null);
 __decorate([
@@ -185,6 +250,15 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], PurchasePaymentController.prototype, "getAll", null);
+__decorate([
+    (0, common_1.Delete)('admin/purchase-payments/:id'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.OWNER),
+    __param(0, (0, common_1.Param)('id', new common_1.ParseUUIDPipe())),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], PurchasePaymentController.prototype, "deletePurchasePayment", null);
 exports.PurchasePaymentController = PurchasePaymentController = __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)(role_enum_1.Role.OWNER, role_enum_1.Role.ADMIN, role_enum_1.Role.TENANT),

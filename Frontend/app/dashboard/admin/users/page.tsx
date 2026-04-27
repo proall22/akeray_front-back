@@ -13,6 +13,7 @@ import {
 	Phone,
 	Shield,
 	UserCheck,
+	AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,7 +57,7 @@ import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
 import api from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function UsersPage() {
 	const [searchTerm, setSearchTerm] = useState("");
@@ -93,7 +94,10 @@ export default function UsersPage() {
 					phone: o.phone ?? "",
 					role: "owner",
 					status: mapStatus(o.status),
-					property: o.properties && Array.isArray(o.properties) ? `${o.properties.length} Properties` : "-",
+					property:
+						o.properties && Array.isArray(o.properties)
+							? `${o.properties.length} Properties`
+							: "-",
 					joinDate: o.createdAt ?? o.updatedAt ?? new Date().toISOString(),
 					avatar: "/placeholder-user.jpg",
 				}));
@@ -107,7 +111,7 @@ export default function UsersPage() {
 					status: mapStatus(t.status),
 					property: "-",
 					joinDate: t.createdAt ?? t.updatedAt ?? new Date().toISOString(),
-					 profileImage: t.profileImage || "/placeholder-user.jpg",
+					profileImage: t.profileImage || "/placeholder-user.jpg",
 				}));
 
 				setUsers([...mappedOwners, ...mappedTenants]);
@@ -138,13 +142,22 @@ export default function UsersPage() {
 			} else if (user.role === "tenant") {
 				await api.delete(`/admin/tenant/${user.id}`);
 			} else {
-				toast({ title: "Delete not supported", description: "Only owners and tenants can be deleted here." });
+				toast({
+					title: "Delete not supported",
+					description: "Only owners and tenants can be deleted here.",
+				});
 				return;
 			}
-			setUsers((prev) => prev.filter((u) => u.id !== user.id || u.role !== user.role));
+			setUsers((prev) =>
+				prev.filter((u) => u.id !== user.id || u.role !== user.role)
+			);
 			toast({ title: "User deleted" });
 		} catch (e: any) {
-			toast({ title: "Delete failed", description: e?.response?.data?.message || "Unexpected error", variant: "destructive" });
+			toast({
+				title: "Delete failed",
+				description: e?.response?.data?.message || "Unexpected error",
+				variant: "destructive",
+			});
 		}
 	};
 
@@ -187,20 +200,68 @@ export default function UsersPage() {
 		}
 	};
 
+	if (loading) {
+		return (
+			<DashboardLayout>
+				<div className="space-y-6 px-2 sm:px-4">
+					<div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+						<div>
+							<Skeleton className="h-8 w-40 mb-2" />
+							<Skeleton className="h-4 w-60" />
+						</div>
+						<Skeleton className="h-10 w-32" />
+					</div>
+					<div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+						{[...Array(4)].map((_, i) => (
+							<Skeleton key={i} className="h-24 rounded-lg" />
+						))}
+					</div>
+					<Card>
+						<CardContent className="p-4">
+							<Skeleton className="h-10 w-full" />
+							<Skeleton className="h-64 w-full mt-4" />
+						</CardContent>
+					</Card>
+				</div>
+			</DashboardLayout>
+		);
+	}
+
+	if (error) {
+		return (
+			<DashboardLayout>
+				<div className="text-center py-8 px-2 sm:px-4">
+					<AlertCircle className="h-10 w-10 text-red-500 mx-auto mb-4" />
+					<h1 className="text-xl font-bold text-red-600 mb-2">
+						Error Loading Users
+					</h1>
+					<p className="text-sm text-gray-600 mb-4">{error}</p>
+					<Button
+						onClick={() => window.location.reload()}
+						className="bg-red-600 hover:bg-red-700 text-white"
+					>
+						Retry
+					</Button>
+				</div>
+			</DashboardLayout>
+		);
+	}
+
 	return (
 		<DashboardLayout>
-			<div className="space-y-6">
+			<div className="space-y-6 px-2 sm:px-4">
 				{/* Header */}
-				<div className="flex items-center justify-between">
+				<div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
 					<div>
-						<h1 className="text-3xl font-poppins font-bold text-gray-900">
-							Users
-						</h1>
-						<p className="text-gray-600 mt-1">
+						<h1 className="text-2xl font-bold text-gray-900 mb-1">Users</h1>
+						<p className="text-sm text-gray-600">
 							Manage all system users - owners, tenants, and administrators
 						</p>
 					</div>
-					<Button asChild className="!bg-[#4A90E2] hover:bg-[#2F80ED]">
+					<Button
+						asChild
+						className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 hover:scale-105 transition-transform duration-200"
+					>
 						<Link href="/dashboard/admin/users/new">
 							<Plus className="h-4 w-4 mr-2" />
 							Add User
@@ -209,14 +270,14 @@ export default function UsersPage() {
 				</div>
 
 				{/* Stats Cards */}
-				<div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 					<Card>
 						<CardContent className="p-4">
 							<div className="flex items-center space-x-2">
-								<Users className="h-8 w-8 text-blue-600" />
+								<Users className="h-6 w-6 text-blue-600" />
 								<div>
-								<p className="text-2xl font-bold">{users.length}</p>
-									<p className="text-sm text-gray-600">Total Users</p>
+									<p className="text-lg font-bold">{users.length}</p>
+									<p className="text-xs text-gray-600">Total Users</p>
 								</div>
 							</div>
 						</CardContent>
@@ -224,12 +285,12 @@ export default function UsersPage() {
 					<Card>
 						<CardContent className="p-4">
 							<div className="flex items-center space-x-2">
-								<UserCheck className="h-8 w-8 text-purple-600" />
+								<UserCheck className="h-6 w-6 text-purple-600" />
 								<div>
-									<p className="text-2xl font-bold">
-									{users.filter((u) => u.role === "owner").length}
+									<p className="text-lg font-bold">
+										{users.filter((u) => u.role === "owner").length}
 									</p>
-									<p className="text-sm text-gray-600">Owners</p>
+									<p className="text-xs text-gray-600">Owners</p>
 								</div>
 							</div>
 						</CardContent>
@@ -237,12 +298,12 @@ export default function UsersPage() {
 					<Card>
 						<CardContent className="p-4">
 							<div className="flex items-center space-x-2">
-								<Users className="h-8 w-8 text-green-600" />
+								<Users className="h-6 w-6 text-green-600" />
 								<div>
-									<p className="text-2xl font-bold">
-									{users.filter((u) => u.role === "tenant").length}
+									<p className="text-lg font-bold">
+										{users.filter((u) => u.role === "tenant").length}
 									</p>
-								 	<p className="text-sm text-gray-600">Tenants</p>
+									<p className="text-xs text-gray-600">Tenants</p>
 								</div>
 							</div>
 						</CardContent>
@@ -250,12 +311,12 @@ export default function UsersPage() {
 					<Card>
 						<CardContent className="p-4">
 							<div className="flex items-center space-x-2">
-								<UserCheck className="h-8 w-8 text-green-600" />
+								<UserCheck className="h-6 w-6 text-green-600" />
 								<div>
-									<p className="text-2xl font-bold">
-									{users.filter((u) => u.status === "active").length}
+									<p className="text-lg font-bold">
+										{users.filter((u) => u.status === "active").length}
 									</p>
-									<p className="text-sm text-gray-600">Active Users</p>
+									<p className="text-xs text-gray-600">Active Users</p>
 								</div>
 							</div>
 						</CardContent>
@@ -265,10 +326,10 @@ export default function UsersPage() {
 				{/* Search and Filter */}
 				<div className="flex flex-col sm:flex-row gap-4">
 					<div className="relative flex-1">
-						<Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+						<Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
 						<Input
 							placeholder="Search users by name, email, or phone..."
-							className="pl-10"
+							className="pl-10 text-sm"
 							value={searchTerm}
 							onChange={(e) => setSearchTerm(e.target.value)}
 						/>
@@ -276,7 +337,7 @@ export default function UsersPage() {
 					<div className="flex space-x-2">
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
-								<Button variant="outline">
+								<Button variant="outline" className="text-sm">
 									<Filter className="h-4 w-4 mr-2" />
 									Role: {filterRole === "all" ? "All" : filterRole}
 								</Button>
@@ -300,7 +361,7 @@ export default function UsersPage() {
 						</DropdownMenu>
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
-								<Button variant="outline">
+								<Button variant="outline" className="text-sm">
 									<Filter className="h-4 w-4 mr-2" />
 									Status: {filterStatus === "all" ? "All" : filterStatus}
 								</Button>
@@ -328,8 +389,8 @@ export default function UsersPage() {
 				{/* Users Table */}
 				<Card>
 					<CardHeader>
-						<CardTitle>All Users</CardTitle>
-						<CardDescription>
+						<CardTitle className="text-lg">All Users</CardTitle>
+						<CardDescription className="text-xs">
 							A list of all users in the system with their roles and status
 						</CardDescription>
 					</CardHeader>
@@ -352,39 +413,46 @@ export default function UsersPage() {
 									return (
 										<TableRow key={user.id} className="hover:bg-gray-50">
 											<TableCell>
-  <div className="flex items-center space-x-3">
-    <Avatar>
-      <AvatarImage src={user.profileImage || "/placeholder.svg"} />
-      <AvatarFallback>
-        {user.name
-          .split(" ")
-          .map((n: string) => n[0])
-          .join("")}
-      </AvatarFallback>
-    </Avatar>
-    <div>
-      <p className="font-medium text-gray-900">{user.name}</p>
-      <p className="text-sm text-gray-500">ID: {user.id}</p>
-    </div>
-  </div>
-</TableCell>
-
+												<div className="flex items-center space-x-2">
+													<Avatar className="h-8 w-8">
+														<AvatarImage
+															src={user.profileImage || "/placeholder-user.jpg"}
+														/>
+														<AvatarFallback>
+															{user.name
+																.split(" ")
+																.map((n: string) => n[0])
+																.join("")}
+														</AvatarFallback>
+													</Avatar>
+													<div>
+														<p className="text-sm font-medium text-gray-900">
+															{user.name}
+														</p>
+														<p className="text-xs text-gray-500">
+															ID: {user.id}
+														</p>
+													</div>
+												</div>
+											</TableCell>
 											<TableCell>
 												<div className="space-y-1">
-													<div className="flex items-center space-x-2">
+													<div className="flex items-center space-x-1.5">
 														<Mail className="h-4 w-4 text-gray-400" />
 														<span className="text-sm">{user.email}</span>
 													</div>
-													<div className="flex items-center space-x-2">
+													<div className="flex items-center space-x-1.5">
 														<Phone className="h-4 w-4 text-gray-400" />
 														<span className="text-sm">{user.phone}</span>
 													</div>
 												</div>
 											</TableCell>
 											<TableCell>
-												<div className="flex items-center space-x-2">
+												<div className="flex items-center space-x-1.5">
 													<RoleIcon className="h-4 w-4" />
-													<Badge className={getRoleColor(user.role)}>
+													<Badge
+														className={getRoleColor(user.role) + " text-xs"}
+													>
 														{user.role}
 													</Badge>
 												</div>
@@ -395,7 +463,9 @@ export default function UsersPage() {
 												</span>
 											</TableCell>
 											<TableCell>
-												<Badge className={getStatusColor(user.status)}>
+												<Badge
+													className={getStatusColor(user.status) + " text-xs"}
+												>
 													{user.status}
 												</Badge>
 											</TableCell>
@@ -405,7 +475,7 @@ export default function UsersPage() {
 												</span>
 											</TableCell>
 											<TableCell className="text-right">
-												<div className="flex items-center justify-end space-x-2">
+												<div className="flex items-center justify-end space-x-1">
 													<Button variant="ghost" size="sm" asChild>
 														<Link href={`/dashboard/admin/users/${user.id}`}>
 															<Eye className="h-4 w-4" />
@@ -438,7 +508,10 @@ export default function UsersPage() {
 															</AlertDialogHeader>
 															<AlertDialogFooter>
 																<AlertDialogCancel>Cancel</AlertDialogCancel>
-																<AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={() => handleDelete(user)}>
+																<AlertDialogAction
+																	className="bg-red-600 hover:bg-red-700 text-white"
+																	onClick={() => handleDelete(user)}
+																>
 																	Delete
 																</AlertDialogAction>
 															</AlertDialogFooter>
@@ -456,13 +529,13 @@ export default function UsersPage() {
 
 				{/* Empty State */}
 				{filteredUsers.length === 0 && (
-					<Card className="text-center py-12">
+					<Card className="text-center py-6">
 						<CardContent>
-							<Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-							<h3 className="text-lg font-medium text-gray-900 mb-2">
+							<Users className="h-10 w-10 text-gray-400 mx-auto mb-3" />
+							<h3 className="text-base font-medium text-gray-900 mb-1">
 								No users found
 							</h3>
-							<p className="text-gray-600 mb-4">
+							<p className="text-sm text-gray-600 mb-3">
 								{searchTerm || filterRole !== "all" || filterStatus !== "all"
 									? "Try adjusting your search or filter criteria."
 									: "Get started by adding your first user."}
@@ -470,7 +543,10 @@ export default function UsersPage() {
 							{!searchTerm &&
 								filterRole === "all" &&
 								filterStatus === "all" && (
-									<Button asChild>
+									<Button
+										asChild
+										className="bg-emerald-600 hover:bg-emerald-700 text-white"
+									>
 										<Link href="/dashboard/admin/users/new">
 											<Plus className="h-4 w-4 mr-2" />
 											Add User

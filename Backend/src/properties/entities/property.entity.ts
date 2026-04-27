@@ -4,7 +4,7 @@ import {
   Column,
   ManyToOne,
   OneToMany,
-  JoinColumn,
+  JoinColumn,DeleteDateColumn,
 } from 'typeorm';
 import { Unit } from 'src/units/entities/unit.entity';
 import { Owner } from 'src/owner/entities/owner.entity';
@@ -13,6 +13,7 @@ import { Tenant } from '../../tenant/entities/tenant.entity';
 import { Landlord } from '../../landlord/landlord.entity';
 import { Amenity } from 'src/amenity/amenity.entity';  
 import { Lease } from '../../leases/lease.entity';
+import { Admin } from 'src/admin/entities/admin.entity';
 import { Sale } from '../../sales/sales.entity';
 import { ListingType } from '../../shared/enums/listing-type.enum'; 
 
@@ -63,6 +64,7 @@ yearBuilt?: number;
 
   @Column('int')
   totalUnits: number;
+  
 
   @Column('decimal')
   pricePerUnit: number;
@@ -100,14 +102,23 @@ yearBuilt?: number;
   @Column({ type: 'enum', enum: Role, default: Role.OWNER })
   role: Role;
 
-  @Column()
-  ownerId: number;
+ @Column({ nullable: true })
+createdByAdminId: number;
 
-  
+@Column({ nullable: true })
+ownerId?: number;
+
+
+@ManyToOne(() => Admin, admin => admin.properties)
+admins: Admin;
+
+  @DeleteDateColumn({ nullable: true })
+  deletedAt?: Date;
 
   @ManyToOne(() => Owner, (owner) => owner.properties, { eager: false })
   @JoinColumn({ name: 'ownerId' })
   owner: Owner;
+
 
   @OneToMany(() => Unit, (unit) => unit.property, { cascade: true })
   units: Unit[];

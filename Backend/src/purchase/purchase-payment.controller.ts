@@ -6,10 +6,13 @@ import {
   Param,
   Patch,
   UseGuards,
-  Req,
-  UseInterceptors,UploadedFiles,
+  Req,Delete,
+  UseInterceptors,UploadedFiles,Res,
   ParseUUIDPipe,UnauthorizedException,NotFoundException,ForbiddenException, BadRequestException,
 } from '@nestjs/common';
+import { createReadStream, existsSync } from 'fs';
+import { Response } from 'express';
+import { join } from 'path';
 import { PurchasePaymentService } from './purchase-payment.service';
 import { CreatePurchasePaymentDto } from './dto/create-purchase-payment.dto';
 import { diskStorage } from 'multer';
@@ -27,11 +30,45 @@ import { FilesInterceptor } from '@nestjs/platform-express';
 @Controller()
 export class PurchasePaymentController {
   constructor(private readonly paymentService: PurchasePaymentService) {}
-
-  @Post('/purchase-payments')
-  async create(@Body() dto: CreatePurchasePaymentDto): Promise<PurchasePayment> {
-    return this.paymentService.createPayment(dto);
+@Post('/purchase-payments')
+@UseInterceptors(
+  FilesInterceptor('uploadedDocuments', 5, {
+    storage: diskStorage({
+      destination: './uploads/purchase-documents',
+      filename: (req, file, cb) => {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+        const ext = extname(file.originalname);
+        cb(null, `doc-${uniqueSuffix}${ext}`);
+      },
+    }),
+    fileFilter: (req, file, cb) => {
+      const allowedMimes = [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'image/jpeg',
+        'image/png',
+      ];
+      if (!allowedMimes.includes(file.mimetype)) {
+        return cb(
+          new BadRequestException('Only PDF, DOC, DOCX, JPG, PNG files are allowed'),
+          false,
+        );
+      }
+      cb(null, true);
+    },
+    limits: { fileSize: 10 * 1024 * 1024 },
+  }),
+)
+async create(
+  @Body() dto: CreatePurchasePaymentDto,
+  @UploadedFiles() uploadedDocuments: Express.Multer.File[],
+): Promise<PurchasePayment> {
+  if (uploadedDocuments && uploadedDocuments.length > 0) {
+    (dto as any).uploadedDocuments = uploadedDocuments.map((file) => file.filename);
   }
+  return this.paymentService.createPayment(dto);
+}
 
 @Get('tenant/my-requests')
 async getMyRequests(@Req() req: any): Promise<PurchasePayment[]> {
@@ -98,6 +135,26 @@ async getMyRequestsById(
   return payment;
 }
 
+@Get('/purchase-payments/documents/:filename')
+@Roles(Role.OWNER, Role.ADMIN, Role.TENANT)
+async downloadUploadedDocument(
+  @Param('filename') filename: string,
+  @Res() res: Response,
+) {
+  const filePath = join(__dirname, '..', '..', 'uploads', 'purchase-documents', filename);
+  if (!existsSync(filePath)) {
+    throw new NotFoundException('Document not found');
+  }
+
+  res.set({
+    'Content-Disposition': `inline; filename="${filename}"`,
+  });
+
+  const fileStream = createReadStream(filePath);
+  fileStream.pipe(res);
+}
+
+ 
   @Get(':saleId')
   async getBySale(
     @Param('saleId', new ParseUUIDPipe()) saleId: string,
@@ -125,19 +182,26 @@ async verify(
       },
     }),
     fileFilter: (req, file, cb) => {
-      if (!file.mimetype.startsWith('application/') && !file.mimetype.startsWith('image/')) {
-        return cb(new BadRequestException('Only PDF, DOC, and image files are allowed'), false);
+      const allowedMimes = [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'image/jpeg',
+        'image/png',
+      ];
+      if (!allowedMimes.includes(file.mimetype)) {
+        return cb(new BadRequestException('Only PDF, DOC, DOCX, JPG, PNG files are allowed'), false);
       }
       cb(null, true);
     },
-    limits: { fileSize: 10 * 1024 * 1024 }, 
+    limits: { fileSize: 10 * 1024 * 1024 },
   }),
 )
 @Roles(Role.TENANT)
 async updatePurchasePayment(
   @Param('id', new ParseUUIDPipe()) id: string,
   @UploadedFiles() uploadedDocuments: Express.Multer.File[],
-  @Body() dto: CreatePurchasePaymentDto,
+  @Body() dto: Partial<CreatePurchasePaymentDto>,
   @Req() req: any,
 ): Promise<PurchasePayment> {
   const tenantId = req.user?.id;
@@ -146,10 +210,11 @@ async updatePurchasePayment(
   }
 
   dto.tenantId = tenantId;
-  (dto as any).uploadedDocuments = uploadedDocuments;
+  (dto as any).uploadedDocuments = uploadedDocuments.map(file => file.filename);
 
   return this.paymentService.updatePurchasePayment(id, dto);
 }
+
 
 
   @Get('admin/purchase-payments')
@@ -157,5 +222,20 @@ async updatePurchasePayment(
 async getAll(): Promise<PurchasePayment[]> {
   return this.paymentService.getAllPayments();
 }
+ @Delete('admin/purchase-payments/:id')
+  @Roles(Role.ADMIN, Role.OWNER) 
+  async deletePurchasePayment(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() req: any,
+  ): Promise<{ message: string }> {
+    const user = req.user;
+    if (!user) {
+      throw new UnauthorizedException('User not authenticated');
+    }
+
+    await this.paymentService.deletePayment(id);
+
+    return { message: 'Purchase payment deleted successfully' };
+  }
 
 }

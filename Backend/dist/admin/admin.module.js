@@ -18,6 +18,9 @@ const property_entity_1 = require("../properties/entities/property.entity");
 const maintenance_entity_1 = require("../tenant/maintenance/maintenance.entity");
 const lease_entity_1 = require("../leases/lease.entity");
 const payment_entity_1 = require("../payments/payment.entity");
+const PurchasePayment_entity_1 = require("../purchase/PurchasePayment.entity");
+const notification_entity_1 = require("../notifications/notification.entity");
+const properties_module_1 = require("../properties/properties.module");
 let AdminModule = class AdminModule {
 };
 exports.AdminModule = AdminModule;
@@ -31,8 +34,10 @@ exports.AdminModule = AdminModule = __decorate([
                 maintenance_entity_1.MaintenanceRequest,
                 lease_entity_1.Lease,
                 payment_entity_1.Payment,
+                notification_entity_1.Notification,
+                PurchasePayment_entity_1.PurchasePayment,
             ]),
-            (0, common_1.forwardRef)(() => auth_module_1.AuthModule),
+            (0, common_1.forwardRef)(() => auth_module_1.AuthModule), properties_module_1.PropertyModule,
         ],
         controllers: [admin_controller_1.AdminController],
         providers: [admin_services_1.AdminService],

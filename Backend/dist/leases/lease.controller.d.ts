@@ -43,7 +43,7 @@ export declare class LeaseController {
         user: any;
     }): Promise<import("./lease.entity").Lease[]>;
     getLeaseById(id: string): Promise<import("./lease.entity").Lease>;
-    deleteLease(id: number): Promise<void>;
+    deleteLease(id: string): Promise<void>;
     renewLease(id: string, dto: UpdateLeaseDto, req: AuthRequest): Promise<{
         message: string;
         lease: import("./lease.entity").Lease;

@@ -34,6 +34,8 @@ let Unit = class Unit {
     sales;
     availableFrom;
     owner;
+    ownerId;
+    deletedAt;
     availability;
 };
 exports.Unit = Unit;
@@ -109,10 +111,18 @@ __decorate([
     __metadata("design:type", String)
 ], Unit.prototype, "availableFrom", void 0);
 __decorate([
-    (0, typeorm_1.ManyToOne)(() => owner_entity_1.Owner, (owner) => owner.units),
+    (0, typeorm_1.ManyToOne)(() => owner_entity_1.Owner, (owner) => owner.units, { nullable: true }),
     (0, typeorm_1.JoinColumn)({ name: 'ownerId' }),
     __metadata("design:type", owner_entity_1.Owner)
 ], Unit.prototype, "owner", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", Number)
+], Unit.prototype, "ownerId", void 0);
+__decorate([
+    (0, typeorm_1.DeleteDateColumn)({ nullable: true }),
+    __metadata("design:type", Date)
+], Unit.prototype, "deletedAt", void 0);
 __decorate([
     (0, typeorm_1.Column)({ type: 'varchar', default: 'vacant' }),
     __metadata("design:type", String)

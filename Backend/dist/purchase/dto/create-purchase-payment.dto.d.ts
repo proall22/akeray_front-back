@@ -9,4 +9,5 @@ export declare class CreatePurchasePaymentDto {
     rejectionReason?: string;
     tenantId?: string;
     date?: string;
+    uploadedDocuments?: string[];
 }

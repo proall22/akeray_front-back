@@ -25,6 +25,7 @@ let PurchasePayment = class PurchasePayment {
     date;
     createdAt;
     rejectionReason;
+    uploadedDocuments;
 };
 exports.PurchasePayment = PurchasePayment;
 __decorate([
@@ -76,6 +77,10 @@ __decorate([
     (0, typeorm_1.Column)({ type: 'text', nullable: true }),
     __metadata("design:type", Object)
 ], PurchasePayment.prototype, "rejectionReason", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'simple-array', nullable: true }),
+    __metadata("design:type", Array)
+], PurchasePayment.prototype, "uploadedDocuments", void 0);
 exports.PurchasePayment = PurchasePayment = __decorate([
     (0, typeorm_1.Entity)('purchase_payments')
 ], PurchasePayment);

@@ -116,6 +116,14 @@ let MaintenanceRequestController = class MaintenanceRequestController {
         }
         return this.maintenanceService.updateMaintenanceRequest(id, dto);
     }
+    async deleteMaintenance(id) {
+        const maintenance = await this.maintenanceService.findById(id);
+        if (!maintenance) {
+            throw new common_1.NotFoundException(`Maintenance request with ID ${id} not found`);
+        }
+        await this.maintenanceService.delete(id);
+        return { message: 'Maintenance request deleted successfully' };
+    }
 };
 exports.MaintenanceRequestController = MaintenanceRequestController;
 __decorate([
@@ -191,7 +199,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], MaintenanceRequestController.prototype, "updateMaintenanceRequest", null);
 __decorate([
-    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.TENANT),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN, role_enum_1.Role.TENANT, role_enum_1.Role.OWNER),
     (0, common_1.Put)('tenant/maintenance/:id'),
     __param(0, (0, common_1.Param)('id', common_1.ParseIntPipe)),
     __param(1, (0, common_1.Body)()),
@@ -200,6 +208,14 @@ __decorate([
     __metadata("design:paramtypes", [Number, update_request_dto_1.UpdateMaintenanceRequestDto, Object]),
     __metadata("design:returntype", Promise)
 ], MaintenanceRequestController.prototype, "MaintenanceRequest", null);
+__decorate([
+    (0, common_1.Delete)('admin/maintenance/:id'),
+    (0, roles_decorator_1.Roles)(role_enum_1.Role.ADMIN),
+    __param(0, (0, common_1.Param)('id', common_1.ParseIntPipe)),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number]),
+    __metadata("design:returntype", Promise)
+], MaintenanceRequestController.prototype, "deleteMaintenance", null);
 exports.MaintenanceRequestController = MaintenanceRequestController = __decorate([
     (0, common_1.Controller)(''),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),

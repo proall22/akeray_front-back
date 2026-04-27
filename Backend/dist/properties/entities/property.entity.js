@@ -18,6 +18,7 @@ const tenant_entity_1 = require("../../tenant/entities/tenant.entity");
 const landlord_entity_1 = require("../../landlord/landlord.entity");
 const amenity_entity_1 = require("../../amenity/amenity.entity");
 const lease_entity_1 = require("../../leases/lease.entity");
+const admin_entity_1 = require("../../admin/entities/admin.entity");
 const sales_entity_1 = require("../../sales/sales.entity");
 const listing_type_enum_1 = require("../../shared/enums/listing-type.enum");
 let Property = class Property {
@@ -47,7 +48,10 @@ let Property = class Property {
     payForFeatured;
     featuredDuration;
     role;
+    createdByAdminId;
     ownerId;
+    admins;
+    deletedAt;
     owner;
     units;
     tenants;
@@ -168,9 +172,21 @@ __decorate([
     __metadata("design:type", String)
 ], Property.prototype, "role", void 0);
 __decorate([
-    (0, typeorm_1.Column)(),
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", Number)
+], Property.prototype, "createdByAdminId", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
     __metadata("design:type", Number)
 ], Property.prototype, "ownerId", void 0);
+__decorate([
+    (0, typeorm_1.ManyToOne)(() => admin_entity_1.Admin, admin => admin.properties),
+    __metadata("design:type", admin_entity_1.Admin)
+], Property.prototype, "admins", void 0);
+__decorate([
+    (0, typeorm_1.DeleteDateColumn)({ nullable: true }),
+    __metadata("design:type", Date)
+], Property.prototype, "deletedAt", void 0);
 __decorate([
     (0, typeorm_1.ManyToOne)(() => owner_entity_1.Owner, (owner) => owner.properties, { eager: false }),
     (0, typeorm_1.JoinColumn)({ name: 'ownerId' }),

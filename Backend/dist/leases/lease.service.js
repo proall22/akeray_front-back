@@ -243,9 +243,15 @@ let LeaseService = class LeaseService {
         return lease;
     }
     async deleteLease(id) {
+        await this.paymentRepository
+            .createQueryBuilder()
+            .delete()
+            .where('leaseId = :leaseId', { leaseId: id })
+            .execute();
         const result = await this.leaseRepository.delete(id);
-        if (result.affected === 0)
+        if (result.affected === 0) {
             throw new common_1.NotFoundException(`Lease with ID ${id} not found`);
+        }
     }
     async findLeaseByPropertyAndUnit(propertyId, unitId) {
         const lease = await this.leaseRepository.findOne({

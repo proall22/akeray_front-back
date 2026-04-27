@@ -119,11 +119,12 @@ export class UnitsController {
     return this.unitsService.updateUnit(id, dto);
   }
 
-  @Delete(':id')
-  async deleteUnit(@Param('id', ParseIntPipe) id: number) {
-    await this.unitsService.deleteUnit(id);
-    return { message: 'Unit deleted successfully' };
-  }
+@Delete(':id')
+async deleteUnit(@Param('id', ParseIntPipe) id: number) {
+  await this.unitsService.deleteUnit(id);
+  return { message: 'Unit deleted successfully' };
+}
+
 
   @Get(':id/owner')
   async getOwner(

@@ -59,9 +59,8 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import DashboardLayout from "@/components/dashboard-layout";
+import DashboardLayout from "@/components/dashboard-layout"; // Ensure this import is present
 import { useToast } from "@/hooks/use-toast";
-
 
 export default function AdminRegisterPage() {
 	const [searchTerm, setSearchTerm] = useState("");
@@ -79,7 +78,7 @@ export default function AdminRegisterPage() {
 		role: "admin",
 	});
 	const { toast } = useToast();
-	// Reject modal state
+
 	const [showRejectModal, setShowRejectModal] = useState(false);
 	const [rejectingRegistration, setRejectingRegistration] = useState<any>(null);
 	const [rejectReason, setRejectReason] = useState("");
@@ -137,10 +136,8 @@ export default function AdminRegisterPage() {
 			setLoading(true);
 			setError("");
 			try {
-				// Fetch pending owners
 				const ownersRes = await api.get("/admin/owners");
 				const owners = Array.isArray(ownersRes.data) ? ownersRes.data : [];
-				// Fetch all tenants and filter pending
 				const tenantsRes = await api.get("/admin/tenant");
 				const tenants = Array.isArray(tenantsRes.data) ? tenantsRes.data : [];
 
@@ -175,7 +172,7 @@ export default function AdminRegisterPage() {
 					ownershipProof: null,
 					submittedDate: t.createdAt ?? t.updatedAt ?? new Date().toISOString(),
 					status: (t.status || "").toLowerCase(),
-					 profileImage: t.profileImage || "/placeholder-user.jpg",
+					profileImage: t.profileImage || "/placeholder-user.jpg",
 				}));
 
 				setRegistrations([...mappedOwners, ...mappedTenants]);
@@ -203,9 +200,6 @@ export default function AdminRegisterPage() {
 	const pendingCount = registrations.filter(
 		(r) => r.status === "pending"
 	).length;
-	// const rejectedCount = registrations.filter((r) => r.status === "rejected").length;
-	// const approvedCount = registrations.filter((r) => r.status === "approved").length;
-
 	const todaysCount = registrations.filter((r) => {
 		const t = new Date(r.submittedDate).getTime();
 		return !isNaN(t) && Date.now() - t < 24 * 60 * 60 * 1000;
@@ -236,8 +230,6 @@ export default function AdminRegisterPage() {
 		}
 	};
 
-	// removed prompt-based reject in favor of modal
-
 	const handleCreateAdmin = () => {
 		if (
 			!newAdminData.fullName ||
@@ -258,7 +250,6 @@ export default function AdminRegisterPage() {
 			description: `New admin account created for ${newAdminData.fullName}`,
 		});
 
-		// Reset form
 		setNewAdminData({
 			fullName: "",
 			email: "",
@@ -292,488 +283,497 @@ export default function AdminRegisterPage() {
 		}
 	};
 
-const handleViewProof = async (filename: string) => {
-  try {
-    const res = await api.get(`/admin/owners/proof/${encodeURIComponent(filename)}`, {
-      responseType: "blob",
-    });
-    const contentType =
-      (res.headers &&
-        (res.headers["content-type"] ||
-          (res.headers as any).get?.("content-type"))) ||
-      "application/octet-stream";
+	const handleViewProof = async (filename: string) => {
+		try {
+			const res = await api.get(
+				`/admin/owners/proof/${encodeURIComponent(filename)}`,
+				{ responseType: "blob" }
+			);
+			const contentType =
+				(res.headers &&
+					(res.headers["content-type"] ||
+						(res.headers as any).get?.("content-type"))) ||
+				"application/octet-stream";
+			const blob = new Blob([res.data as any], { type: contentType });
+			const blobUrl = URL.createObjectURL(blob);
+			window.open(blobUrl, "_blank");
+		} catch (e: any) {
+			toast({
+				title: "Unable to open document",
+				description: e?.response?.data?.message || "Unexpected error",
+				variant: "destructive",
+			});
+		}
+	};
 
-    // Cast res.data as any to satisfy TypeScript
-    const blob = new Blob([res.data as any], { type: contentType });
-    const blobUrl = URL.createObjectURL(blob);
-    window.open(blobUrl, "_blank");
-  } catch (e: any) {
-    toast({
-      title: "Unable to open document",
-      description: e?.response?.data?.message || "Unexpected error",
-      variant: "destructive",
-    });
-  }
-};
-
-const handleDownloadProof = async (filename: string) => {
-  try {
-    const res = await api.get(`/admin/owners/proof/${encodeURIComponent(filename)}`, {
-      responseType: "blob",
-    });
-    const contentType =
-      (res.headers &&
-        (res.headers["content-type"] ||
-          (res.headers as any).get?.("content-type"))) ||
-      "application/octet-stream";
-
-    // Cast res.data as any to satisfy TypeScript
-    const blob = new Blob([res.data as any], { type: contentType });
-    const blobUrl = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = blobUrl;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(blobUrl);
-  } catch (e: any) {
-    toast({
-      title: "Unable to download document",
-      description: e?.response?.data?.message || "Unexpected error",
-      variant: "destructive",
-    });
-  }
-};
-
+	const handleDownloadProof = async (filename: string) => {
+		try {
+			const res = await api.get(
+				`/admin/owners/proof/${encodeURIComponent(filename)}`,
+				{ responseType: "blob" }
+			);
+			const contentType =
+				(res.headers &&
+					(res.headers["content-type"] ||
+						(res.headers as any).get?.("content-type"))) ||
+				"application/octet-stream";
+			const blob = new Blob([res.data as any], { type: contentType });
+			const blobUrl = URL.createObjectURL(blob);
+			const link = document.createElement("a");
+			link.href = blobUrl;
+			link.download = filename;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			URL.revokeObjectURL(blobUrl);
+		} catch (e: any) {
+			toast({
+				title: "Unable to download document",
+				description: e?.response?.data?.message || "Unexpected error",
+				variant: "destructive",
+			});
+		}
+	};
 
 	return (
 		<DashboardLayout>
-			<div className="space-y-8">
+			<div className="space-y-6 p-4 sm:p-6 bg-gray-50 min-h-screen">
 				{/* Header */}
-				<div className="animate-in fade-in duration-1000">
-					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-						<div>
-							<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
-								User Registration Management
-							</h1>
-							<p className="text-lg text-gray-600">
-								Review and approve new user registrations
-							</p>
-							<p className="text-sm text-gray-500">
-								Manage pending applications and create admin accounts
-							</p>
-						</div>
-						<Dialog>
-							<DialogTrigger asChild>
-								<Button className="bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 shadow-lg transform hover:scale-105 transition-all duration-300">
-									<Plus className="h-4 w-4 mr-2" />
-									Create Admin
-								</Button>
-							</DialogTrigger>
-							<DialogContent className="sm:max-w-md">
-								<DialogHeader>
-									<DialogTitle className="text-2xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent">
-										Create New Admin
-									</DialogTitle>
-									<DialogDescription>
-										Add a new administrator to the system
-									</DialogDescription>
-								</DialogHeader>
-								<div className="space-y-4 py-4">
-									<div className="space-y-2">
-										<Label htmlFor="adminFullName">Full Name</Label>
-										<Input
-											id="adminFullName"
-											placeholder="Enter full name"
-											value={newAdminData.fullName}
-											onChange={(e) =>
-												setNewAdminData({
-													...newAdminData,
-													fullName: e.target.value,
-												})
-											}
-										/>
-									</div>
-									<div className="space-y-2">
-										<Label htmlFor="adminEmail">Email</Label>
-										<Input
-											id="adminEmail"
-											type="email"
-											placeholder="admin@akeray.et"
-											value={newAdminData.email}
-											onChange={(e) =>
-												setNewAdminData({
-													...newAdminData,
-													email: e.target.value,
-												})
-											}
-										/>
-									</div>
-									<div className="space-y-2">
-										<Label htmlFor="adminPhone">Phone</Label>
-										<Input
-											id="adminPhone"
-											placeholder="+251911234567"
-											value={newAdminData.phone}
-											onChange={(e) =>
-												setNewAdminData({
-													...newAdminData,
-													phone: e.target.value,
-												})
-											}
-										/>
-									</div>
-									<div className="space-y-2">
-										<Label htmlFor="adminPassword">Password</Label>
-										<Input
-											id="adminPassword"
-											type="password"
-											placeholder="Create password"
-											value={newAdminData.password}
-											onChange={(e) =>
-												setNewAdminData({
-													...newAdminData,
-													password: e.target.value,
-												})
-											}
-										/>
-									</div>
-									<Button
-										onClick={handleCreateAdmin}
-										className="w-full bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700"
-									>
-										Create Admin Account
-									</Button>
-								</div>
-							</DialogContent>
-						</Dialog>
+				<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+					<div>
+						<h1 className="text-xl font-semibold text-gray-900">
+							User Registration Management
+						</h1>
+						<p className="text-sm text-gray-600">
+							Review and approve new user registrations
+						</p>
 					</div>
+					<Dialog>
+						<DialogTrigger asChild>
+							<Button className="border border-gray-300 hover:bg-gray-50 text-gray-700">
+								<Plus className="h-4 w-4 mr-2" /> Create Admin
+							</Button>
+						</DialogTrigger>
+						<DialogContent className="sm:max-w-md">
+							<DialogHeader>
+								<DialogTitle className="text-lg font-semibold text-gray-900">
+									Create New Admin
+								</DialogTitle>
+								<DialogDescription className="text-sm text-gray-600">
+									Add a new administrator to the system
+								</DialogDescription>
+							</DialogHeader>
+							<div className="space-y-4 py-4">
+								<div className="space-y-2">
+									<Label
+										htmlFor="adminFullName"
+										className="text-sm text-gray-700"
+									>
+										Full Name
+									</Label>
+									<Input
+										id="adminFullName"
+										placeholder="Enter full name"
+										value={newAdminData.fullName}
+										onChange={(e) =>
+											setNewAdminData({
+												...newAdminData,
+												fullName: e.target.value,
+											})
+										}
+										className="text-sm"
+									/>
+								</div>
+								<div className="space-y-2">
+									<Label htmlFor="adminEmail" className="text-sm text-gray-700">
+										Email
+									</Label>
+									<Input
+										id="adminEmail"
+										type="email"
+										placeholder="admin@akeray.et"
+										value={newAdminData.email}
+										onChange={(e) =>
+											setNewAdminData({
+												...newAdminData,
+												email: e.target.value,
+											})
+										}
+										className="text-sm"
+									/>
+								</div>
+								<div className="space-y-2">
+									<Label htmlFor="adminPhone" className="text-sm text-gray-700">
+										Phone
+									</Label>
+									<Input
+										id="adminPhone"
+										placeholder="+251911234567"
+										value={newAdminData.phone}
+										onChange={(e) =>
+											setNewAdminData({
+												...newAdminData,
+												phone: e.target.value,
+											})
+										}
+										className="text-sm"
+									/>
+								</div>
+								<div className="space-y-2">
+									<Label
+										htmlFor="adminPassword"
+										className="text-sm text-gray-700"
+									>
+										Password
+									</Label>
+									<Input
+										id="adminPassword"
+										type="password"
+										placeholder="Create password"
+										value={newAdminData.password}
+										onChange={(e) =>
+											setNewAdminData({
+												...newAdminData,
+												password: e.target.value,
+											})
+										}
+										className="text-sm"
+									/>
+								</div>
+								<Button
+									onClick={handleCreateAdmin}
+									className="w-full border border-gray-300 hover:bg-gray-50 text-gray-700"
+								>
+									Create Admin Account
+								</Button>
+							</div>
+						</DialogContent>
+					</Dialog>
 				</div>
 
 				{/* Stats Cards */}
-				<div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-					<div
-						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-yellow-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
-							<CardContent className="p-6">
-								<div className="flex items-center justify-between">
-									<div className="space-y-3">
-										<p className="text-sm font-semibold text-gray-600">
-											Pending Applications
-										</p>
-										<p className="text-3xl font-bold text-gray-900">
-											{pendingCount || 0}
-										</p>
-									</div>
-									<div className="p-4 rounded-3xl bg-yellow-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
-										<Users className="h-8 w-8 text-yellow-600" />
-									</div>
+				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+					<Card className="border border-gray-200 hover:bg-gray-50 transition-colors duration-200 h-28">
+						<CardContent className="p-4 flex flex-col justify-between h-full">
+							<div>
+								<p className="text-xs font-medium text-gray-600">
+									Pending Applications
+								</p>
+								<p
+									className="text-sm font-semibold text-gray-900"
+									style={{ wordWrap: "break-word" }}
+								>
+									{pendingCount || 0}
+								</p>
+							</div>
+							<div className="flex items-center justify-between">
+								<div className="p-2 bg-gray-50 rounded-full">
+									<Users className="h-5 w-5 text-yellow-600" />
 								</div>
-							</CardContent>
-						</Card>
-					</div>
-					<div
-						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-450"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-emerald-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
-							<CardContent className="p-6">
-								<div className="flex items-center justify-between">
-									<div className="space-y-3">
-										<p className="text-sm font-semibold text-gray-600">
-											Owner Applications
-										</p>
-										<p className="text-3xl font-bold text-gray-900">
-											{registrations.filter((r) => r.role === "owner").length}
-										</p>
-									</div>
-									<div className="p-4 rounded-3xl bg-emerald-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
-										<User className="h-8 w-8 text-emerald-600" />
-									</div>
+							</div>
+						</CardContent>
+					</Card>
+					<Card className="border border-gray-200 hover:bg-gray-50 transition-colors duration-200 h-28">
+						<CardContent className="p-4 flex flex-col justify-between h-full">
+							<div>
+								<p className="text-xs font-medium text-gray-600">
+									Owner Applications
+								</p>
+								<p
+									className="text-sm font-semibold text-gray-900"
+									style={{ wordWrap: "break-word" }}
+								>
+									{registrations.filter((r) => r.role === "owner").length}
+								</p>
+							</div>
+							<div className="flex items-center justify-between">
+								<div className="p-2 bg-gray-50 rounded-full">
+									<User className="h-5 w-5 text-emerald-600" />
 								</div>
-							</CardContent>
-						</Card>
-					</div>
-					<div
-						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-600"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-blue-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
-							<CardContent className="p-6">
-								<div className="flex items-center justify-between">
-									<div className="space-y-3">
-										<p className="text-sm font-semibold text-gray-600">
-											Tenant Applications
-										</p>
-										<p className="text-3xl font-bold text-gray-900">
-											{registrations.filter((r) => r.role === "tenant").length}
-										</p>
-									</div>
-									<div className="p-4 rounded-3xl bg-blue-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
-										<Users className="h-8 w-8 text-blue-600" />
-									</div>
+							</div>
+						</CardContent>
+					</Card>
+					<Card className="border border-gray-200 hover:bg-gray-50 transition-colors duration-200 h-28">
+						<CardContent className="p-4 flex flex-col justify-between h-full">
+							<div>
+								<p className="text-xs font-medium text-gray-600">
+									Tenant Applications
+								</p>
+								<p
+									className="text-sm font-semibold text-gray-900"
+									style={{ wordWrap: "break-word" }}
+								>
+									{registrations.filter((r) => r.role === "tenant").length}
+								</p>
+							</div>
+							<div className="flex items-center justify-between">
+								<div className="p-2 bg-gray-50 rounded-full">
+									<Users className="h-5 w-5 text-blue-600" />
 								</div>
-							</CardContent>
-						</Card>
-					</div>
-					<div
-						className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-750"
-						style={{ animationFillMode: "forwards" }}
-					>
-						<Card className="hover:shadow-xl transition-all duration-500 border-l-4 border-purple-200 group cursor-pointer transform hover:scale-105 bg-white/80 backdrop-blur-sm">
-							<CardContent className="p-6">
-								<div className="flex items-center justify-between">
-									<div className="space-y-3">
-										<p className="text-sm font-semibold text-gray-600">
-											Today's Applications
-										</p>
-										<p className="text-3xl font-bold text-gray-900">
-											{todaysCount}
-										</p>
-									</div>
-									<div className="p-4 rounded-3xl bg-purple-50 group-hover:scale-125 transition-transform duration-500 shadow-lg">
-										<Calendar className="h-8 w-8 text-purple-600" />
-									</div>
+							</div>
+						</CardContent>
+					</Card>
+					<Card className="border border-gray-200 hover:bg-gray-50 transition-colors duration-200 h-28">
+						<CardContent className="p-4 flex flex-col justify-between h-full">
+							<div>
+								<p className="text-xs font-medium text-gray-600">
+									Today's Applications
+								</p>
+								<p
+									className="text-sm font-semibold text-gray-900"
+									style={{ wordWrap: "break-word" }}
+								>
+									{todaysCount}
+								</p>
+							</div>
+							<div className="flex items-center justify-between">
+								<div className="p-2 bg-gray-50 rounded-full">
+									<Calendar className="h-5 w-5 text-purple-600" />
 								</div>
-							</CardContent>
-						</Card>
-					</div>
+							</div>
+						</CardContent>
+					</Card>
 				</div>
 
 				{/* Search and Filter */}
-				<div
-					className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-900"
-					style={{ animationFillMode: "forwards" }}
-				>
-					<div className="flex flex-col sm:flex-row gap-4">
-						<div className="relative flex-1">
-							<Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-							<Input
-								placeholder="Search by name, phone, or email..."
-								className="pl-10"
-								value={searchTerm}
-								onChange={(e) => setSearchTerm(e.target.value)}
-							/>
-						</div>
-						<div className="flex space-x-2">
-							<DropdownMenu>
-								<DropdownMenuTrigger asChild>
-									<Button
-										variant="outline"
-										className="border-emerald-300 hover:bg-emerald-50"
-									>
-										<Filter className="h-4 w-4 mr-2" />
-										Role: {filterRole === "all" ? "All" : filterRole}
-									</Button>
-								</DropdownMenuTrigger>
-								<DropdownMenuContent align="end">
-									<DropdownMenuLabel>Filter by Role</DropdownMenuLabel>
-									<DropdownMenuSeparator />
-									<DropdownMenuItem onClick={() => setFilterRole("all")}>
-										All Roles
-									</DropdownMenuItem>
-									<DropdownMenuItem onClick={() => setFilterRole("owner")}>
-										Property Owner
-									</DropdownMenuItem>
-									<DropdownMenuItem onClick={() => setFilterRole("tenant")}>
-										Tenant
-									</DropdownMenuItem>
-								</DropdownMenuContent>
-							</DropdownMenu>
-							<DropdownMenu>
-								<DropdownMenuTrigger asChild>
-									<Button
-										variant="outline"
-										className="border-blue-300 hover:bg-blue-50"
-									>
-										<Filter className="h-4 w-4 mr-2" />
-										Status: {filterStatus === "all" ? "All" : filterStatus}
-									</Button>
-								</DropdownMenuTrigger>
-								<DropdownMenuContent align="end">
-									<DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
-									<DropdownMenuSeparator />
-									<DropdownMenuItem onClick={() => setFilterStatus("all")}>
-										All Status
-									</DropdownMenuItem>
-									<DropdownMenuItem onClick={() => setFilterStatus("pending")}>
-										Pending
-									</DropdownMenuItem>
-									<DropdownMenuItem onClick={() => setFilterStatus("approved")}>
-										Approved
-									</DropdownMenuItem>
-									<DropdownMenuItem onClick={() => setFilterStatus("rejected")}>
-										Rejected
-									</DropdownMenuItem>
-								</DropdownMenuContent>
-							</DropdownMenu>
-						</div>
+				<div className="flex flex-col sm:flex-row gap-4">
+					<div className="relative flex-1">
+						<Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+						<Input
+							placeholder="Search by name, phone, or email..."
+							className="pl-10 text-sm"
+							value={searchTerm}
+							onChange={(e) => setSearchTerm(e.target.value)}
+						/>
+					</div>
+					<div className="flex space-x-2">
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<Button
+									variant="outline"
+									className="border-gray-300 hover:bg-gray-50 text-gray-700"
+								>
+									<Filter className="h-4 w-4 mr-2" /> Role:{" "}
+									{filterRole === "all" ? "All" : filterRole}
+								</Button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end">
+								<DropdownMenuLabel>Filter by Role</DropdownMenuLabel>
+								<DropdownMenuSeparator />
+								<DropdownMenuItem onClick={() => setFilterRole("all")}>
+									All Roles
+								</DropdownMenuItem>
+								<DropdownMenuItem onClick={() => setFilterRole("owner")}>
+									Property Owner
+								</DropdownMenuItem>
+								<DropdownMenuItem onClick={() => setFilterRole("tenant")}>
+									Tenant
+								</DropdownMenuItem>
+							</DropdownMenuContent>
+						</DropdownMenu>
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<Button
+									variant="outline"
+									className="border-gray-300 hover:bg-gray-50 text-gray-700"
+								>
+									<Filter className="h-4 w-4 mr-2" /> Status:{" "}
+									{filterStatus === "all" ? "All" : filterStatus}
+								</Button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end">
+								<DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
+								<DropdownMenuSeparator />
+								<DropdownMenuItem onClick={() => setFilterStatus("all")}>
+									All Status
+								</DropdownMenuItem>
+								<DropdownMenuItem onClick={() => setFilterStatus("pending")}>
+									Pending
+								</DropdownMenuItem>
+								<DropdownMenuItem onClick={() => setFilterStatus("approved")}>
+									Approved
+								</DropdownMenuItem>
+								<DropdownMenuItem onClick={() => setFilterStatus("rejected")}>
+									Rejected
+								</DropdownMenuItem>
+							</DropdownMenuContent>
+						</DropdownMenu>
 					</div>
 				</div>
 
 				{/* Registrations Table */}
-				<div
-					className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1100"
-					style={{ animationFillMode: "forwards" }}
-				>
-					<Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-						<CardHeader>
-							<CardTitle className="text-xl">Pending Registrations</CardTitle>
-							<CardDescription>
-								Review and approve new user applications
-							</CardDescription>
-						</CardHeader>
-						<CardContent>
-							{loading ? (
-								<div className="py-16 flex items-center justify-center text-gray-500">
-									Loading...
-								</div>
-							) : registrations.length === 0 ? (
-								<div className="py-16 text-center text-gray-600">
-									No registered users found.
-								</div>
-							) : (
-								<Table>
-									<TableHeader>
-										<TableRow>
-											<TableHead>User</TableHead>
-											<TableHead>Contact</TableHead>
-											<TableHead>Role</TableHead>
-											<TableHead>ID Number</TableHead>
-											<TableHead>Submitted Date</TableHead>
-											<TableHead>Status</TableHead>
-											<TableHead className="text-right">Actions</TableHead>
-										</TableRow>
-									</TableHeader>
-									<TableBody>
-										{filteredRegistrations.map((registration) => (
-											<TableRow
-												key={registration.id}
-												className="hover:bg-gray-50"
-											>
-												<TableCell>
-													<div className="flex items-center space-x-3">
-														<Avatar className="h-10 w-10">
-  <AvatarImage
-    src={
-      registration.profileImage && registration.profileImage !== ""
-        ? registration.profileImage
-        : "/placeholder-user.jpg"
-    }
-    alt={registration.fullName}
-  />
-  <AvatarFallback>
-    {registration.fullName
-      .split(" ")
-      .map((n: string) => n[0])
-      .join("")
-      .toUpperCase()}
-  </AvatarFallback>
-</Avatar>
-
-
-														<div>
-															<p className="font-medium text-gray-900">
-																{registration.fullName}
-															</p>
-															<p className="text-sm text-gray-500">
-																Father: {registration.fatherName}
-															</p>
-														</div>
+				<Card className="border border-gray-200">
+					<CardHeader>
+						<CardTitle className="text-sm text-gray-900">
+							Pending Registrations
+						</CardTitle>
+						<CardDescription className="text-xs text-gray-600">
+							Review and approve new user applications
+						</CardDescription>
+					</CardHeader>
+					<CardContent>
+						{loading ? (
+							<div className="py-8 flex items-center justify-center text-gray-500 text-sm">
+								Loading...
+							</div>
+						) : registrations.length === 0 ? (
+							<div className="py-8 text-center text-gray-600 text-sm">
+								No registered users found.
+							</div>
+						) : (
+							<Table>
+								<TableHeader>
+									<TableRow>
+										<TableHead className="text-xs">User</TableHead>
+										<TableHead className="text-xs">Contact</TableHead>
+										<TableHead className="text-xs">Role</TableHead>
+										<TableHead className="text-xs">ID Number</TableHead>
+										<TableHead className="text-xs">Submitted Date</TableHead>
+										<TableHead className="text-xs">Status</TableHead>
+										<TableHead className="text-xs text-right">
+											Actions
+										</TableHead>
+									</TableRow>
+								</TableHeader>
+								<TableBody>
+									{filteredRegistrations.map((registration) => (
+										<TableRow
+											key={registration.id}
+											className="hover:bg-gray-50 transition-colors duration-200"
+										>
+											<TableCell>
+												<div className="flex items-center space-x-2">
+													<Avatar className="h-8 w-8 border border-blue-500">
+														<AvatarImage
+															src={
+																registration.profileImage &&
+																registration.profileImage !== ""
+																	? registration.profileImage
+																	: "/placeholder-user.jpg"
+															}
+															alt={registration.fullName}
+														/>
+														<AvatarFallback>
+															{registration.fullName
+																.split(" ")
+																.map((n: string) => n[0])
+																.join("")
+																.toUpperCase()}
+														</AvatarFallback>
+													</Avatar>
+													<div>
+														<p
+															className="font-medium text-gray-900 text-sm"
+															style={{ wordWrap: "break-word" }}
+														>
+															{registration.fullName}
+														</p>
+														<p
+															className="text-xs text-gray-500"
+															style={{ wordWrap: "break-word" }}
+														>
+															Father: {registration.fatherName}
+														</p>
 													</div>
-												</TableCell>
-												<TableCell>
-													<div className="space-y-1">
+												</div>
+											</TableCell>
+											<TableCell>
+												<div className="space-y-1">
+													<div className="flex items-center space-x-2">
+														<Phone className="h-3 w-3 text-gray-400" />
+														<span
+															className="text-sm"
+															style={{ wordWrap: "break-word" }}
+														>
+															{registration.phone}
+														</span>
+													</div>
+													{registration.email && (
 														<div className="flex items-center space-x-2">
-															<Phone className="h-4 w-4 text-gray-400" />
-															<span className="text-sm">
-																{registration.phone}
+															<Mail className="h-3 w-3 text-gray-400" />
+															<span
+																className="text-sm"
+																style={{ wordWrap: "break-word" }}
+															>
+																{registration.email}
 															</span>
 														</div>
-														{registration.email && (
-															<div className="flex items-center space-x-2">
-																<Mail className="h-4 w-4 text-gray-400" />
-																<span className="text-sm">
-																	{registration.email}
-																</span>
-															</div>
-														)}
-													</div>
-												</TableCell>
-												<TableCell>
-													<Badge className={getRoleColor(registration.role)}>
-														{registration.role}
-													</Badge>
-												</TableCell>
-												<TableCell>
-													<span className="font-mono text-sm">
-														{registration.idNumber}
-													</span>
-												</TableCell>
-												<TableCell>
-													<span className="text-sm">
-														{new Date(
-															registration.submittedDate
-														).toLocaleDateString()}
-													</span>
-												</TableCell>
-												<TableCell>
-													<Badge
-														className={getStatusColor(registration.status)}
-													>
-														{registration.status}
-													</Badge>
-												</TableCell>
-												<TableCell className="text-right">
-													<div className="flex items-center justify-end space-x-2">
-														<Dialog>
-															<DialogTrigger asChild>
-																<Button
-																	variant="ghost"
-																	size="sm"
-																	onClick={() =>
-																		setSelectedRegistration(registration)
-																	}
-																>
-																	<Eye className="h-4 w-4" />
-																</Button>
-															</DialogTrigger>
-														</Dialog>
-														{registration.status === "pending" && (
-															<>
-																<Button
-																	variant="ghost"
-																	size="sm"
-																	className="text-emerald-600 hover:text-emerald-700"
-																	onClick={() => handleApprove(registration)}
-																>
-																	<Check className="h-4 w-4" />
-																</Button>
-																<Button
-																	variant="ghost"
-																	size="sm"
-																	className="text-red-600 hover:text-red-700"
-																	onClick={() =>
-																		handleRejectClick(registration)
-																	}
-																>
-																	<X className="h-4 w-4" />
-																</Button>
-															</>
-														)}
-													</div>
-												</TableCell>
-											</TableRow>
-										))}
-									</TableBody>
-								</Table>
-							)}
-						</CardContent>
-					</Card>
-				</div>
+													)}
+												</div>
+											</TableCell>
+											<TableCell>
+												<Badge className={getRoleColor(registration.role)}>
+													{registration.role}
+												</Badge>
+											</TableCell>
+											<TableCell>
+												<span
+													className="font-mono text-sm"
+													style={{ wordWrap: "break-word" }}
+												>
+													{registration.idNumber}
+												</span>
+											</TableCell>
+											<TableCell>
+												<span
+													className="text-sm"
+													style={{ wordWrap: "break-word" }}
+												>
+													{new Date(
+														registration.submittedDate
+													).toLocaleDateString()}
+												</span>
+											</TableCell>
+											<TableCell>
+												<Badge className={getStatusColor(registration.status)}>
+													{registration.status}
+												</Badge>
+											</TableCell>
+											<TableCell className="text-right">
+												<div className="flex items-center justify-end space-x-2">
+													<Dialog>
+														<DialogTrigger asChild>
+															<Button
+																variant="ghost"
+																size="sm"
+																className="hover:bg-gray-50"
+																onClick={() =>
+																	setSelectedRegistration(registration)
+																}
+															>
+																<Eye className="h-4 w-4" />
+															</Button>
+														</DialogTrigger>
+													</Dialog>
+													{registration.status === "pending" && (
+														<>
+															<Button
+																variant="ghost"
+																size="sm"
+																className="text-emerald-600 hover:text-emerald-700"
+																onClick={() => handleApprove(registration)}
+															>
+																<Check className="h-4 w-4" />
+															</Button>
+															<Button
+																variant="ghost"
+																size="sm"
+																className="text-red-600 hover:text-red-700"
+																onClick={() => handleRejectClick(registration)}
+															>
+																<X className="h-4 w-4" />
+															</Button>
+														</>
+													)}
+												</div>
+											</TableCell>
+										</TableRow>
+									))}
+								</TableBody>
+							</Table>
+						)}
+					</CardContent>
+				</Card>
 
 				{/* Registration Details Modal */}
 				{selectedRegistration && (
@@ -783,46 +783,55 @@ const handleDownloadProof = async (filename: string) => {
 					>
 						<DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
 							<DialogHeader>
-								<DialogTitle className="text-2xl font-bold text-gray-900">
+								<DialogTitle className="text-lg font-semibold text-gray-900">
 									Registration Details
 								</DialogTitle>
-								<DialogDescription>
+								<DialogDescription className="text-sm text-gray-600">
 									Review application for {selectedRegistration.fullName}
 								</DialogDescription>
 							</DialogHeader>
 							<div className="space-y-6">
 								{/* Personal Information */}
 								<div>
-									<h3 className="text-lg font-semibold mb-3">
+									<h3 className="text-sm font-semibold text-gray-900 mb-2">
 										Personal Information
 									</h3>
-									<div className="grid grid-cols-2 gap-4">
+									<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 										<div>
-											<Label className="text-sm font-medium text-gray-500">
+											<Label className="text-xs font-medium text-gray-600">
 												Full Name
 											</Label>
-											<p className="font-medium">
+											<p
+												className="font-medium text-sm"
+												style={{ wordWrap: "break-word" }}
+											>
 												{selectedRegistration.fullName}
 											</p>
 										</div>
 										<div>
-											<Label className="text-sm font-medium text-gray-500">
+											<Label className="text-xs font-medium text-gray-600">
 												Father's Name
 											</Label>
-											<p className="font-medium">
+											<p
+												className="font-medium text-sm"
+												style={{ wordWrap: "break-word" }}
+											>
 												{selectedRegistration.fatherName}
 											</p>
 										</div>
 										<div>
-											<Label className="text-sm font-medium text-gray-500">
+											<Label className="text-xs font-medium text-gray-600">
 												ID Number
 											</Label>
-											<p className="font-mono">
+											<p
+												className="font-mono text-sm"
+												style={{ wordWrap: "break-word" }}
+											>
 												{selectedRegistration.idNumber}
 											</p>
 										</div>
 										<div>
-											<Label className="text-sm font-medium text-gray-500">
+											<Label className="text-xs font-medium text-gray-600">
 												Role
 											</Label>
 											<Badge
@@ -836,23 +845,29 @@ const handleDownloadProof = async (filename: string) => {
 
 								{/* Contact Information */}
 								<div>
-									<h3 className="text-lg font-semibold mb-3">
+									<h3 className="text-sm font-semibold text-gray-900 mb-2">
 										Contact Information
 									</h3>
-									<div className="grid grid-cols-2 gap-4">
+									<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 										<div>
-											<Label className="text-sm font-medium text-gray-500">
+											<Label className="text-xs font-medium text-gray-600">
 												Phone
 											</Label>
-											<p className="font-medium">
+											<p
+												className="font-medium text-sm"
+												style={{ wordWrap: "break-word" }}
+											>
 												{selectedRegistration.phone}
 											</p>
 										</div>
 										<div>
-											<Label className="text-sm font-medium text-gray-500">
+											<Label className="text-xs font-medium text-gray-600">
 												Email
 											</Label>
-											<p className="font-medium">
+											<p
+												className="font-medium text-sm"
+												style={{ wordWrap: "break-word" }}
+											>
 												{selectedRegistration.email || "Not provided"}
 											</p>
 										</div>
@@ -862,36 +877,43 @@ const handleDownloadProof = async (filename: string) => {
 								{/* Role-specific Information */}
 								{selectedRegistration.role === "owner" && (
 									<div>
-										<h3 className="text-lg font-semibold mb-3">
+										<h3 className="text-sm font-semibold text-gray-900 mb-2">
 											Property Owner Information
 										</h3>
 										<div className="grid grid-cols-1 gap-4">
 											<div>
-												<Label className="text-sm font-medium text-gray-500">
+												<Label className="text-xs font-medium text-gray-600">
 													Location
 												</Label>
-												<p className="font-medium">
+												<p
+													className="font-medium text-sm"
+													style={{ wordWrap: "break-word" }}
+												>
 													{selectedRegistration.location}
 												</p>
 											</div>
 											{selectedRegistration.googleMapLink && (
 												<div>
-													<Label className="text-sm font-medium text-gray-500">
+													<Label className="text-xs font-medium text-gray-600">
 														Google Maps Link
 													</Label>
-													<p className="font-medium text-blue-600 truncate">
+													<p
+														className="font-medium text-blue-600 text-sm truncate"
+														style={{ wordWrap: "break-word" }}
+													>
 														{selectedRegistration.googleMapLink}
 													</p>
 												</div>
 											)}
 											<div>
-												<Label className="text-sm font-medium text-gray-500">
+												<Label className="text-xs font-medium text-gray-600">
 													Ownership Proof
 												</Label>
 												{selectedRegistration.ownershipProof ? (
 													<div className="flex gap-2">
 														<Button
 															variant="outline"
+															className="text-sm"
 															onClick={() =>
 																handleViewProof(
 																	selectedRegistration.ownershipProof
@@ -902,6 +924,7 @@ const handleDownloadProof = async (filename: string) => {
 														</Button>
 														<Button
 															variant="secondary"
+															className="text-sm"
 															onClick={() =>
 																handleDownloadProof(
 																	selectedRegistration.ownershipProof
@@ -912,7 +935,7 @@ const handleDownloadProof = async (filename: string) => {
 														</Button>
 													</div>
 												) : (
-													<p className="font-medium text-gray-500">
+													<p className="font-medium text-gray-500 text-sm">
 														No document uploaded
 													</p>
 												)}
@@ -924,14 +947,17 @@ const handleDownloadProof = async (filename: string) => {
 								{selectedRegistration.role === "tenant" &&
 									selectedRegistration.occupation && (
 										<div>
-											<h3 className="text-lg font-semibold mb-3">
+											<h3 className="text-sm font-semibold text-gray-900 mb-2">
 												Tenant Information
 											</h3>
 											<div>
-												<Label className="text-sm font-medium text-gray-500">
+												<Label className="text-xs font-medium text-gray-600">
 													Occupation
 												</Label>
-												<p className="font-medium">
+												<p
+													className="font-medium text-sm"
+													style={{ wordWrap: "break-word" }}
+												>
 													{selectedRegistration.occupation}
 												</p>
 											</div>
@@ -942,25 +968,23 @@ const handleDownloadProof = async (filename: string) => {
 								{selectedRegistration.status === "pending" && (
 									<div className="flex space-x-4">
 										<Button
-											className="flex-1 bg-emerald-600 hover:bg-emerald-700"
+											className="flex-1 border border-gray-300 hover:bg-gray-50 text-gray-700"
 											onClick={() => {
 												handleApprove(selectedRegistration);
 												setSelectedRegistration(null);
 											}}
 										>
-											<Check className="h-4 w-4 mr-2" />
-											Approve Application
+											<Check className="h-4 w-4 mr-2" /> Approve Application
 										</Button>
 										<Button
 											variant="destructive"
-											className="flex-1"
+											className="flex-1 border border-gray-300 hover:bg-gray-50 text-gray-700"
 											onClick={() => {
 												handleRejectClick(selectedRegistration);
 												setSelectedRegistration(null);
 											}}
 										>
-											<X className="h-4 w-4 mr-2" />
-											Reject Application
+											<X className="h-4 w-4 mr-2" /> Reject Application
 										</Button>
 									</div>
 								)}
@@ -968,32 +992,43 @@ const handleDownloadProof = async (filename: string) => {
 						</DialogContent>
 					</Dialog>
 				)}
-			</div>
-			{/* Reject Modal */}
-			{showRejectModal && (
-				<div className="fixed inset-0 flex z-50 items-center justify-center bg-black bg-opacity-30">
-					<div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
-						<h2 className="text-lg font-semibold mb-2">Reject Application</h2>
-						<p className="mb-4 text-sm">
-							Enter a reason for rejection (sent to user):
-						</p>
-						<textarea
-							className="w-full min-h-[72px] border rounded px-2 py-2 mb-4"
-							value={rejectReason}
-							onChange={(e) => setRejectReason(e.target.value)}
-							placeholder="Type rejection reason (optional)"
-						/>
-						<div className="flex justify-end space-x-2">
-							<Button variant="outline" onClick={handleRejectCancel}>
-								Cancel
-							</Button>
-							<Button variant="destructive" onClick={handleRejectConfirm}>
-								Reject
-							</Button>
+
+				{/* Reject Modal */}
+				{showRejectModal && (
+					<div className="fixed inset-0 flex z-50 items-center justify-center bg-black bg-opacity-30">
+						<div className="bg-white rounded-lg shadow-lg p-4 w-full max-w-md">
+							<h2 className="text-sm font-semibold mb-2 text-gray-900">
+								Reject Application
+							</h2>
+							<p className="mb-2 text-xs text-gray-600">
+								Enter a reason for rejection (sent to user):
+							</p>
+							<textarea
+								className="w-full min-h-[72px] border border-gray-300 rounded px-2 py-1 mb-2 text-sm"
+								value={rejectReason}
+								onChange={(e) => setRejectReason(e.target.value)}
+								placeholder="Type rejection reason (optional)"
+							/>
+							<div className="flex justify-end space-x-2">
+								<Button
+									variant="outline"
+									className="text-sm border border-gray-300 hover:bg-gray-50 text-gray-700"
+									onClick={handleRejectCancel}
+								>
+									Cancel
+								</Button>
+								<Button
+									variant="destructive"
+									className="text-sm border border-gray-300 hover:bg-gray-50 text-gray-700"
+									onClick={handleRejectConfirm}
+								>
+									Reject
+								</Button>
+							</div>
 						</div>
 					</div>
-				</div>
-			)}
+				)}
+			</div>
 		</DashboardLayout>
 	);
 }

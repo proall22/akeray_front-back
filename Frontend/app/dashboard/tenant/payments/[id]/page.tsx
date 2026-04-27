@@ -9,8 +9,8 @@ import {
 	Building,
 	DollarSign,
 	ArrowLeft,
-	Receipt,
-	CheckCircle,AlertCircle, Clock,
+	CheckCircle,
+	Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,519 +21,458 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import DashboardLayout from "@/components/dashboard-layout";
 import Link from "next/link";
 import api from "@/lib/api";
 import { useParams } from "next/navigation";
-interface Payment {
-  id: string;
-  tenant: { id: string; profileImage?: string; firstname?: string; lastname?: string ,email:string,phone:string, occupation:string};
-  tenantId: number;
-  rentAmount: number;
-  endDate: string;
-  lease?: Lease;
-  notes:string;
-  receiptNumber:string
-  paidDate: string | null;
-  rejectionReason:string
-  status: "paid" | "pending" | "overdue" | "partial" | string;
-  paymentMethod: string | null;
-  referenceNumber:string;
-  lateFee:number;
-  avatar?: string;
-   breakdown?: {
-    discount: number;
-    otherFees?: number;
-    [key: string]: number | undefined;
-  };
-}
 
 interface Lease {
-  id: number;
-  tenant: { id: string; avatar?: string; firstname?: string; lastname?: string };
-  property: { id: number; name: string ,address:string,deposit:number,totalUnits: number;};
-  unit: { id: number; unitNumber: string ,deposit:number};
-  propertyId: number;
-  unitId: number;
-  startDate: string;
-  endDate: string;
-  rentAmount: number;
-  monthlyRent?: number;
+	id: number;
+	tenant: {
+		id: string;
+		firstname?: string;
+		lastname?: string;
+		email: string;
+		phone: string;
+	};
+	property: { id: number; name: string };
+	unit: { id: number; unitNumber: string };
+	startDate: string;
+	rentAmount: number;
+}
+
+interface Payment {
+	id: string;
+	tenant: {
+		id: string;
+		firstname?: string;
+		lastname?: string;
+		email: string;
+		phone: string;
+	};
+	amount: number;
+	paidDate: string | null;
+	status:
+		| "paid"
+		| "pending"
+		| "overdue"
+		| "partial"
+		| "unpaid"
+		| "rejected"
+		| "due";
+	paymentMethod: string | null;
+	referenceNumber: string;
+	rejectionReason: string;
+	lease?: Lease;
+}
+
+function formatCurrency(value: number | undefined): string {
+	return value !== undefined ? `${value.toLocaleString()} ETB` : "N/A";
+}
+
+function getStatusColor(status: string) {
+	switch (status) {
+		case "paid":
+			return "bg-emerald-100 text-emerald-800";
+		case "pending":
+			return "bg-yellow-100 text-yellow-800";
+		case "overdue":
+			return "bg-red-100 text-red-800";
+		case "partial":
+			return "bg-orange-100 text-orange-800";
+		case "unpaid":
+			return "bg-gray-100 text-gray-800";
+		case "rejected":
+			return "bg-orange-100 text-orange-800";
+		case "due":
+			return "bg-yellow-100 text-yellow-800";
+		default:
+			return "bg-gray-100 text-gray-800";
+	}
+}
+
+function getStatusIcon(status: string) {
+	switch (status) {
+		case "paid":
+			return <CheckCircle className="h-4 w-4 text-emerald-600" />;
+		case "pending":
+		case "unpaid":
+		case "due":
+		case "overdue":
+			return <Clock className="h-4 w-4 text-yellow-600" />;
+		case "partial":
+		case "rejected":
+			return <Clock className="h-4 w-4 text-orange-600" />;
+		default:
+			return <Clock className="h-4 w-4 text-gray-600" />;
+	}
+}
+
+function getMethodLabel(method: string | null) {
+	if (!method) return "N/A";
+	switch (method) {
+		case "bank_transfer":
+			return "Bank Transfer";
+		case "cash":
+			return "Cash";
+		case "mobile_money":
+			return "Mobile Money";
+		default:
+			return method;
+	}
 }
 
 export default function PaymentDetailsPage() {
 	const params = useParams();
-  const paymentId = params?.id as string;
-  const [leaseData, setLeaseData] = useState<Lease | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-const [paymentData, setPaymentData] = useState<Payment | null>(null);
+	const paymentId = params?.id as string;
+	const [isLoading, setIsLoading] = useState(true);
+	const [error, setError] = useState("");
+	const [paymentData, setPaymentData] = useState<Payment | null>(null);
 
-
-useEffect(() => {
-  if (!paymentId) return;
-
-  const fetchPayment = async () => {
-    try {
-      setLoading(true);
-      const token = localStorage.getItem('accessToken');
-      if (!token) throw new Error('No access token found');
-
-      const response = await api.get<Payment>(`/tenant/payments/${paymentId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      setPaymentData(response.data);  
-      setError(null);
-    } catch (err) {
-      setError('Failed to fetch payment details.');
-      console.error(err);
-      setPaymentData(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  fetchPayment();
-}, [paymentId]);
-
-
-	const getStatusColor = (status: string) => {
-		switch (status) {
-			case "paid":
-				return "bg-emerald-100 text-emerald-800";
-			case "pending":
-				return "bg-yellow-100 text-yellow-800";
-			case "overdue":
-				return "bg-red-100 text-red-800";
-			case "partial":
-				return "bg-orange-100 text-orange-800";
-			default:
-				return "bg-gray-100 text-gray-800";
+	useEffect(() => {
+		if (!paymentId) {
+			setError("No payment ID provided.");
+			setIsLoading(false);
+			return;
 		}
-	};
 
-	const getStatusIcon = (status: string) => {
-		switch (status) {
-			case "paid":
-				return CheckCircle;
-			case "pending":
-				return Clock;
-			case "overdue":
-				return AlertCircle;
-			default:
-				return Clock;
+		async function fetchPayment() {
+			try {
+				const token = localStorage.getItem("accessToken");
+				if (!token) throw new Error("No access token found");
+
+				const response = await api.get<Payment>(
+					`/tenant/payments/${paymentId}`,
+					{
+						headers: { Authorization: `Bearer ${token}` },
+					}
+				);
+
+				setPaymentData(response.data);
+				setError("");
+			} catch (err: any) {
+				setError(
+					err?.response?.data?.message || "Failed to fetch payment details."
+				);
+			} finally {
+				setIsLoading(false);
+			}
 		}
-	};
 
-	const getMethodLabel = (method: string | null) => {
-		if (!method) return "N/A";
-		switch (method) {
-			case "bank_transfer":
-				return "Bank Transfer";
-			case "cash":
-				return "Cash";
-			case "mobile_money":
-				return "Mobile Money";
-			default:
-				return method;
-		}
-	};
-const StatusIcon = getStatusIcon(paymentData?.status || "");
-const deposit = paymentData?.lease?.unit?.deposit !== undefined 
-  ? Number(paymentData.lease.unit.deposit)  
-  : Number(paymentData?.lease?.property?.deposit || 0); 
+		fetchPayment();
+	}, [paymentId]);
 
-const rentAmount = Number(paymentData?.lease?.rentAmount || 0);
-
-const numericTotalAmount = deposit + rentAmount;
-
-const totalamount = numericTotalAmount.toLocaleString();
-
+	if (isLoading) {
+		return (
+			<DashboardLayout>
+				<div className="flex flex-col items-center justify-center h-[50vh]">
+					<CreditCard className="h-12 w-12 text-gray-600 animate-spin" />
+					<p className="mt-4 text-sm text-gray-600">
+						Loading payment details...
+					</p>
+				</div>
+			</DashboardLayout>
+		);
+	}
 
 	return (
 		<DashboardLayout>
-			<div className="space-y-8">
+			<div className="space-y-3 p-3">
 				{/* Header */}
-				<div className="animate-in fade-in duration-1000">
-					<div className="flex items-center space-x-4 mb-6">
-						<Button
-							variant="outline"
-							asChild
-							className="border-emerald-300 hover:bg-emerald-50"
-						>
-							<Link href="/dashboard/tenant/payments">
-								<ArrowLeft className="h-4 w-4 mr-2" />
-								Back to Payments
-							</Link>
-						</Button>
-					</div>
-					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+				<div>
+					<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
 						<div>
-							<h1 className="text-4xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent mb-2">
+							<h1 className="text-lg font-semibold text-gray-900">
 								Payment Details
 							</h1>
-							<p className="text-lg text-gray-600">
+							<p className="text-sm text-gray-600">
 								Complete payment information and receipt
 							</p>
-							{paymentData && (
-  <p className="text-sm text-gray-500">
-    Payment ID: {paymentData.id} 
-  </p>
-)}
-
+							<p className="text-xs text-gray-500">
+								Payment ID: {paymentData?.id || "N/A"}
+							</p>
 						</div>
-						<div className="flex space-x-3">
+						<div className="flex flex-wrap gap-2">
 							<Button
 								variant="outline"
-								className="border-emerald-300 hover:bg-emerald-50 bg-transparent"
+								className="border-gray-300 hover:bg-emerald-50 text-xs"
 							>
 								<Download className="h-4 w-4 mr-2" />
 								Download Receipt
 							</Button>
 							<Button
 								variant="outline"
-								className="border-blue-300 hover:bg-blue-50 bg-transparent"
+								className="border-gray-300 hover:bg-blue-50 text-xs"
 							>
-								<Receipt className="h-4 w-4 mr-2" />
+								<CreditCard className="h-4 w-4 mr-2" />
 								Print Receipt
+							</Button>
+							<Button
+								variant="outline"
+								asChild
+								className="border-gray-300 hover:bg-gray-50 text-xs"
+							>
+								<Link href="/dashboard/tenant/payments">
+									<ArrowLeft className="h-4 w-4 mr-2" />
+									Back to Payments
+								</Link>
 							</Button>
 						</div>
 					</div>
 				</div>
 
+				{error && (
+					<Alert variant="destructive" className="mb-3">
+						<AlertDescription className="text-xs">{error}</AlertDescription>
+					</Alert>
+				)}
+
 				{/* Payment Overview */}
-				<div
-					className="animate-in fade-in slide-in-from-top-4 duration-700 delay-300"
-					style={{ animationFillMode: "forwards" }}
-				>
-					<Card className="shadow-xl border-0 bg-gradient-to-r from-emerald-50 to-blue-50 backdrop-blur-sm">
-						<CardHeader>
-							<CardTitle className="flex items-center space-x-3 text-xl">
-								<CheckCircle className="h-6 w-6 text-emerald-600" />
-								<span>Payment Overview</span>
-							</CardTitle>
-						</CardHeader>
-						<CardContent>
-							<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-								<div className="space-y-2">
-									<p className="text-sm font-medium text-gray-500">
-										Total Payment Amount
-									</p>
-									<p className="text-3xl font-bold text-emerald-600">
-										{totalamount} ETB
-									</p>
-									<p className="text-sm text-gray-600">
-  For{" "}
-  {paymentData?.lease?.startDate
-    ? new Date(paymentData.lease.startDate).toLocaleDateString("en-US", {
-        month: "long",
-        year: "numeric",
-      })
-    : "N/A"}
-</p>
-
-								</div>
-<div className="space-y-2">
-  <p className="text-sm font-medium text-gray-500">
-    Payment Date
-  </p>
-  <p className={`text-sm font-semibold ${paymentData?.paidDate ? 'text-gray-900' : 'text-gray-400 italic'}`}>
-    {paymentData?.paidDate
-      ? new Date(paymentData.paidDate).toLocaleDateString()
-      : 'No Paid Date'}
-  </p>
-</div>
-
-
-								<div className="space-y-2">
-									<p className="text-sm font-medium text-gray-500">
-										Payment Method
-									</p>
-									<p className="text-lg font-semibold text-gray-900">
-									 {getMethodLabel(paymentData?.paymentMethod || null)}
-									</p>
-									<p className="text-sm text-gray-600 flex items-center gap-1">
-  Reference Number:
-  <span className="bg-yellow-50 text-yellow-700 text-xs font-semibold px-2 py-0.5 rounded-full border border-yellow-100 max-w-[120px] truncate">
-    {paymentData?.referenceNumber}
-  </span>
-</p>
-
-								</div>
-								<div className="space-y-2">
-									<p className="text-sm font-medium text-gray-500">Status</p>
-									<span className={`inline-flex items-center gap-2 rounded-full px-4 py-2 font-semibold text-lg ${getStatusColor(paymentData?.status || "")}`}>
-    {StatusIcon && <StatusIcon className="w-5 h-5" />}
-    {paymentData?.status}
-  </span>
-									<p className="text-sm text-gray-600">
-										Receipt: {paymentData?.referenceNumber}
-									</p>
+				<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200 w-full max-w-full">
+					<CardHeader>
+						<CardTitle className="flex items-center space-x-2 text-base font-medium text-gray-900">
+							<CheckCircle className="h-5 w-5 text-emerald-600" />
+							<span>Payment Overview</span>
+						</CardTitle>
+						<CardDescription className="text-xs text-gray-600">
+							Summary of the payment
+						</CardDescription>
+					</CardHeader>
+					<CardContent className="p-2">
+						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+							<div className="space-y-1">
+								<p className="text-xs font-medium text-gray-600">
+									Total Payment Amount
+								</p>
+								<p className="text-sm font-medium text-gray-900 truncate max-w-[140px]">
+									{formatCurrency(paymentData?.amount)}
+								</p>
+								<p className="text-xs text-gray-600">
+									For{" "}
+									{paymentData?.lease?.startDate
+										? new Date(paymentData.lease.startDate).toLocaleDateString(
+												"en-US",
+												{ month: "long", year: "numeric" }
+										  )
+										: "N/A"}
+								</p>
+							</div>
+							<div className="space-y-1">
+								<p className="text-xs font-medium text-gray-600">
+									Payment Date
+								</p>
+								<p className="text-sm font-medium text-gray-900">
+									{paymentData?.paidDate
+										? new Date(paymentData.paidDate).toLocaleDateString()
+										: "Not paid"}
+								</p>
+							</div>
+							<div className="space-y-1">
+								<p className="text-xs font-medium text-gray-600">
+									Payment Method
+								</p>
+								<p className="text-sm font-medium text-gray-900 truncate max-w-[140px]">
+									{getMethodLabel(paymentData?.paymentMethod)}
+								</p>
+								<p className="text-xs text-gray-600 flex items-center gap-1">
+									Ref:{" "}
+									<Badge className="bg-yellow-100 text-yellow-800 text-xs truncate max-w-[90px]">
+										{paymentData?.referenceNumber || "N/A"}
+									</Badge>
+								</p>
+							</div>
+							<div className="space-y-1">
+								<p className="text-xs font-medium text-gray-600">Status</p>
+								<div className="flex items-center gap-2">
+									{getStatusIcon(paymentData?.status || "")}
+									<Badge
+										className={`${getStatusColor(
+											paymentData?.status || ""
+										)} text-xs capitalize`}
+									>
+										{paymentData?.status || "N/A"}
+									</Badge>
 								</div>
 							</div>
-						</CardContent>
-					</Card>
+						</div>
+					</CardContent>
+				</Card>
+
+				<div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+					{/* Left Column: Tenant Information + Make Payment */}
+					<div className="space-y-3 flex flex-col">
+						{/* Tenant Information */}
+						<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200 w-full max-w-full">
+							<CardHeader>
+								<CardTitle className="flex items-center space-x-2 text-base font-medium text-gray-900">
+									<User className="h-5 w-5 text-blue-600" />
+									<span>Tenant Information</span>
+								</CardTitle>
+								<CardDescription className="text-xs text-gray-600">
+									Details about the tenant who made this payment
+								</CardDescription>
+							</CardHeader>
+							<CardContent className="p-2">
+								<div className="space-y-2">
+									<div className="p-2 rounded-lg bg-blue-50 border border-blue-100">
+										<p className="text-xs font-medium text-gray-900 truncate max-w-[200px]">
+											{paymentData?.tenant.firstname}{" "}
+											{paymentData?.tenant.lastname}
+										</p>
+										<p className="text-xs text-gray-600">Tenant</p>
+									</div>
+									<div className="space-y-2">
+										<div className="flex items-center space-x-2">
+											<div className="p-1.5 rounded-full bg-emerald-50">
+												<User className="h-4 w-4 text-emerald-600" />
+											</div>
+											<div>
+												<p className="text-xs font-medium text-gray-900 truncate max-w-[140px]">
+													{paymentData?.tenant.phone || "N/A"}
+												</p>
+												<p className="text-xs text-gray-600">Phone</p>
+											</div>
+										</div>
+										<div className="flex items-center space-x-2">
+											<div className="p-1.5 rounded-full bg-blue-50">
+												<User className="h-4 w-4 text-blue-600" />
+											</div>
+											<div>
+												<p className="text-xs font-medium text-gray-900 truncate max-w-[140px]">
+													{paymentData?.tenant.email || "N/A"}
+												</p>
+												<p className="text-xs text-gray-600">Email</p>
+											</div>
+										</div>
+									</div>
+								</div>
+							</CardContent>
+						</Card>
+
+						{/* Make Payment (if applicable) */}
+						{paymentData &&
+							["unpaid", "due", "rejected"].includes(paymentData.status) && (
+								<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200 w-full max-w-full">
+									<CardHeader>
+										<CardTitle className="flex items-center space-x-2 text-base font-medium text-gray-900">
+											<CreditCard className="h-5 w-5 text-blue-600" />
+											<span>Complete Your Payment</span>
+										</CardTitle>
+										<CardDescription className="text-xs text-gray-600">
+											Proceed to make the payment for this property
+										</CardDescription>
+									</CardHeader>
+									<CardContent className="p-2">
+										<div className="text-center">
+											<p className="text-xs text-gray-600 mb-2">
+												Click below to finish your payment process
+											</p>
+											<Button
+												asChild
+												className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs w-full max-w-[200px]"
+											>
+												<Link
+													href={`/dashboard/tenant/payments/new?id=${paymentData.id}`}
+												>
+													<CreditCard className="h-4 w-4 mr-2" />
+													Make Payment
+												</Link>
+											</Button>
+										</div>
+									</CardContent>
+								</Card>
+							)}
+					</div>
+
+					{/* Right Column: Property Information + Payment Breakdown + Rejection Reason */}
+					<div className="space-y-3">
+						{/* Property Information */}
+						<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200 w-full max-w-full">
+							<CardHeader>
+								<CardTitle className="flex items-center space-x-2 text-base font-medium text-gray-900">
+									<Building className="h-5 w-5 text-purple-600" />
+									<span>Property Information</span>
+								</CardTitle>
+								<CardDescription className="text-xs text-gray-600">
+									Details about the property for this payment
+								</CardDescription>
+							</CardHeader>
+							<CardContent className="p-2">
+								<div className="p-2 rounded-lg bg-purple-50 border border-purple-100">
+									<p className="text-xs font-medium text-gray-900 truncate max-w-[200px]">
+										{paymentData?.lease?.property?.name || "N/A"}
+										<Badge className="ml-2 bg-gray-100 text-gray-600 text-xs">
+											ID: {paymentData?.lease?.property?.id || "N/A"}
+										</Badge>
+									</p>
+									<p className="text-xs text-gray-600 mt-1">
+										Unit: {paymentData?.lease?.unit?.unitNumber || "N/A"}
+									</p>
+									<p className="text-xs text-purple-600 font-medium mt-1">
+										ID: {paymentData?.lease?.unit?.id || "N/A"}
+									</p>
+								</div>
+							</CardContent>
+						</Card>
+
+						{/* Payment Breakdown */}
+						<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200 w-full max-w-full">
+							<CardHeader>
+								<CardTitle className="flex items-center space-x-2 text-base font-medium text-gray-900">
+									<DollarSign className="h-5 w-5 text-emerald-600" />
+									<span>Payment Breakdown</span>
+								</CardTitle>
+								<CardDescription className="text-xs text-gray-600">
+									Detailed payment calculation
+								</CardDescription>
+							</CardHeader>
+							<CardContent className="p-2 space-y-2">
+								<div className="flex justify-between p-2 bg-gray-50 rounded-lg">
+									<span className="text-xs font-medium text-gray-600">
+										Base Rent
+									</span>
+									<span className="text-xs font-medium text-gray-900 truncate max-w-[140px]">
+										{formatCurrency(paymentData?.lease?.rentAmount)}
+									</span>
+								</div>
+								<Separator />
+								<div className="flex justify-between p-2 bg-emerald-50 rounded-lg">
+									<span className="text-xs font-medium text-gray-600">
+										Total Amount
+									</span>
+									<span className="text-xs font-medium text-gray-900 truncate max-w-[140px]">
+										{formatCurrency(paymentData?.amount)}
+									</span>
+								</div>
+							</CardContent>
+						</Card>
+
+						{/* Payment Rejection (if applicable) */}
+						{paymentData?.status === "rejected" &&
+							paymentData?.rejectionReason && (
+								<Card className="border border-gray-200 hover:shadow-md transition-shadow duration-200 w-full max-w-full">
+									<CardHeader>
+										<CardTitle className="flex items-center space-x-2 text-base font-medium text-gray-900">
+											<CreditCard className="h-5 w-5 text-orange-600" />
+											<span>Rejection Reason</span>
+										</CardTitle>
+										<CardDescription className="text-xs text-gray-600">
+											Additional information about this payment
+										</CardDescription>
+									</CardHeader>
+									<CardContent className="p-2">
+										<div className="p-2 rounded-lg bg-orange-50 border border-orange-200">
+											<p className="text-xs text-gray-900">
+												{paymentData.rejectionReason}
+											</p>
+										</div>
+									</CardContent>
+								</Card>
+							)}
+					</div>
 				</div>
-
-<div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-  {/* Left Column: Tenant Information + Tenant Payment (stacked vertically) */}
-  <div className="space-y-8">
-    {/* Tenant Information */}
-    <div
-      className="animate-in fade-in slide-in-from-left-4 duration-700 delay-600"
-      style={{ animationFillMode: "forwards" }}
-    >
-      <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-3 text-xl">
-            <User className="h-6 w-6 text-blue-600" />
-            <span>Tenant Information</span>
-          </CardTitle>
-          <CardDescription>
-            Details about the tenant who made this payment
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-6">
-            <div className="flex items-center space-x-4 p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100">
-              <Avatar className="h-16 w-16 ring-4 ring-blue-200">
-                <AvatarImage
-                  src={
-                    paymentData?.tenant?.profileImage
-                      ? paymentData.tenant.profileImage.startsWith("http")
-                        ? paymentData.tenant.profileImage
-                        : `http://localhost:5000${paymentData.tenant.profileImage}`
-                      : undefined
-                  }
-                  alt={`${paymentData?.tenant?.firstname ?? ""} ${paymentData?.tenant?.lastname ?? ""}`.trim()}
-                />
-                <AvatarFallback className="bg-gradient-to-br from-blue-500 to-emerald-500 text-white font-bold text-lg">
-                  {(paymentData?.tenant?.firstname ?? "U")
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")
-                    .toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1">
-                <p className="font-semibold text-lg text-gray-900">
-                  {paymentData?.tenant.firstname} {paymentData?.tenant.lastname}
-                </p>
-                <p className="text-sm text-blue-600 font-medium">
-                  Occupation: {paymentData?.tenant.occupation}
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex items-center space-x-3 p-3 rounded-xl hover:bg-gray-50 transition-colors">
-                <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
-                  <span className="text-emerald-600 font-bold">📞</span>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-900">
-                    {paymentData?.tenant.phone}
-                  </p>
-                  <p className="text-xs text-gray-500">Phone Number</p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-3 p-3 rounded-xl hover:bg-gray-50 transition-colors">
-                <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
-                  <span className="text-blue-600 font-bold">✉️</span>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-900">
-                    {paymentData?.tenant.email}
-                  </p>
-                  <p className="text-xs text-gray-500">Email Address</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-
-    {/* Tenant Payment card below tenant info */}
-    {paymentData && ["unpaid", "due", "rejected"].includes(paymentData.status) && (
-      <div
-        className="animate-in fade-in slide-in-from-left-4 duration-700 delay-800"
-        style={{ animationFillMode: "forwards" }}
-      >
-        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-3 text-xl">
-              <CreditCard className="h-6 w-6 text-blue-600" />
-              <span>Please make your payment</span>
-            </CardTitle>
-            <CardDescription>
-              Please make the payment for this property.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-6">
-              <div className="flex items-center space-x-4 p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-100">
-                <div className="flex-1 text-center">
-                  <p className="text-sm text-gray-500 mb-2">
-                    Please click the button below to finish your payment process.
-                  </p>
-
-                  <Button
-                    asChild
-                    className="mx-auto bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 text-white font-semibold px-6 py-2 rounded-lg shadow-md transition-all duration-300"
-                  >
-                    <Link href={`/dashboard/tenant/payments/new?id=${paymentData.id}`}>
-                      <CreditCard className="h-4 w-4 mr-2" />
-                      Make Payment
-                    </Link>
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    )}
-  </div>
-
-  {/* Right Column: Property Information + Payment Breakdown */}
-  <div className="space-y-8">
-    {/* Property Information */}
-    <div
-      className="animate-in fade-in slide-in-from-right-4 duration-700 delay-600"
-      style={{ animationFillMode: "forwards" }}
-    >
-      <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-3 text-xl">
-            <Building className="h-6 w-6 text-purple-600" />
-            <span>Property Information</span>
-          </CardTitle>
-          <CardDescription>
-            Details about the property for this payment
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-100">
-            <h3 className="font-semibold text-lg text-gray-900 mb-2">
-              {paymentData?.lease?.property?.name}{' '}
-              <span className="ml-2 mt-1 inline-block px-3 py-1 text-xs text-gray-600 bg-gray-300 border border-gray-200 rounded-full shadow-sm">
-                Property ID: {paymentData?.lease?.property?.id}
-              </span>
-            </h3>
-
-            <p className="text-purple-700 font-medium text-xs">
-              Unit:{' '}
-              {paymentData?.lease?.property?.totalUnits === 0
-                ? 'Standalone Homes'
-                : paymentData?.lease?.unit?.unitNumber ?? ''}{' '}
-              <span className="ml-2 mt-1 inline-block px-3 py-1 text-xs text-purple-600 bg-purple-100 border border-purple-200 rounded-full shadow-sm">
-                Unit ID:{' '}
-                {paymentData?.lease?.property?.totalUnits === 0
-                  ? 'No Unit ID Available'
-                  : paymentData?.lease?.unit?.id ?? ''}
-              </span>
-            </p>
-
-            <p className="text-sm text-gray-600 mt-2">
-              {paymentData?.lease?.property?.address}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-
-    {/* Payment Breakdown */}
-    <div
-      className="animate-in fade-in slide-in-from-right-4 duration-700 delay-1000"
-      style={{ animationFillMode: "forwards" }}
-    >
-      <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-3 text-xl">
-            <DollarSign className="h-6 w-6 text-emerald-600" />
-            <span>Payment Breakdown</span>
-          </CardTitle>
-          <CardDescription>
-            Detailed payment calculation
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="flex justify-between items-center p-3 rounded-xl bg-gray-50">
-              <span className="text-sm font-medium text-gray-700">Base Rent:</span>
-              <span className="font-semibold">{paymentData?.lease?.rentAmount} ETB</span>
-            </div>
-            <div className="flex justify-between items-center p-3 rounded-xl bg-gray-50">
-              <span className="text-sm font-medium text-gray-700">Deposit Amount:</span>
-              <span className="font-semibold">{paymentData?.lease?.property?.deposit} ETB</span>
-            </div>
-
-            {(paymentData?.lateFee ?? 0) > 0 && (
-              <div className="flex justify-between items-center p-3 rounded-xl bg-red-50">
-                <span className="text-sm font-medium text-red-700">Late Fee:</span>
-                <span className="font-semibold text-red-600">
-                  +{paymentData?.lateFee?.toLocaleString()} ETB
-                </span>
-              </div>
-            )}
-
-            {(paymentData?.breakdown?.discount ?? 0) > 0 && (
-              <div className="flex justify-between items-center p-3 rounded-xl bg-emerald-50">
-                <span className="text-sm font-medium text-emerald-700">Discount:</span>
-                <span className="font-semibold text-emerald-600">
-                  -{paymentData?.breakdown?.discount?.toLocaleString()} ETB
-                </span>
-              </div>
-            )}
-
-            <Separator />
-
-            <div className="flex justify-between items-center p-4 rounded-xl bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-200">
-              <span className="text-lg font-bold text-gray-900">Total Amount:</span>
-              <span className="text-2xl font-bold text-emerald-600">
-                {totalamount} ETB
-              </span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  </div>
-</div>
-
-
-
-
-															{/* Payment Rejection */}
-			{paymentData?.status === 'rejected' && paymentData?.rejectionReason && (
-  <div
-    className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-1200"
-    style={{ animationFillMode: "forwards" }}
-  >
-    <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-      <CardHeader>
-        <CardTitle className="flex items-center space-x-3 text-xl">
-          <Receipt className="h-6 w-6 text-orange-600" />
-          <span>Rejection Reason Notes</span>
-        </CardTitle>
-        <CardDescription>
-          Additional information about this payment purchase Request
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="p-4 rounded-xl bg-orange-50 border border-orange-200">
-          <p className="text-gray-700 leading-relaxed">
-            {paymentData.rejectionReason}
-          </p>
-        </div>
-      </CardContent>
-    </Card>
-  </div>
-)}
 			</div>
 		</DashboardLayout>
 	);

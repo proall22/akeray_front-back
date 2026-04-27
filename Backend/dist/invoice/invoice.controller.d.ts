@@ -32,4 +32,7 @@ export declare class InvoiceController {
     getOwnerInvoices(req: Request): Promise<import("./invoice.entity").Invoice[]>;
     getTenantInvoices(req: Request): Promise<import("./invoice.entity").Invoice[]>;
     getTenantInvoiceById(req: Request, invoiceId: string): Promise<import("./invoice.entity").Invoice>;
+    deleteInvoice(id: string): Promise<{
+        message: string;
+    }>;
 }

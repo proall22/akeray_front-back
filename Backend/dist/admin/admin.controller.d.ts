@@ -1,11 +1,17 @@
 import { AdminService } from './admin.services';
 import { Request } from 'express';
+import { OwnerPropertiesService } from '../properties/properties.service';
+import { CreatePropertyDto } from 'src/properties/dto/create-property.dto';
 import { ConfigService } from '@nestjs/config';
 export declare class AdminController {
     private readonly adminService;
     private readonly configService;
-    constructor(adminService: AdminService, configService: ConfigService);
+    private readonly ownerPropertiesService;
+    constructor(adminService: AdminService, configService: ConfigService, ownerPropertiesService: OwnerPropertiesService);
     getProfile(req: Request): Promise<import("./entities/admin.entity").Admin>;
+    createPropertyAsAdmin(req: Request & {
+        user: any;
+    }, dto: CreatePropertyDto, files: Express.Multer.File[]): Promise<import("../properties/entities/property.entity").Property>;
     uploadProfileImage(file: Express.Multer.File, req: Request): Promise<{
         profileImageUrl: string;
     }>;
@@ -23,47 +29,39 @@ export declare class AdminController {
             monthlyRent: number;
         }[];
     }[]>;
-    getAdminActivities(req: Request & {
-        user: any;
-    }): Promise<({
+    getAllActivities(): Promise<({
         id: string;
         type: string;
+        title: string;
         message: string;
         date: string;
-        status: string;
+        status: "pending" | "rejected" | "unpaid" | "verified" | "paid" | "overdue";
         amount: string;
-        tenantId: number;
+        tenantName: string;
     } | {
         id: number;
         type: string;
+        title: string;
         message: string;
         date: string;
         priority: import("../tenant/maintenance/maintenance.entity").Priority;
         status: string;
         tenantName: string;
         property: string;
+        unit: string;
+    } | {
+        id: string;
+        title: string;
+        message: string;
+        messageOwner: string;
+        type: string;
+        status: string;
+        date: string;
+        createdAt: string;
+        priority: string;
+        recipient: string;
     })[]>;
     shutdown(secret: string): Promise<string>;
-    getDashboardRecentActivities(req: Request & {
-        user: any;
-    }, limitStr?: string): Promise<({
-        id: string;
-        type: string;
-        message: string;
-        date: string;
-        status: string;
-        amount: string;
-        tenantId: number;
-    } | {
-        id: number;
-        type: string;
-        message: string;
-        date: string;
-        priority: import("../tenant/maintenance/maintenance.entity").Priority;
-        status: string;
-        tenantName: string;
-        property: string;
-    })[]>;
     getOccupancyOverview(req: Request & {
         user: any;
     }): Promise<{
@@ -76,27 +74,39 @@ export declare class AdminController {
         trend: string;
     }[]>;
     updateProfile(req: Request, body: any): Promise<import("./entities/admin.entity").Admin>;
-    getAllPropertyActivities(req: Request & {
-        user: any;
-    }): Promise<({
+    getAllPropertyActivities(): Promise<({
         id: string;
         type: string;
+        title: string;
         message: string;
         date: string;
-        status: "pending" | "rejected" | "paid" | "unpaid" | "verified" | "overdue";
+        status: "pending" | "rejected" | "unpaid" | "verified" | "paid" | "overdue";
         amount: string;
-        tenantId: number;
         tenantName: string;
-        property: string;
-        unitNumber: string;
     } | {
         id: number;
         type: string;
+        title: string;
         message: string;
         date: string;
         priority: import("../tenant/maintenance/maintenance.entity").Priority;
         status: string;
         tenantName: string;
         property: string;
+        unit: string;
+    } | {
+        id: string;
+        title: string;
+        message: string;
+        messageOwner: string;
+        type: string;
+        status: string;
+        date: string;
+        createdAt: string;
+        priority: string;
+        recipient: string;
     })[]>;
+    deleteNotification(id: string): Promise<{
+        message: string;
+    }>;
 }

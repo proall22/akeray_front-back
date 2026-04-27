@@ -23,6 +23,7 @@ import {
 	ChevronRight,
 	Mail,
 	Phone,
+	Store,
 } from "lucide-react";
 
 // Frontend Property type
@@ -137,15 +138,15 @@ export default function LandingPage() {
 					const images: string[] = Array.isArray(p.images)
 						? p.images
 						: Array.isArray(p.units) &&
-						  p.units.length > 0 &&
-						  Array.isArray(p.units[0].images)
-						? p.units[0].images
-						: [];
+							p.units.length > 0 &&
+							Array.isArray(p.units[0].images)
+							? p.units[0].images
+							: [];
 
 					const bedrooms = Number(p.bedrooms ?? p.units?.[0]?.bedrooms ?? 0);
 					const bathrooms = Number(p.bathrooms ?? p.units?.[0]?.bathrooms ?? 0);
 					const price = Number(
-						p.pricePerUnit ?? p.monthlyRent ?? p.units?.[0]?.monthlyRent ?? 0
+						p.pricePerUnit ?? p.monthlyRent ?? p.units?.[0]?.monthlyRent ?? 0,
 					);
 
 					return {
@@ -169,9 +170,8 @@ export default function LandingPage() {
 						representative: {
 							name:
 								p.owner?.firstname || p.owner?.lastname
-									? `${p.owner?.firstname ?? ""} ${
-											p.owner?.lastname ?? ""
-									  }`.trim()
+									? `${p.owner?.firstname ?? ""} ${p.owner?.lastname ?? ""
+										}`.trim()
 									: "Owner",
 							phone: p.owner?.phone ?? "",
 							email: p.owner?.email ?? "",
@@ -229,11 +229,10 @@ export default function LandingPage() {
 		return Array.from({ length: 5 }, (_, i) => (
 			<Star
 				key={i}
-				className={`h-4 w-4 ${
-					i < Math.floor(rating)
+				className={`h-4 w-4 ${i < Math.floor(rating)
 						? "fill-yellow-400 text-yellow-400"
 						: "text-gray-300"
-				}`}
+					}`}
 			/>
 		));
 	};
@@ -266,7 +265,7 @@ export default function LandingPage() {
 	const nextImage = () => {
 		if (selectedProperty) {
 			setCurrentImageIndex(
-				(prev) => (prev + 1) % selectedProperty.images.length
+				(prev) => (prev + 1) % selectedProperty.images.length,
 			);
 		}
 	};
@@ -274,75 +273,81 @@ export default function LandingPage() {
 	const prevImage = () => {
 		if (selectedProperty) {
 			setCurrentImageIndex((prev) =>
-				prev === 0 ? selectedProperty.images.length - 1 : prev - 1
+				prev === 0 ? selectedProperty.images.length - 1 : prev - 1,
 			);
 		}
 	};
 
 	return (
-		<div className="min-h-screen bg-gradient-to-b from-emerald-50 via-white to-blue-50 font-[Poppins]">
+		<div className="min-h-screen bg-neutral-50 font-poppins text-foreground">
 			{/* Header */}
+			{/* Transparent Header with Glassmorphism */}
 			<motion.header
-				className="fixed top-0 z-50 w-full bg-white/90 backdrop-blur-md border-b border-gray-100 shadow-sm"
+				className="fixed top-0 z-50 w-full transition-all duration-300 glass border-b border-white/20"
 				initial={{ y: -100 }}
 				animate={{ y: 0 }}
-				transition={{ duration: 0.6, ease: "easeOut" }}
+				transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
 			>
-				<div className="container mx-auto px-4 py-4 flex items-center justify-between">
-					<div className="flex items-center space-x-3">
-						<div className="w-12 h-12 bg-gradient-to-br from-[#4A90E2] to-[#F1C40F] rounded-xl flex items-center justify-center shadow-lg">
+				<div className="container mx-auto px-6 py-4 flex items-center justify-between">
+					<motion.div 
+						className="flex items-center space-x-3 group cursor-pointer"
+						whileHover={{ scale: 1.02 }}
+					>
+						<div className="w-11 h-11 bg-primaryBlue-600 rounded-xl flex items-center justify-center shadow-lg group-hover:rotate-6 transition-transform">
 							<Building2 className="h-6 w-6 text-white" />
 						</div>
-						<div>
-							<h1 className="font-bold text-2xl bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] bg-clip-text text-transparent">
-								Akeray Marketplace
+						<div className="flex flex-col">
+							<h1 className="font-bold text-2xl tracking-tight text-primaryBlue-600">
+								Akeray
 							</h1>
-							<p className="text-sm text-gray-500">Find Your Perfect Rental</p>
+							<p className="text-[10px] uppercase tracking-widest text-gray-500 font-semibold">
+								Property Marketplace
+							</p>
 						</div>
+					</motion.div>
+					
+					<div className="hidden md:flex items-center space-x-8">
+						<Link href="#" className="text-sm font-medium text-gray-600 hover:text-primaryBlue-600 transition-colors">Properties</Link>
+						<Link href="#" className="text-sm font-medium text-gray-600 hover:text-primaryBlue-600 transition-colors">Services</Link>
+						<Link href="#" className="text-sm font-medium text-gray-600 hover:text-primaryBlue-600 transition-colors">About</Link>
 					</div>
-					<div className="flex items-center space-x-3">
+
+					<div className="flex items-center space-x-4">
 						<Button
-							variant="outline"
+							variant="ghost"
 							asChild
-							className="border-[#4A90E2] hover:bg-[#F5F7FA] text-[#4A90E2]"
+							className="text-gray-600 hover:text-primaryBlue-600 font-medium"
 						>
 							<Link href="/login">Login</Link>
 						</Button>
 						<Dialog>
 							<DialogTrigger asChild>
-								<Button className="bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] hover:from-[#3A80D2] hover:to-[#E1B40F] text-white">
-									Sign Up
+								<Button className="bg-primaryBlue-600 hover:bg-primaryBlue-700 text-white rounded-full px-6 shadow-premium transition-all hover:shadow-premium-hover">
+									Get Started
 								</Button>
 							</DialogTrigger>
-							<DialogContent className="sm:max-w-md bg-white">
-								<DialogHeader>
-									<DialogTitle className="text-center text-2xl font-bold bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] bg-clip-text text-transparent">
-										Join Akeray
-									</DialogTitle>
-									<DialogDescription className="text-center text-gray-600">
-										Choose your role to start
-									</DialogDescription>
-								</DialogHeader>
-								<div className="space-y-4 py-4">
+							<DialogContent className="sm:max-w-md bg-white rounded-3xl p-0 overflow-hidden border-none shadow-2xl">
+								<div className="bg-primaryBlue-600 p-8 text-white text-center">
+									<h2 className="text-2xl font-bold mb-2">Join Akeray</h2>
+									<p className="text-white/80 text-sm">Choose your path to get started</p>
+								</div>
+								<div className="p-8 space-y-4">
 									<Button
 										asChild
-										className="w-full h-16 bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] hover:from-[#3A80D2] hover:to-[#E1B40F] text-white"
+										className="w-full h-16 bg-primaryBlue-50 hover:bg-primaryBlue-100 text-primaryBlue-600 border-2 border-primaryBlue-200 rounded-2xl flex flex-col items-center justify-center transition-all group"
 									>
-										<Link href="/signup/owner" className="flex flex-col">
-											<span className="font-semibold">Join as Owner</span>
-											<span className="text-sm opacity-90">
-												List your properties
-											</span>
+										<Link href="/signup/owner">
+											<span className="font-bold">List as Owner</span>
+											<span className="text-[10px] uppercase tracking-wider opacity-60">Manage your properties</span>
 										</Link>
 									</Button>
 									<Button
 										asChild
-										variant="outline"
-										className="w-full h-16 border-[#4A90E2] hover:bg-[#F5F7FA] text-[#4A90E2]"
+										className="w-full h-16 bg-white hover:bg-neutral-50 text-gray-800 border-2 border-neutral-100 rounded-2xl flex flex-col items-center justify-center transition-all group"
 									>
-										<Link href="/signup/tenant" className="flex flex-col">
-											<span className="font-semibold">Join as Tenant</span>
-											<span className="text-sm text-gray-600">Find a home</span>
+										<Link href="/signup/tenant">
+											<span className="font-bold">Find as Tenant</span>
+											<span className="text-[10px] uppercase tracking-wider opacity-60">Browse available rentals</span>
 										</Link>
 									</Button>
 								</div>
@@ -352,138 +357,148 @@ export default function LandingPage() {
 				</div>
 			</motion.header>
 
-			{/* Hero Section with Enhanced Parallax */}
-			<section ref={heroRef} className="relative overflow-hidden pt-20">
+			{/* Immersive Hero Section */}
+			<section ref={heroRef} className="relative h-screen min-h-[700px] flex items-center justify-center overflow-hidden">
+				{/* Parallax Layers */}
 				<motion.div
-					style={{
-						y: heroBgY,
-						backgroundImage: `url('https://images.pexels.com/photos/259588/pexels-photo-259588.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2')`,
-					}}
-					className="absolute inset-0 bg-cover bg-center"
-				/>
-				<div className="absolute inset-0 bg-black/40" />
-				<div className="relative container mx-auto px-4 py-32 text-center">
+					style={{ y: heroBgY, scale: 1.1 }}
+					className="absolute inset-0 z-0"
+				>
+					<div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=2000')] bg-cover bg-center" />
+					<div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-neutral-50" />
+				</motion.div>
+
+				<div className="relative z-10 container mx-auto px-6 text-center">
 					<motion.div
-						style={{ y: heroTextY }}
-						initial={{ opacity: 0, scale: 0.8 }}
-						animate={{ opacity: 1, scale: 1 }}
-						transition={{ duration: 1, ease: "easeOut" }}
+						initial={{ opacity: 0, y: 30 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+						className="max-w-4xl mx-auto"
 					>
-						<h1 className="text-5xl md:text-7xl font-bold mb-6 text-white drop-shadow-lg">
-							Find Your Perfect Rental with APMS
+						<Badge className="bg-primaryBlue-600/20 text-primaryBlue-300 border-primaryBlue-400/30 px-4 py-1 mb-6 backdrop-blur-sm">
+							✨ Ethiopia's #1 Property Platform
+						</Badge>
+						<h1 className="text-5xl md:text-7xl font-bold mb-6 text-white tracking-tight leading-[1.1]">
+							Unlock Your <span className="text-primaryBlue-300">Dream Home</span> <br className="hidden md:block" /> in Ethiopia
 						</h1>
-						<p className="text-xl text-white/90 mb-8 max-w-2xl mx-auto drop-shadow-md">
-							Discover premium apartments, condos, houses, and more across
-							Ethiopia. Your dream home awaits!
+						<p className="text-lg md:text-xl text-white/80 mb-10 max-w-2xl mx-auto leading-relaxed">
+							Connect with verified property owners and find premium apartments, 
+							offices, and homes designed for your lifestyle.
 						</p>
-						<div className="flex flex-col sm:flex-row gap-4 justify-center">
+						
+						<div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+							<Button
+								size="lg"
+								className="bg-white text-primaryBlue-600 hover:bg-neutral-100 rounded-full px-8 h-14 text-lg font-bold shadow-2xl transition-all hover:scale-105"
+								asChild
+							>
+								<Link href="/signup/tenant">Explore Listings</Link>
+							</Button>
 							<Dialog>
 								<DialogTrigger asChild>
 									<Button
 										size="lg"
-										className="bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] hover:from-[#3A80D2] hover:to-[#E1B40F] text-white text-lg px-8 py-6"
+										variant="outline"
+										className="border-2 border-white/30 bg-white/10 backdrop-blur-md text-white hover:bg-white/20 rounded-full px-8 h-14 text-lg font-semibold transition-all"
 									>
-										<ArrowRight className="mr-2 h-5 w-5" />
-										Start Now
+										List Your Property
 									</Button>
 								</DialogTrigger>
-								<DialogContent className="sm:max-w-md bg-white">
+								<DialogContent className="sm:max-w-md bg-white rounded-3xl">
 									<DialogHeader>
-										<DialogTitle className="text-center text-2xl font-bold bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] bg-clip-text text-transparent">
-											Join Akeray
+										<DialogTitle className="text-center text-2xl font-bold text-primaryBlue-600">
+											Become an Owner
 										</DialogTitle>
-										<DialogDescription className="text-center text-gray-600">
-											Choose your role
-										</DialogDescription>
 									</DialogHeader>
-									<div className="space-y-4 py-4">
-										<Button
-											asChild
-											className="w-full h-16 bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] hover:from-[#3A80D2] hover:to-[#E1B40F] text-white"
-										>
-											<Link href="/signup/owner" className="flex flex-col">
-												<span className="font-semibold">Owner</span>
-												<span className="text-sm opacity-90">
-													List your properties
-												</span>
-											</Link>
-										</Button>
-										<Button
-											asChild
-											variant="outline"
-											className="w-full h-16 border-[#4A90E2] hover:bg-[#F5F7FA] text-[#4A90E2]"
-										>
-											<Link href="/signup/tenant" className="flex flex-col">
-												<span className="font-semibold">Tenant</span>
-												<span className="text-sm text-gray-600">
-													Find a home
-												</span>
-											</Link>
+									<div className="p-4 space-y-4">
+										<p className="text-center text-gray-600">Fill your vacancies faster with our premium tools.</p>
+										<Button asChild className="w-full h-14 bg-primaryBlue-600 hover:bg-primaryBlue-700 text-white rounded-2xl">
+											<Link href="/signup/owner">Start Listing Now</Link>
 										</Button>
 									</div>
 								</DialogContent>
 							</Dialog>
-							<Button
-								variant="outline"
-								size="lg"
-								asChild
-								className="border-[#4A90E2] hover:bg-[#F5F7FA] text-[#4A90E2] text-lg px-8 py-6"
-							>
-								<Link href="/login">Already a Member?</Link>
-							</Button>
 						</div>
 					</motion.div>
 				</div>
+
+				{/* Floating Scroll Indicator */}
+				<motion.div 
+					className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2"
+					initial={{ opacity: 0 }}
+					animate={{ opacity: 1 }}
+					transition={{ delay: 1.5 }}
+				>
+					<span className="text-white/50 text-[10px] uppercase tracking-[0.2em]">Scroll Down</span>
+					<div className="w-[1px] h-12 bg-gradient-to-b from-white/50 to-transparent" />
+				</motion.div>
 			</section>
 
-			{/* Property Type Carousel */}
-			<section className="py-12 px-4 bg-[#F5F7FA]">
-				<div className="container mx-auto text-center">
-					<motion.h2
-						initial={{ opacity: 0, y: 30 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.8, ease: "easeOut" }}
-						className="text-3xl font-bold mb-8 text-gray-900"
-					>
-						Explore by Property Type
-					</motion.h2>
-					<div className="flex justify-center gap-4 overflow-x-auto pb-4 snap-x snap-mandatory">
+			{/* Dynamic Property Categories */}
+			<section className="py-20 bg-neutral-50 relative overflow-hidden">
+				<div className="container mx-auto px-6 relative z-10">
+					<div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+						<motion.div
+							initial={{ opacity: 0, x: -30 }}
+							whileInView={{ opacity: 1, x: 0 }}
+							viewport={{ once: true }}
+						>
+							<h2 className="text-3xl md:text-5xl font-bold text-gray-900 mb-4 tracking-tight">
+								Find Your <span className="text-gradient">Space</span>
+							</h2>
+							<p className="text-gray-500 max-w-md">
+								Explore meticulously curated properties across Ethiopia, tailored to your unique needs and aspirations.
+							</p>
+						</motion.div>
+						
+						<div className="flex gap-2 pb-2">
+							<Button variant="outline" size="icon" className="rounded-full border-neutral-200" onClick={() => {/* Scroll logic */}}>
+								<ChevronLeft className="h-4 w-4" />
+							</Button>
+							<Button variant="outline" size="icon" className="rounded-full border-neutral-200" onClick={() => {/* Scroll logic */}}>
+								<ChevronRight className="h-4 w-4" />
+							</Button>
+						</div>
+					</div>
+
+					<div className="flex gap-6 overflow-x-auto pb-8 snap-x no-scrollbar">
 						{[
-							"Apartment",
-							"House",
-							"Condo",
-							"Townhouse",
-							"Shop",
-							"Office",
-							"Villa",
-							"Building",
-						].map((type, index) => (
+							{ name: "Apartment", icon: <Building2 className="h-6 w-6" />, count: "250+ Listings" },
+							{ name: "House", icon: <Home className="h-6 w-6" />, count: "180+ Listings" },
+							{ name: "Condo", icon: <Building2 className="h-6 w-6" />, count: "120+ Listings" },
+							{ name: "Office", icon: <Building2 className="h-6 w-6" />, count: "90+ Listings" },
+							{ name: "Villa", icon: <Home className="h-6 w-6" />, count: "45+ Listings" },
+							{ name: "Shop", icon: <Store className="h-6 w-6" />, count: "75+ Listings" },
+						].map((item, index) => (
 							<motion.div
-								key={type}
-								initial={{ opacity: 0, x: -50 }}
-								animate={{ opacity: 1, x: 0 }}
-								transition={{
-									duration: 0.5,
-									delay: index * 0.2,
-									ease: "easeOut",
-								}}
-								className="flex-shrink-0 snap-center"
+								key={item.name}
+								initial={{ opacity: 0, y: 20 }}
+								whileInView={{ opacity: 1, y: 0 }}
+								viewport={{ once: true }}
+								transition={{ delay: index * 0.1 }}
+								whileHover={{ y: -8 }}
+								className="flex-shrink-0 w-48 h-56 snap-center"
 							>
-								<Button
-									variant={
-										filterType === type.toLowerCase() ? "default" : "outline"
-									}
-									className={`flex items-center space-x-2 h-12 px-6 rounded-full ${
-										filterType === type.toLowerCase()
-											? "bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] text-white"
-											: "border-[#4A90E2] hover:bg-[#F5F7FA]"
+								<button
+									onClick={() => setFilterType(item.name.toLowerCase())}
+									className={`w-full h-full p-8 rounded-[2rem] flex flex-col items-center justify-center transition-all duration-500 text-center group ${
+										filterType === item.name.toLowerCase()
+											? "bg-primaryBlue-600 text-white shadow-premium"
+											: "bg-white border border-neutral-100 text-gray-600 hover:border-primaryBlue-200"
 									}`}
-									onClick={() => setFilterType(type.toLowerCase())}
-									aria-label={`Filter by ${type}`}
 								>
-									{getTypeIcon(type)}
-									<span>{type}</span>
-								</Button>
+									<div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-6 transition-colors ${
+										filterType === item.name.toLowerCase() ? "bg-white/20" : "bg-neutral-50 group-hover:bg-primaryBlue-50"
+									}`}>
+										{item.icon}
+									</div>
+									<span className="font-bold text-lg mb-1">{item.name}</span>
+									<span className={`text-[10px] uppercase tracking-wider ${
+										filterType === item.name.toLowerCase() ? "text-white/70" : "text-gray-400"
+									}`}>
+										{item.count}
+									</span>
+								</button>
 							</motion.div>
 						))}
 					</div>
@@ -491,329 +506,279 @@ export default function LandingPage() {
 			</section>
 
 			{/* Search and Filter Section */}
-			<section className="py-7 px-4 sticky top-16 z-40 bg-[#F5F7FA]/90 backdrop-blur-md">
+			{/* Floating Search Hub */}
+			<section className="relative z-40 -mt-10 px-6">
 				<div className="container mx-auto">
 					<motion.div
-						initial={{ opacity: 0, scale: 0.95 }}
-						animate={{ opacity: 1, scale: 1 }}
-						transition={{ duration: 0.6, ease: "easeOut" }}
-						className="bg-white rounded-2xl shadow-lg p-6 border border-[#4A90E2]/20"
+						initial={{ opacity: 0, y: 20 }}
+						whileInView={{ opacity: 1, y: 0 }}
+						viewport={{ once: true }}
+						className="glass p-4 rounded-[2.5rem] shadow-2xl border-white/40 max-w-5xl mx-auto"
 					>
-						<h2 className="text-2xl font-bold text-center mb-6 text-gray-900">
-							Search Properties
-						</h2>
-						<div className="flex flex-col md:flex-row gap-4">
-							<div className="relative flex-1">
-								<Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+						<div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+							<div className="md:col-span-5 relative">
+								<Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-primaryBlue-600" />
 								<Input
-									placeholder="Search by location, type, or features..."
-									className="pl-12 h-12 rounded-full border-2 border-[#4A90E2]/50 focus:border-[#4A90E2] text-gray-900"
+									placeholder="Search any location or property..."
+									className="pl-12 h-14 rounded-2xl border-none bg-neutral-50 focus:bg-white focus:ring-2 focus:ring-primaryBlue-200 transition-all text-gray-900"
 									value={searchTerm}
 									onChange={(e) => setSearchTerm(e.target.value)}
-									aria-label="Search properties"
 								/>
 							</div>
-							<Select value={filterType} onValueChange={setFilterType}>
-								<SelectTrigger className="h-12 rounded-full border-2 border-[#4A90E2]/50 focus:border-[#4A90E2] text-gray-900">
-									<SelectValue placeholder="Property Type" />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value="all">All Types</SelectItem>
-									<SelectItem value="apartment">Apartment</SelectItem>
-									<SelectItem value="house">House</SelectItem>
-									<SelectItem value="condo">Condo</SelectItem>
-									<SelectItem value="townhouse">Townhouse</SelectItem>
-									<SelectItem value="shop">Shop</SelectItem>
-									<SelectItem value="office">Office</SelectItem>
-									<SelectItem value="villa">Villa</SelectItem>
-									<SelectItem value="building">Building</SelectItem>
-								</SelectContent>
-							</Select>
-							<Select value={filterPrice} onValueChange={setFilterPrice}>
-								<SelectTrigger className="h-12 rounded-full border-2 border-[#4A90E2]/50 focus:border-[#4A90E2] text-gray-900">
-									<SelectValue placeholder="Price Range" />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value="all">All Prices</SelectItem>
-									<SelectItem value="low">Under 20,000 ETB</SelectItem>
-									<SelectItem value="medium">20,000 - 35,000 ETB</SelectItem>
-									<SelectItem value="high">Above 35,000 ETB</SelectItem>
-								</SelectContent>
-							</Select>
+							
+							<div className="md:col-span-3">
+								<Select value={filterType} onValueChange={setFilterType}>
+									<SelectTrigger className="h-14 rounded-2xl border-none bg-neutral-50 focus:bg-white text-gray-900 font-medium">
+										<SelectValue placeholder="All Properties" />
+									</SelectTrigger>
+									<SelectContent className="rounded-2xl border-none shadow-xl">
+										<SelectItem value="all">Any Type</SelectItem>
+										<SelectItem value="apartment">Apartments</SelectItem>
+										<SelectItem value="house">Houses</SelectItem>
+										<SelectItem value="office">Offices</SelectItem>
+										<SelectItem value="villa">Villas</SelectItem>
+									</SelectContent>
+								</Select>
+							</div>
+
+							<div className="md:col-span-3">
+								<Select value={filterPrice} onValueChange={setFilterPrice}>
+									<SelectTrigger className="h-14 rounded-2xl border-none bg-neutral-50 focus:bg-white text-gray-900 font-medium">
+										<SelectValue placeholder="Price Range" />
+									</SelectTrigger>
+									<SelectContent className="rounded-2xl border-none shadow-xl">
+										<SelectItem value="all">Any Price</SelectItem>
+										<SelectItem value="low">Under 20k ETB</SelectItem>
+										<SelectItem value="medium">20k - 35k ETB</SelectItem>
+										<SelectItem value="high">35k+ ETB</SelectItem>
+									</SelectContent>
+								</Select>
+							</div>
+
+							<div className="md:col-span-1">
+								<Button className="w-full h-14 rounded-2xl bg-primaryBlue-600 hover:bg-primaryBlue-700 shadow-lg group">
+									<ArrowRight className="h-6 w-6 text-white group-hover:translate-x-1 transition-transform" />
+								</Button>
+							</div>
 						</div>
 					</motion.div>
 				</div>
 			</section>
 
-			{/* Featured Properties - Horizontal Scroll */}
+			{/* Premium Featured Listings */}
 			{featuredProperties.length > 0 && (
-				<section
-					ref={featuredRefView}
-					className="py-16 px-4 relative overflow-hidden"
-				>
-					<motion.div
-						style={{
-							y: useTransform(scrollY, [0, 1000], [0, 300]),
-							backgroundImage: `url('https://images.pexels.com/photos/186077/pexels-photo-186077.jpeg?auto=compress&cs=tinysrgb&w=800')`,
-						}}
-						className="absolute inset-0 bg-cover bg-center opacity-20"
-					/>
-					<div className="relative container mx-auto">
-						<motion.div
-							initial={{ opacity: 0, y: 50 }}
-							animate={{
-								opacity: featuredInView ? 1 : 0,
-								y: featuredInView ? 0 : 50,
-							}}
-							transition={{ duration: 0.8, ease: "easeOut" }}
-						>
-							<div className="text-center mb-12">
-								<Badge className="bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] text-white px-4 py-2 mb-4">
-									⭐ Featured Listings
+				<section ref={featuredRefView} className="py-32 px-6 relative bg-white">
+					<div className="container mx-auto">
+						<div className="flex flex-col md:flex-row items-center justify-between mb-16 gap-8">
+							<motion.div
+								initial={{ opacity: 0, y: 20 }}
+								whileInView={{ opacity: 1, y: 0 }}
+								viewport={{ once: true }}
+							>
+								<Badge className="bg-primaryBlue-50 text-primaryBlue-600 border-primaryBlue-100 px-4 py-1 mb-4">
+									⭐ Curated Luxury
 								</Badge>
-								<h2 className="text-4xl font-bold mb-4 bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] bg-clip-text text-transparent">
-									Premium Properties
+								<h2 className="text-4xl md:text-5xl font-bold text-gray-900 tracking-tight">
+									Featured <span className="text-gradient">Collections</span>
 								</h2>
-								<p className="text-lg text-gray-600">
-									Explore our top-tier rentals
-								</p>
-							</div>
-							<div className="flex gap-6 overflow-x-auto pb-4 snap-x snap-mandatory">
-								{featuredProperties.map((property, index) => (
-									<motion.div
-										key={property.id}
-										initial={{ opacity: 0, x: 100 }}
-										animate={{
-											opacity: featuredInView ? 1 : 0,
-											x: featuredInView ? 0 : 100,
-										}}
-										transition={{
-											duration: 0.6,
-											delay: index * 0.3,
-											ease: "easeOut",
-										}}
-										whileHover={{ scale: 1.05 }}
-										className="flex-shrink-0 w-80 snap-center"
-									>
-										<Card className="group bg-white/95 border-[#4A90E2]/20 shadow-lg hover:shadow-xl transition-all duration-500">
-											<div className="relative overflow-hidden rounded-t-lg">
-												<img
-													src={
-														property.images?.[0]
-															? property.images[0].startsWith("http")
-																? property.images[0]
-																: `${backendUrl}${property.images[0]}`
-															: "/default.jpg"
-													}
-													alt={property.title}
-													className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500"
-													onError={(e) => {
-														(e.currentTarget as HTMLImageElement).src =
-															"/default.jpg";
-													}}
-												/>
-												<div className="absolute top-4 left-4">
-													<Badge className="bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] text-white">
-														FEATURED
-													</Badge>
+							</motion.div>
+							<p className="text-gray-500 max-w-xs text-right hidden md:block">
+								Hand-picked premium rentals that redefine the standard of modern living in Addis.
+							</p>
+						</div>
+
+						<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+							{featuredProperties.map((property, index) => (
+								<motion.div
+									key={property.id}
+									initial={{ opacity: 0, y: 40 }}
+									whileInView={{ opacity: 1, y: 0 }}
+									viewport={{ once: true }}
+									transition={{ delay: index * 0.15, duration: 0.8 }}
+									className="group"
+								>
+									<Card className="overflow-hidden border-none bg-neutral-50 rounded-[2.5rem] hover-lift group">
+										<div className="relative h-72 overflow-hidden">
+											<motion.img
+												src={
+													property.images?.[0]
+														? property.images[0].startsWith("http")
+															? property.images[0]
+															: `${backendUrl}${property.images[0]}`
+														: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&q=80&w=1000"
+												}
+												alt={property.title}
+												className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+												onError={(e) => {
+													(e.currentTarget as HTMLImageElement).src =
+														"/default.jpg";
+												}}
+											/>
+											<div className="absolute top-6 left-6 flex gap-2">
+												<Badge className="glass text-primaryBlue-600 border-white/50 px-3 py-1 font-bold">
+													{property.type}
+												</Badge>
+											</div>
+											<div className="absolute bottom-6 left-6 right-6 flex justify-between items-end">
+												<div className="glass px-4 py-2 rounded-2xl text-primaryBlue-600 font-bold">
+													{property.price.toLocaleString()} ETB<span className="text-[10px] opacity-60 ml-1">/MO</span>
 												</div>
-												<div className="absolute top-4 right-4">
-													<Button
-														variant="ghost"
-														size="sm"
-														className="bg-white/80 hover:bg-white"
-														aria-label="Save property"
-													>
-														<Heart className="h-4 w-4 text-[#4A90E2]" />
-													</Button>
-												</div>
-												<div className="absolute bottom-4 left-4">
-													<Badge className="bg-white/90 text-gray-800 font-bold text-lg">
-														{property.price.toLocaleString()} ETB/month
-													</Badge>
+												<Button size="icon" className="rounded-full bg-white text-primaryBlue-600 hover:bg-neutral-100 shadow-xl">
+													<Heart className="h-5 w-5" />
+												</Button>
+											</div>
+										</div>
+										<CardHeader className="p-8 pb-4">
+											<div className="flex justify-between items-start mb-2">
+												<h3 className="text-2xl font-bold text-gray-900 group-hover:text-primaryBlue-600 transition-colors">
+													{property.title}
+												</h3>
+												<div className="flex items-center gap-1 bg-yellow-400/10 px-2 py-1 rounded-lg">
+													<Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+													<span className="text-xs font-bold text-yellow-700">{property.rating}</span>
 												</div>
 											</div>
-											<CardHeader className="pb-3">
-												<CardTitle className="text-lg font-bold text-gray-900 group-hover:text-[#4A90E2]">
-													{property.title}
-												</CardTitle>
-												<div className="flex items-center space-x-2">
-													{getTypeIcon(property.type)}
-													<Badge
-														variant="outline"
-														className="text-[#4A90E2] border-[#4A90E2]"
-													>
-														{property.type}
-													</Badge>
-												</div>
-											</CardHeader>
-											<CardContent>
-												<div className="flex items-center space-x-1 mb-4">
-													{renderStars(property.rating)}
-													<span className="text-sm text-gray-600 ml-2">
-														{property.rating} ({property.reviews})
-													</span>
-												</div>
-												<div className="grid grid-cols-3 gap-4 text-center text-sm">
-													{property.bedrooms > 0 && (
-														<div className="flex flex-col items-center">
-															<Bed className="h-4 w-4 text-gray-500" />
-															<span>{property.bedrooms} Bed</span>
-														</div>
-													)}
-													<div className="flex flex-col items-center">
-														<Bath className="h-4 w-4 text-gray-500" />
-														<span>{property.bathrooms} Bath</span>
+											<div className="flex items-center text-gray-500 text-sm">
+												<MapPin className="h-4 w-4 mr-2 text-primaryBlue-400" />
+												{property.area}
+											</div>
+										</CardHeader>
+										<CardContent className="p-8 pt-0">
+											<div className="flex justify-between border-t border-neutral-200 pt-6">
+												<div className="flex gap-4">
+													<div className="flex items-center text-gray-600">
+														<Bed className="h-4 w-4 mr-2 opacity-60" />
+														<span className="text-sm font-semibold">{property.bedrooms}</span>
 													</div>
-													<div className="flex flex-col items-center">
-														<MapPin className="h-4 w-4 text-gray-500" />
-														<span>{property.area}</span>
+													<div className="flex items-center text-gray-600">
+														<Bath className="h-4 w-4 mr-2 opacity-60" />
+														<span className="text-sm font-semibold">{property.bathrooms}</span>
 													</div>
 												</div>
-												<Button
-													className="w-full mt-4 bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] hover:from-[#3A80D2] hover:to-[#E1B40F] text-white"
+												<Button 
+													variant="link" 
+													className="text-primaryBlue-600 p-0 h-auto font-bold group-hover:translate-x-1 transition-transform"
 													onClick={() => setSelectedProperty(property)}
 												>
-													<Eye className="h-4 w-4 mr-2" />
-													View Details
+													Details <ArrowRight className="h-4 w-4 ml-1" />
 												</Button>
-											</CardContent>
-										</Card>
-									</motion.div>
-								))}
-							</div>
-						</motion.div>
+											</div>
+										</CardContent>
+									</Card>
+								</motion.div>
+							))}
+						</div>
 					</div>
 				</section>
 			)}
 
-			{/* All Properties */}
-			<section ref={allRefView} className="py-16 px-4">
+			{/* Main Property Collection */}
+			<section ref={allRefView} className="py-24 px-6 bg-neutral-50">
 				<div className="container mx-auto">
 					<motion.div
-						initial={{ opacity: 0, y: 50 }}
-						animate={{ opacity: allInView ? 1 : 0, y: allInView ? 0 : 50 }}
-						transition={{ duration: 0.8, ease: "easeOut" }}
+						initial={{ opacity: 0, y: 30 }}
+						whileInView={{ opacity: 1, y: 0 }}
+						viewport={{ once: true }}
+						className="text-center mb-16"
 					>
-						<div className="text-center mb-12">
-							<h2 className="text-4xl font-bold mb-4 text-gray-900">
-								All Properties
-							</h2>
-							<p className="text-lg text-gray-600">
-								Browse our full collection of rentals
-							</p>
-						</div>
-						<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-							{regularProperties.map((property, index) => (
+						<h2 className="text-3xl md:text-5xl font-bold text-gray-900 mb-4 tracking-tight">
+							Explore All <span className="text-gradient">Rentals</span>
+						</h2>
+						<p className="text-gray-500 max-w-lg mx-auto">
+							From cozy studios to expansive family homes, browse our full inventory of verified Ethiopian properties.
+						</p>
+					</motion.div>
+
+					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+						{regularProperties.length > 0 ? (
+							regularProperties.map((property, index) => (
 								<motion.div
 									key={property.id}
-									initial={{ opacity: 0, y: 50 }}
-									animate={{
-										opacity: allInView ? 1 : 0,
-										y: allInView ? 0 : 50,
-									}}
-									transition={{
-										duration: 0.6,
-										delay: index * 0.2,
-										ease: "easeOut",
-									}}
-									whileHover={{ scale: 1.05 }}
+									initial={{ opacity: 0, scale: 0.95 }}
+									whileInView={{ opacity: 1, scale: 1 }}
+									viewport={{ once: true }}
+									transition={{ delay: index * 0.05 }}
 								>
-									<Card className="group bg-white/95 border-[#4A90E2]/20 shadow-md hover:shadow-xl transition-all duration-300">
-										<div className="relative overflow-hidden rounded-t-lg">
+									<Card className="overflow-hidden border-none bg-white rounded-[2rem] hover:shadow-premium transition-all duration-300 group">
+										<div className="relative h-60 overflow-hidden">
 											<img
 												src={
 													property.images?.[0]
 														? property.images[0].startsWith("http")
 															? property.images[0]
 															: `${backendUrl}${property.images[0]}`
-														: "/default.jpg"
+														: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&q=80&w=1000"
 												}
 												alt={property.title}
-												className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-300"
+												className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
 												onError={(e) => {
 													(e.currentTarget as HTMLImageElement).src =
 														"/default.jpg";
 												}}
 											/>
-											<div className="absolute top-4 right-4">
-												<Button
-													variant="ghost"
-													size="sm"
-													className="bg-white/80 hover:bg-white"
-													aria-label="Save property"
-												>
-													<Heart className="h-4 w-4 text-[#4A90E2]" />
-												</Button>
-											</div>
-											<div className="absolute bottom-4 left-4">
-												<Badge className="bg-white/90 text-gray-800 font-bold">
-													{property.price.toLocaleString()} ETB/month
+											<div className="absolute bottom-4 right-4">
+												<Badge className="bg-white/90 text-primaryBlue-600 font-bold px-3 py-1 rounded-xl shadow-lg border-none">
+													{property.price.toLocaleString()} ETB
 												</Badge>
 											</div>
 										</div>
-										<CardHeader className="pb-3">
-											<CardTitle className="text-lg font-semibold text-gray-900 group-hover:text-[#4A90E2]">
-												{property.title}
-											</CardTitle>
-											<div className="flex items-center space-x-2">
-												{getTypeIcon(property.type)}
-												<Badge
-													variant="outline"
-													className="text-[#4A90E2] border-[#4A90E2]"
-												>
+										<CardHeader className="p-6">
+											<div className="flex justify-between items-center mb-1">
+												<h4 className="text-xl font-bold text-gray-900 group-hover:text-primaryBlue-600 transition-colors truncate">
+													{property.title}
+												</h4>
+												<Badge variant="outline" className="text-[10px] uppercase tracking-tighter border-neutral-200">
 													{property.type}
 												</Badge>
 											</div>
+											<div className="flex items-center text-gray-400 text-xs">
+												<MapPin className="h-3 w-3 mr-1" />
+												{property.area}
+											</div>
 										</CardHeader>
-										<CardContent>
-											<div className="flex items-center space-x-1 mb-3">
-												{renderStars(property.rating)}
-												<span className="text-sm text-gray-600 ml-2">
-													{property.rating} ({property.reviews})
-												</span>
-											</div>
-											<div className="grid grid-cols-3 gap-2 text-center text-sm">
-												{property.bedrooms > 0 && (
-													<div className="flex flex-col items-center">
-														<Bed className="h-4 w-4 text-gray-500" />
-														<span>{property.bedrooms} Bed</span>
-													</div>
-												)}
-												<div className="flex flex-col items-center">
-													<Bath className="h-4 w-4 text-gray-500" />
-													<span>{property.bathrooms} Bath</span>
+										<CardContent className="p-6 pt-0">
+											<div className="flex items-center gap-4 mb-4">
+												<div className="flex items-center text-gray-600 text-sm">
+													<Bed className="h-4 w-4 mr-1 opacity-40" />
+													{property.bedrooms}
 												</div>
-												<div className="flex flex-col items-center">
-													<MapPin className="h-4 w-4 text-gray-500" />
-													<span>{property.area}</span>
+												<div className="flex items-center text-gray-600 text-sm">
+													<Bath className="h-4 w-4 mr-1 opacity-40" />
+													{property.bathrooms}
+												</div>
+												<div className="flex items-center gap-1 ml-auto">
+													<Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+													<span className="text-xs font-bold text-gray-700">{property.rating}</span>
 												</div>
 											</div>
-											<Button
-												variant="outline"
-												className="w-full mt-3 border-[#4A90E2] hover:bg-[#F5F7FA] text-[#4A90E2]"
+											<Button 
+												className="w-full rounded-xl bg-neutral-50 text-gray-900 hover:bg-primaryBlue-600 hover:text-white border-none transition-all font-bold"
 												onClick={() => setSelectedProperty(property)}
 											>
-												<Eye className="h-4 w-4 mr-2" />
-												View Details
+												View Listing
 											</Button>
 										</CardContent>
 									</Card>
 								</motion.div>
-							))}
-						</div>
-					</motion.div>
+							))
+						) : (
+							<div className="col-span-full py-20 text-center">
+								<div className="bg-white p-12 rounded-[3rem] shadow-sm max-w-md mx-auto">
+									<Search className="h-12 w-12 text-neutral-200 mx-auto mb-4" />
+									<h3 className="text-xl font-bold text-gray-900 mb-2">No Properties Found</h3>
+									<p className="text-gray-500">Try adjusting your filters or searching for a different location.</p>
+								</div>
+							</div>
+						)}
+					</div>
 				</div>
 			</section>
 
-			{/* Testimonial Section - Higher z-index and margin */}
-			<section className="py-16 px-4 bg-[#F5F7FA] relative overflow-hidden mt-20 z-50">
+			{/* Testimonial Section */}
+			<section className="py-12 px-4 bg-neutral-50 relative overflow-hidden z-10">
 				<motion.div
-					style={{
-						y: useTransform(scrollY, [0, 1200], [0, 250]),
-						backgroundImage: `url('https://images.pexels.com/photos/276724/pexels-photo-276724.jpeg?auto=compress&cs=tinysrgb&w=800')`,
-					}}
-					className="absolute inset-0 bg-cover bg-center opacity-10"
+					style={{ y: useTransform(scrollY, [0, 1200], [0, 250]) }}
+					className="absolute inset-0 bg-[url('https://images.pexels.com/photos/276724/pexels-photo-276724.jpeg?auto=compress&cs=tinysrgb&w=800')] bg-cover bg-center opacity-10"
 				/>
 				<div className="relative container mx-auto">
 					<motion.div
@@ -824,10 +789,10 @@ export default function LandingPage() {
 						}}
 						transition={{ duration: 0.8, ease: "easeOut" }}
 					>
-						<h2 className="text-3xl font-bold text-center mb-12 text-gray-900">
+						<h2 className="text-xl sm:text-2xl font-bold text-center mb-6 text-gray-900">
 							What Our Users Say
 						</h2>
-						<div className="flex gap-6 overflow-x-auto pb-4 snap-x snap-mandatory">
+						<div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory">
 							{testimonials.map((testimonial, index) => (
 								<motion.div
 									key={index}
@@ -838,29 +803,31 @@ export default function LandingPage() {
 									}}
 									transition={{
 										duration: 0.7,
-										delay: index * 0.3,
+										delay: index * 0.2,
 										ease: "easeOut",
 									}}
-									whileHover={{ scale: 1.03 }}
-									className="flex-shrink-0 w-80 snap-center"
+									whileHover={{ scale: 1.02 }}
+									className="flex-shrink-0 w-64 sm:w-72 snap-center"
 								>
-									<Card className="bg-white/95 p-6 shadow-lg border-[#4A90E2]/20">
-										<div className="flex items-center space-x-4 mb-4">
+									<Card className="bg-white/95 p-4 shadow-md border-border">
+										<div className="flex items-center space-x-3 mb-3">
 											<img
 												src={testimonial.image}
 												alt={testimonial.name}
-												className="w-12 h-12 rounded-full object-cover"
+												className="w-10 h-10 rounded-full object-cover"
 											/>
 											<div>
-												<p className="font-semibold text-gray-900">
+												<p className="font-semibold text-sm text-gray-900">
 													{testimonial.name}
 												</p>
-												<p className="text-sm text-gray-600">
+												<p className="text-xs text-gray-600">
 													{testimonial.role}
 												</p>
 											</div>
 										</div>
-										<p className="text-gray-700 italic">"{testimonial.text}"</p>
+										<p className="text-gray-700 text-sm italic">
+											"{testimonial.text}"
+										</p>
 									</Card>
 								</motion.div>
 							))}
@@ -872,7 +839,7 @@ export default function LandingPage() {
 			{/* Stats CTA Section */}
 			<section
 				ref={ctaRefView}
-				className="py-16 px-4 bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] text-white"
+				className="py-12 px-4 bg-primaryBlue-500 text-white"
 			>
 				<div className="container mx-auto text-center">
 					<motion.div
@@ -880,14 +847,14 @@ export default function LandingPage() {
 						animate={{ opacity: ctaInView ? 1 : 0, y: ctaInView ? 0 : 50 }}
 						transition={{ duration: 0.8, ease: "easeOut" }}
 					>
-						<h2 className="text-4xl font-bold mb-6">
+						<h2 className="text-2xl sm:text-3xl font-bold mb-4">
 							Join the Akeray Community
 						</h2>
-						<p className="text-xl mb-8 max-w-2xl mx-auto">
+						<p className="text-sm sm:text-base mb-6 max-w-xl mx-auto">
 							Connect with thousands of property owners and tenants across
 							Ethiopia.
 						</p>
-						<div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+						<div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
 							{[
 								{ value: "1,000+", label: "Properties Listed" },
 								{ value: "5,000+", label: "Happy Tenants" },
@@ -902,29 +869,29 @@ export default function LandingPage() {
 									}}
 									transition={{
 										duration: 0.5,
-										delay: index * 0.3,
+										delay: index * 0.2,
 										ease: "easeOut",
 									}}
 								>
-									<p className="text-3xl font-bold">{stat.value}</p>
-									<p className="text-lg">{stat.label}</p>
+									<p className="text-xl font-bold">{stat.value}</p>
+									<p className="text-sm">{stat.label}</p>
 								</motion.div>
 							))}
 						</div>
-						<div className="flex flex-col sm:flex-row gap-4 justify-center">
+						<div className="flex flex-col sm:flex-row gap-3 justify-center">
 							<Dialog>
 								<DialogTrigger asChild>
 									<Button
-										size="lg"
+										size="sm"
 										variant="outline"
-										className="bg-white text-[#4A90E2] hover:bg-[#F5F7FA] border-white text-lg px-8 py-6"
+										className="bg-white text-primaryBlue-500 hover:bg-neutral-50 text-base px-6 py-2"
 									>
 										List Your Property
 									</Button>
 								</DialogTrigger>
 								<DialogContent className="sm:max-w-md bg-white">
 									<DialogHeader>
-										<DialogTitle className="text-center text-2xl font-bold bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] bg-clip-text text-transparent">
+										<DialogTitle className="text-center text-xl font-bold text-primaryBlue-500">
 											Become an Owner
 										</DialogTitle>
 										<DialogDescription className="text-center text-gray-600">
@@ -933,13 +900,16 @@ export default function LandingPage() {
 									</DialogHeader>
 									<Button
 										asChild
-										className="w-full h-16 bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] hover:from-[#3A80D2] hover:to-[#E1B40F] text-white"
+										className="w-full h-12 bg-primaryBlue-500 hover:bg-primaryBlue-600 text-white"
 									>
-										<Link href="/signup/owner" className="flex flex-col">
+										<Link
+											href="/signup/owner"
+											className="flex flex-col items-center"
+										>
 											<span className="font-semibold">
 												Create Owner Account
 											</span>
-											<span className="text-sm opacity-90">
+											<span className="text-xs opacity-90">
 												List and manage properties
 											</span>
 										</Link>
@@ -949,15 +919,15 @@ export default function LandingPage() {
 							<Dialog>
 								<DialogTrigger asChild>
 									<Button
-										size="lg"
-										className="bg-white text-[#4A90E2] hover:bg-[#F5F7FA] text-lg px-8 py-6"
+										size="sm"
+										className="bg-white text-primaryBlue-500 hover:bg-neutral-50 text-base px-6 py-2"
 									>
 										Find a Home
 									</Button>
 								</DialogTrigger>
 								<DialogContent className="sm:max-w-md bg-white">
 									<DialogHeader>
-										<DialogTitle className="text-center text-2xl font-bold bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] bg-clip-text text-transparent">
+										<DialogTitle className="text-center text-xl font-bold text-primaryBlue-500">
 											Find Your Home
 										</DialogTitle>
 										<DialogDescription className="text-center text-gray-600">
@@ -966,13 +936,16 @@ export default function LandingPage() {
 									</DialogHeader>
 									<Button
 										asChild
-										className="w-full h-16 bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] hover:from-[#3A80D2] hover:to-[#E1B40F] text-white"
+										className="w-full h-12 bg-primaryBlue-500 hover:bg-primaryBlue-600 text-white"
 									>
-										<Link href="/signup/tenant" className="flex flex-col">
+										<Link
+											href="/signup/tenant"
+											className="flex flex-col items-center"
+										>
 											<span className="font-semibold">
 												Create Tenant Account
 											</span>
-											<span className="text-sm opacity-90">
+											<span className="text-xs opacity-90">
 												Start your home search
 											</span>
 										</Link>
@@ -990,26 +963,26 @@ export default function LandingPage() {
 					open={!!selectedProperty}
 					onOpenChange={() => setSelectedProperty(null)}
 				>
-					<DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl p-0">
-						<div className="relative bg-gradient-to-r from-[#4A90E2]/10 to-[#F1C40F]/10 p-6">
+					<DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto bg-white rounded-xl shadow-lg p-0">
+						<div className="bg-neutral-50 p-4">
 							<DialogHeader className="flex items-center justify-between">
 								<div>
-									<DialogTitle className="text-3xl font-bold text-gray-900">
+									<DialogTitle className="text-xl sm:text-2xl font-bold text-gray-900">
 										{selectedProperty.title}
 									</DialogTitle>
-									<DialogDescription className="text-lg text-gray-600">
+									<DialogDescription className="text-sm sm:text-base text-gray-600">
 										{selectedProperty.type} • {selectedProperty.area} •{" "}
 										{selectedProperty.price.toLocaleString()} ETB/month
 									</DialogDescription>
 								</div>
 								<Button
 									variant="ghost"
-									className="absolute top-4 right-4 text-gray-600 hover:text-gray-900"
+									className="text-gray-600 hover:text-gray-900"
 									onClick={() => setSelectedProperty(null)}
 									aria-label="Close dialog"
 								>
 									<svg
-										className="h-6 w-6"
+										className="h-5 w-5"
 										fill="none"
 										viewBox="0 0 24 24"
 										stroke="currentColor"
@@ -1028,73 +1001,73 @@ export default function LandingPage() {
 							initial={{ opacity: 0, scale: 0.95 }}
 							animate={{ opacity: 1, scale: 1 }}
 							transition={{ duration: 0.5, ease: "easeOut" }}
-							className="p-6 space-y-6"
+							className="p-4 space-y-4"
 						>
 							<Tabs defaultValue="overview" className="w-full">
-								<TabsList className="grid w-full grid-cols-4 bg-[#F5F7FA] rounded-lg p-1">
-									<TabsTrigger value="overview" className="rounded-md">
+								<TabsList className="grid w-full grid-cols-4 bg-neutral-100 rounded-md p-1">
+									<TabsTrigger value="overview" className="rounded-md text-sm">
 										Overview
 									</TabsTrigger>
 									{selectedProperty.units && (
-										<TabsTrigger value="units" className="rounded-md">
+										<TabsTrigger value="units" className="rounded-md text-sm">
 											Units
 										</TabsTrigger>
 									)}
-									<TabsTrigger value="gallery" className="rounded-md">
+									<TabsTrigger value="gallery" className="rounded-md text-sm">
 										Gallery
 									</TabsTrigger>
-									<TabsTrigger value="contact" className="rounded-md">
+									<TabsTrigger value="contact" className="rounded-md text-sm">
 										Contact
 									</TabsTrigger>
 								</TabsList>
 								<TabsContent value="overview" className="mt-4">
-									<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+									<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 										<div>
-											<h3 className="text-lg font-semibold mb-3 text-gray-900">
+											<h3 className="text-base sm:text-lg font-semibold mb-2 text-gray-900">
 												Property Details
 											</h3>
-											<div className="space-y-3 bg-[#F5F7FA] p-4 rounded-lg">
-												<div className="flex justify-between">
+											<div className="space-y-2 bg-neutral-50 p-3 rounded-lg">
+												<div className="flex justify-between text-sm">
 													<span className="text-gray-600">Type:</span>
 													<span className="font-medium text-gray-900">
 														{selectedProperty.type}
 													</span>
 												</div>
-												<div className="flex justify-between">
+												<div className="flex justify-between text-sm">
 													<span className="text-gray-600">Bedrooms:</span>
 													<span className="font-medium text-gray-900">
 														{selectedProperty.bedrooms || "N/A"}
 													</span>
 												</div>
-												<div className="flex justify-between">
+												<div className="flex justify-between text-sm">
 													<span className="text-gray-600">Bathrooms:</span>
 													<span className="font-medium text-gray-900">
 														{selectedProperty.bathrooms}
 													</span>
 												</div>
-												<div className="flex justify-between">
+												<div className="flex justify-between text-sm">
 													<span className="text-gray-600">Area:</span>
 													<span className="font-medium text-gray-900">
 														{selectedProperty.area}
 													</span>
 												</div>
-												<div className="flex justify-between">
+												<div className="flex justify-between text-sm">
 													<span className="text-gray-600">Year Built:</span>
 													<span className="font-medium text-gray-900">
 														{selectedProperty.yearBuilt}
 													</span>
 												</div>
-												<div className="flex justify-between">
+												<div className="flex justify-between text-sm">
 													<span className="text-gray-600">Lease Terms:</span>
 													<span className="font-medium text-gray-900">
 														{selectedProperty.leaseTerms}
 													</span>
 												</div>
-												<div className="flex justify-between">
+												<div className="flex justify-between text-sm">
 													<span className="text-gray-600">Rating:</span>
 													<div className="flex items-center space-x-1">
 														{renderStars(selectedProperty.rating)}
-														<span className="text-sm text-gray-600">
+														<span className="text-xs text-gray-600">
 															({selectedProperty.reviews} reviews)
 														</span>
 													</div>
@@ -1102,77 +1075,78 @@ export default function LandingPage() {
 											</div>
 										</div>
 										<div>
-											<h3 className="text-lg font-semibold mb-3 text-gray-900">
+											<h3 className="text-base sm:text-lg font-semibold mb-2 text-gray-900">
 												Amenities
 											</h3>
-											<div className="grid grid-cols-2 gap-3 bg-[#F5F7FA] p-4 rounded-lg">
+											<div className="grid grid-cols-2 gap-2 bg-neutral-50 p-3 rounded-lg text-sm">
 												{selectedProperty.amenities.map(
 													(amenity: string, index: number) => (
 														<motion.div
 															key={index}
 															initial={{ opacity: 0, x: -20 }}
 															animate={{ opacity: 1, x: 0 }}
-															transition={{ duration: 0.3, delay: index * 0.1 }}
-															className="flex items-center space-x-2"
+															transition={{
+																duration: 0.3,
+																delay: index * 0.05,
+															}}
+															className="flex items-center space-x-1"
 														>
-															<div className="w-2 h-2 bg-[#4A90E2] rounded-full"></div>
-															<span className="text-sm text-gray-900">
-																{amenity}
-															</span>
+															<div className="w-1.5 h-1.5 bg-primaryBlue-500 rounded-full"></div>
+															<span className="text-gray-900">{amenity}</span>
 														</motion.div>
-													)
+													),
 												)}
 											</div>
 										</div>
 									</div>
-									<div className="mt-6">
-										<h3 className="text-lg font-semibold mb-3 text-gray-900">
+									<div className="mt-4">
+										<h3 className="text-base sm:text-lg font-semibold mb-2 text-gray-900">
 											Description
 										</h3>
-										<p className="text-gray-600 bg-[#F5F7FA] p-4 rounded-lg">
+										<p className="text-gray-600 bg-neutral-50 p-3 rounded-lg text-sm">
 											{selectedProperty.description}
 										</p>
 									</div>
 								</TabsContent>
 								{selectedProperty.units && (
 									<TabsContent value="units" className="mt-4">
-										<h3 className="text-lg font-semibold mb-3 text-gray-900">
+										<h3 className="text-base sm:text-lg font-semibold mb-2 text-gray-900">
 											Available Units
 										</h3>
-										<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+										<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 											{selectedProperty.units.map(
 												(unit: any, index: number) => (
 													<motion.div
 														key={unit.id || unit.unitId || index}
 														initial={{ opacity: 0, y: 20 }}
 														animate={{ opacity: 1, y: 0 }}
-														transition={{ duration: 0.4, delay: index * 0.2 }}
+														transition={{ duration: 0.4, delay: index * 0.1 }}
 													>
-														<Card className="bg-white/95 border-[#4A90E2]/20 shadow-md">
+														<Card className="bg-white/95 border-border shadow-md">
 															<CardHeader>
-																<CardTitle className="text-lg font-semibold">
+																<CardTitle className="text-base font-semibold">
 																	{unit.unitNumber || unit.unitId}:{" "}
 																	{unit.unitType || unit.type}
 																</CardTitle>
 																<Badge
 																	variant={
 																		unit.status === "Available" ||
-																		unit.status === "vacant"
+																			unit.status === "vacant"
 																			? "default"
 																			: "destructive"
 																	}
 																	className={
 																		unit.status === "Available" ||
-																		unit.status === "vacant"
-																			? "bg-green-500"
-																			: "bg-red-500"
+																			unit.status === "vacant"
+																			? "bg-secondaryGreen-500"
+																			: "bg-error-red-500 text-white text-xs"
 																	}
 																>
 																	{unit.status}
 																</Badge>
 															</CardHeader>
 															<CardContent>
-																<div className="space-y-2">
+																<div className="space-y-1 text-sm">
 																	<div className="flex justify-between">
 																		<span className="text-gray-600">Size:</span>
 																		<span className="font-medium text-gray-900">
@@ -1219,17 +1193,17 @@ export default function LandingPage() {
 																		<span className="text-gray-600">
 																			Amenities:
 																		</span>
-																		<div className="flex flex-wrap gap-2 mt-1">
+																		<div className="flex flex-wrap gap-1 mt-1">
 																			{selectedProperty.amenities.map(
 																				(amenity: string, i: number) => (
 																					<Badge
 																						key={i}
 																						variant="outline"
-																						className="text-[#4A90E2] border-[#4A90E2]"
+																						className="text-primaryBlue-500 border-primaryBlue-500 text-xs"
 																					>
 																						{amenity}
 																					</Badge>
-																				)
+																				),
 																			)}
 																		</div>
 																	</div>
@@ -1237,13 +1211,13 @@ export default function LandingPage() {
 															</CardContent>
 														</Card>
 													</motion.div>
-												)
+												),
 											)}
 										</div>
 									</TabsContent>
 								)}
 								<TabsContent value="gallery" className="mt-4">
-									<h3 className="text-lg font-semibold mb-3 text-gray-900">
+									<h3 className="text-base sm:text-lg font-semibold mb-2 text-gray-900">
 										Gallery
 									</h3>
 									<div className="relative">
@@ -1252,44 +1226,43 @@ export default function LandingPage() {
 											src={
 												selectedProperty.images?.[currentImageIndex]
 													? selectedProperty.images[
-															currentImageIndex
-													  ].startsWith("http")
+														currentImageIndex
+													].startsWith("http")
 														? selectedProperty.images[currentImageIndex]
 														: `${backendUrl}${selectedProperty.images[currentImageIndex]}`
 													: "/default.jpg"
 											}
 											alt={`${selectedProperty.title} ${currentImageIndex + 1}`}
-											className="w-full h-96 object-cover rounded-lg"
+											className="w-full h-64 sm:h-80 object-cover rounded-lg"
 											initial={{ opacity: 0 }}
 											animate={{ opacity: 1 }}
 											transition={{ duration: 0.3 }}
-											whileHover={{ scale: 1.05 }}
+											whileHover={{ scale: 1.02 }}
 										/>
 										<Button
 											variant="ghost"
-											className="absolute top-1/2 left-4 transform -translate-y-1/2 bg-white/80 hover:bg-white"
+											className="absolute top-1/2 left-2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
 											onClick={prevImage}
 											aria-label="Previous image"
 										>
-											<ChevronLeft className="h-6 w-6 text-[#4A90E2]" />
+											<ChevronLeft className="h-5 w-5 text-primaryBlue-500" />
 										</Button>
 										<Button
 											variant="ghost"
-											className="absolute top-1/2 right-4 transform -translate-y-1/2 bg-white/80 hover:bg-white"
+											className="absolute top-1/2 right-2 transform -translate-y-1/2 bg-white/80 hover:bg-white"
 											onClick={nextImage}
 											aria-label="Next image"
 										>
-											<ChevronRight className="h-6 w-6 text-[#4A90E2]" />
+											<ChevronRight className="h-5 w-5 text-primaryBlue-500" />
 										</Button>
-										<div className="flex justify-center gap-2 mt-4">
+										<div className="flex justify-center gap-1 mt-2">
 											{selectedProperty.images.map((_: any, index: number) => (
 												<motion.button
 													key={index}
-													className={`w-3 h-3 rounded-full ${
-														index === currentImageIndex
-															? "bg-[#4A90E2]"
+													className={`w-2 h-2 rounded-full ${index === currentImageIndex
+															? "bg-primaryBlue-500"
 															: "bg-gray-300"
-													}`}
+														}`}
 													onClick={() => setCurrentImageIndex(index)}
 													whileHover={{ scale: 1.2 }}
 													aria-label={`Go to image ${index + 1}`}
@@ -1299,31 +1272,31 @@ export default function LandingPage() {
 									</div>
 								</TabsContent>
 								<TabsContent value="contact" className="mt-4">
-									<h3 className="text-lg font-semibold mb-3 text-gray-900">
+									<h3 className="text-base sm:text-lg font-semibold mb-2 text-gray-900">
 										Contact Representative
 									</h3>
-									<Card className="bg-[#F5F7FA] p-4">
-										<div className="space-y-3">
+									<Card className="bg-neutral-50 p-3">
+										<div className="space-y-2 text-sm">
 											<div className="flex items-center space-x-2">
-												<Users className="h-5 w-5 text-[#4A90E2]" />
+												<Users className="h-4 w-4 text-primaryBlue-500" />
 												<span className="font-medium text-gray-900">
 													{selectedProperty.representative.name}
 												</span>
 											</div>
 											<div className="flex items-center space-x-2">
-												<Phone className="h-5 w-5 text-[#4A90E2]" />
+												<Phone className="h-4 w-4 text-primaryBlue-500" />
 												<a
 													href={`tel:${selectedProperty.representative.phone}`}
-													className="text-gray-900 hover:text-[#4A90E2]"
+													className="text-gray-900 hover:text-primaryBlue-500"
 												>
 													{selectedProperty.representative.phone}
 												</a>
 											</div>
 											<div className="flex items-center space-x-2">
-												<Mail className="h-5 w-5 text-[#4A90E2]" />
+												<Mail className="h-4 w-4 text-primaryBlue-500" />
 												<a
 													href={`mailto:${selectedProperty.representative.email}`}
-													className="text-gray-900 hover:text-[#4A90E2]"
+													className="text-gray-900 hover:text-primaryBlue-500"
 												>
 													{selectedProperty.representative.email}
 												</a>
@@ -1333,53 +1306,51 @@ export default function LandingPage() {
 								</TabsContent>
 							</Tabs>
 
-							{/* Placeholder for Google Maps */}
-							<div className="bg-[#F5F7FA] p-4 rounded-lg">
-								<p className="text-gray-600">
+							<div className="bg-neutral-50 p-3 rounded-lg mt-4">
+								<p className="text-gray-600 text-sm">
 									Location details and Google Maps available after login/signup.
 								</p>
 								<Button
 									variant="outline"
-									className="mt-2 border-[#4A90E2] hover:bg-[#F5F7FA] text-[#4A90E2]"
+									className="mt-2 border-primaryBlue-500 hover:bg-neutral-50 text-primaryBlue-500 text-sm"
 									asChild
 								>
 									<Link href="/login">Login to View Location</Link>
 								</Button>
 							</div>
 
-							{/* Sticky CTA Bar */}
 							<motion.div
-								className="sticky bottom-0 bg-white/95 p-4 border-t border-[#4A90E2]/20 shadow-lg"
+								className="sticky bottom-0 bg-white/95 p-3 border-t border-border shadow-md"
 								initial={{ opacity: 0, y: 20 }}
 								animate={{ opacity: 1, y: 0 }}
 								transition={{ duration: 0.3 }}
 							>
-								<div className="flex flex-col sm:flex-row gap-3 justify-between items-center">
+								<div className="flex flex-col sm:flex-row gap-2 justify-between items-center">
 									<div>
-										<h3 className="text-xl font-bold text-gray-900">
+										<h3 className="text-base font-bold text-gray-900">
 											Interested?
 										</h3>
-										<p className="text-gray-600">
+										<p className="text-gray-600 text-sm">
 											Sign up or login to contact the owner.
 										</p>
 									</div>
-									<div className="flex gap-3">
+									<div className="flex gap-2">
 										<Button
-											className="bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] hover:from-[#3A80D2] hover:to-[#E1B40F] text-white"
-											onClick={() => setCurrentImageIndex(0)} // Reset image index for gallery tab
+											className="bg-primaryBlue-500 hover:bg-primaryBlue-600 text-white text-sm py-2"
+											onClick={() => setCurrentImageIndex(0)}
 										>
-											<Eye className="h-4 w-4 mr-2" />
+											<Eye className="h-3 w-3 mr-1" />
 											View Gallery
 										</Button>
 										<Dialog>
 											<DialogTrigger asChild>
-												<Button className="bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] hover:from-[#3A80D2] hover:to-[#E1B40F] text-white">
+												<Button className="bg-primaryBlue-500 hover:bg-primaryBlue-600 text-white text-sm py-2">
 													Sign Up to Contact
 												</Button>
 											</DialogTrigger>
 											<DialogContent className="sm:max-w-md bg-white">
 												<DialogHeader>
-													<DialogTitle className="text-center text-2xl font-bold bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] bg-clip-text text-transparent">
+													<DialogTitle className="text-center text-xl font-bold text-primaryBlue-500">
 														Join as Tenant
 													</DialogTitle>
 													<DialogDescription className="text-center text-gray-600">
@@ -1388,13 +1359,16 @@ export default function LandingPage() {
 												</DialogHeader>
 												<Button
 													asChild
-													className="w-full h-16 bg-gradient-to-r from-[#4A90E2] to-[#F1C40F] hover:from-[#3A80D2] hover:to-[#E1B40F] text-white"
+													className="w-full h-12 bg-primaryBlue-500 hover:bg-primaryBlue-600 text-white"
 												>
-													<Link href="/signup/tenant" className="flex flex-col">
+													<Link
+														href="/signup/tenant"
+														className="flex flex-col items-center"
+													>
 														<span className="font-semibold">
 															Create Tenant Account
 														</span>
-														<span className="text-sm opacity-90">
+														<span className="text-xs opacity-90">
 															Find your home
 														</span>
 													</Link>
@@ -1403,17 +1377,17 @@ export default function LandingPage() {
 										</Dialog>
 										<Button
 											variant="outline"
-											className="border-[#4A90E2] hover:bg-[#F5F7FA] text-[#4A90E2]"
+											className="border-primaryBlue-500 hover:bg-neutral-50 text-primaryBlue-500 text-sm py-2"
 											asChild
 										>
 											<Link href="/login">Login</Link>
 										</Button>
 										<Button
 											variant="ghost"
-											className="text-[#4A90E2] hover:bg-[#F5F7FA]"
+											className="text-primaryBlue-500 hover:bg-neutral-50"
 											aria-label="Save property"
 										>
-											<Heart className="h-5 w-5" />
+											<Heart className="h-4 w-4" />
 										</Button>
 									</div>
 								</div>
@@ -1423,61 +1397,68 @@ export default function LandingPage() {
 				</Dialog>
 			)}
 
-			{/* Footer */}
-			<footer className="bg-gray-900 text-white py-12 px-4 text-sm">
-				<div className="container mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
-					<div>
-						<div className="flex items-center space-x-3 mb-4">
-							<div className="w-10 h-10 bg-gradient-to-br from-[#4A90E2] to-[#F1C40F] rounded-xl flex items-center justify-center">
-								<Building2 className="h-5 w-5 text-white" />
+			{/* Premium Footer */}
+			<footer className="bg-white border-t border-neutral-100 pt-24 pb-12 px-6">
+				<div className="container mx-auto">
+					<div className="grid grid-cols-1 md:grid-cols-12 gap-16 mb-20">
+						<div className="md:col-span-4">
+							<div className="flex items-center space-x-3 mb-8">
+								<div className="w-12 h-12 bg-primaryBlue-600 rounded-2xl flex items-center justify-center shadow-lg">
+									<Building2 className="h-6 w-6 text-white" />
+								</div>
+								<span className="font-bold text-2xl text-gray-900 tracking-tight">Akeray</span>
 							</div>
-							<span className="font-bold text-xl">Akeray</span>
+							<p className="text-gray-500 leading-relaxed max-w-sm mb-8">
+								The most trusted property management and rental marketplace in Ethiopia. We simplify the journey from search to move-in.
+							</p>
+							<div className="flex gap-4">
+								{/* Social Icons Placeholder */}
+								{[1, 2, 3, 4].map(i => (
+									<div key={i} className="w-10 h-10 rounded-full bg-neutral-50 border border-neutral-100 cursor-pointer hover:bg-primaryBlue-50 transition-colors" />
+								))}
+							</div>
 						</div>
-						<p className="text-gray-400">
-							Ethiopia's premier property management platform.
-						</p>
+
+						<div className="md:col-span-2">
+							<h4 className="font-bold text-gray-900 mb-8 uppercase text-xs tracking-widest">Solutions</h4>
+							<ul className="space-y-4">
+								<li><Link href="/signup/tenant" className="text-gray-500 hover:text-primaryBlue-600 transition-colors text-sm">Find a Home</Link></li>
+								<li><Link href="/signup/owner" className="text-gray-500 hover:text-primaryBlue-600 transition-colors text-sm">List Property</Link></li>
+								<li><Link href="#" className="text-gray-500 hover:text-primaryBlue-600 transition-colors text-sm">Commercial Search</Link></li>
+							</ul>
+						</div>
+
+						<div className="md:col-span-2">
+							<h4 className="font-bold text-gray-900 mb-8 uppercase text-xs tracking-widest">Company</h4>
+							<ul className="space-y-4">
+								<li><Link href="#" className="text-gray-500 hover:text-primaryBlue-600 transition-colors text-sm">About Us</Link></li>
+								<li><Link href="#" className="text-gray-500 hover:text-primaryBlue-600 transition-colors text-sm">Contact</Link></li>
+								<li><Link href="#" className="text-gray-500 hover:text-primaryBlue-600 transition-colors text-sm">Support</Link></li>
+							</ul>
+						</div>
+
+						<div className="md:col-span-4">
+							<h4 className="font-bold text-gray-900 mb-8 uppercase text-xs tracking-widest">Subscribe</h4>
+							<p className="text-gray-500 text-sm mb-6">Receive curated property listings directly in your inbox.</p>
+							<div className="relative">
+								<Input 
+									placeholder="your@email.com" 
+									className="h-14 rounded-2xl bg-neutral-50 border-none pr-14 focus:bg-white transition-all shadow-sm"
+								/>
+								<Button className="absolute right-1.5 top-1.5 h-11 w-11 rounded-xl bg-primaryBlue-600 hover:bg-primaryBlue-700 shadow-md p-0">
+									<ArrowRight className="h-5 w-5 text-white" />
+								</Button>
+							</div>
+						</div>
 					</div>
-					<div>
-						<h3 className="font-semibold mb-4">For Tenants</h3>
-						<ul className="space-y-2 text-gray-400">
-							<li>
-								<Link href="/signup/tenant" className="hover:text-white">
-									Find Properties
-								</Link>
-							</li>
-							<li>
-								<Link href="/login" className="hover:text-white">
-									Tenant Login
-								</Link>
-							</li>
-						</ul>
+
+					<div className="pt-12 border-t border-neutral-100 flex flex-col md:flex-row justify-between items-center gap-6 text-gray-400 text-xs">
+						<p>© 2025 Akeray Property Management. All rights reserved.</p>
+						<div className="flex gap-10">
+							<Link href="#" className="hover:text-primaryBlue-600">Privacy Policy</Link>
+							<Link href="#" className="hover:text-primaryBlue-600">Terms of Service</Link>
+						</div>
 					</div>
-					<div>
-						<h3 className="font-semibold mb-4">For Owners</h3>
-						<ul className="space-y-2 text-gray-400">
-							<li>
-								<Link href="/signup/owner" className="hover:text-white">
-									List Property
-								</Link>
-							</li>
-							<li>
-								<Link href="/login" className="hover:text-white">
-									Owner Login
-								</Link>
-							</li>
-						</ul>
-					</div>
-					<div>
-						<h3 className="font-semibold mb-4">Contact</h3>
-						<ul className="space-y-2 text-gray-400">
-							<li>📞 +251-911-123456</li>
-							<li>✉️ support@akeray.et</li>
-							<li>📍 Addis Ababa, Ethiopia</li>
-						</ul>
-					</div>
-				</div>
-				<div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-					<p>© 2025 Akeray Property Management System. All rights reserved.</p>
 				</div>
 			</footer>
 		</div>

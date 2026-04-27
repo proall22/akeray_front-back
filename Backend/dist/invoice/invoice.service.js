@@ -105,10 +105,11 @@ let InvoiceService = class InvoiceService {
         return await this.invoiceRepo.save(this.invoiceRepo.create(invoice));
     }
     async getAllInvoices() {
-        return this.invoiceRepo.find({
-            relations: ['tenant', 'property', 'unit', 'owner'],
+        const invoices = await this.invoiceRepo.find({
+            relations: ['tenant', 'property', 'property.owner', 'unit', 'owner'],
             order: { createdAt: 'DESC' },
         });
+        return invoices;
     }
     async findInvoiceByLease(leaseId) {
         const lease = await this.leaseRepo.findOne({ where: { id: leaseId } });
@@ -129,7 +130,7 @@ let InvoiceService = class InvoiceService {
     async getInvoiceById(invoiceId) {
         const invoice = await this.invoiceRepo.findOne({
             where: { id: invoiceId },
-            relations: ['tenant', 'property', 'unit'],
+            relations: ['tenant', 'property', 'unit', 'owner'],
         });
         if (!invoice) {
             throw new common_1.NotFoundException(`Invoice ${invoiceId} not found`);
@@ -139,7 +140,7 @@ let InvoiceService = class InvoiceService {
     async getInvoicesByOwner(ownerId) {
         const invoices = await this.invoiceRepo.find({
             where: { ownerId },
-            relations: ['tenant', 'property', 'unit'],
+            relations: ['tenant', 'property', 'unit', 'owner'],
             order: { createdAt: 'DESC' },
         });
         if (!invoices.length) {
@@ -157,8 +158,14 @@ let InvoiceService = class InvoiceService {
     async getInvoicesByTenant(tenantId) {
         return this.invoiceRepo.find({
             where: { tenantId },
-            relations: ['tenant', 'property', 'property.owner'],
+            relations: ['tenant', 'property', 'property.owner', 'unit', 'owner'],
         });
+    }
+    async deleteInvoice(invoiceId) {
+        const result = await this.invoiceRepo.delete(invoiceId);
+        if (result.affected === 0) {
+            throw new common_1.NotFoundException(`Invoice with ID ${invoiceId} not found`);
+        }
     }
 };
 exports.InvoiceService = InvoiceService;

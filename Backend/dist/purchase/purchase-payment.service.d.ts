@@ -23,4 +23,5 @@ export declare class PurchasePaymentService {
     updatePurchasePayment(id: string, dto: Partial<CreatePurchasePaymentDto>): Promise<PurchasePayment>;
     getPaymentsForTenant(tenantId: string): Promise<PurchasePayment[]>;
     getAllPayments(): Promise<PurchasePayment[]>;
+    deletePayment(id: string): Promise<void>;
 }

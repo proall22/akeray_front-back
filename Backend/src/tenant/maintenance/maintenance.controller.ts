@@ -7,7 +7,7 @@ import {
   ParseIntPipe,
   Body,
   NotFoundException,
-  UseGuards,Put,Query
+  UseGuards,Put,Query,Delete
 } from '@nestjs/common';
 import { MaintenanceRequestService } from './maintenance.service';
 import { CreateMaintenanceRequestDto } from './dto/maintenance-request.dto';
@@ -148,7 +148,7 @@ async getMaintenanceByAdminAndId(
     return this.maintenanceService.updateMaintenanceRequest(id, dto);
   }
 
-   @Roles(Role.ADMIN, Role.TENANT) 
+   @Roles(Role.ADMIN, Role.TENANT,Role.OWNER) 
   @Put('tenant/maintenance/:id')
   async MaintenanceRequest(
     @Param('id', ParseIntPipe) id: number,
@@ -172,6 +172,19 @@ async getMaintenanceByAdminAndId(
 
     return this.maintenanceService.updateMaintenanceRequest(id, dto);
   }
+
+@Delete('admin/maintenance/:id')
+@Roles(Role.ADMIN)
+async deleteMaintenance(@Param('id', ParseIntPipe) id: number) {
+  const maintenance = await this.maintenanceService.findById(id);
+  if (!maintenance) {
+    throw new NotFoundException(`Maintenance request with ID ${id} not found`);
+  }
+  await this.maintenanceService.delete(id);
+  return { message: 'Maintenance request deleted successfully' };
+}
+
+
 }
 
 

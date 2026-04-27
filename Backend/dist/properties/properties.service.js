@@ -46,16 +46,15 @@ let OwnerPropertiesService = class OwnerPropertiesService {
         const user = userRole === role_enum_1.Role.OWNER
             ? await this.ownerRepository.findOne({ where: { id: userId } })
             : await this.adminRepository.findOne({ where: { id: userId } });
-        if (!user) {
+        if (!user)
             throw new common_1.NotFoundException(`${userRole} not found`);
-        }
         if (userRole === role_enum_1.Role.OWNER) {
-            const owner = user;
-            if (owner.status !== account_status_enum_1.AccountStatus.APPROVED || !owner.verified) {
-                throw new common_1.ForbiddenException('Your account must be approved and verified by admin before adding properties');
+            const ownerUser = user;
+            if (ownerUser.status !== account_status_enum_1.AccountStatus.APPROVED || !ownerUser.verified) {
+                throw new common_1.ForbiddenException('Your account must be approved and verified');
             }
         }
-        const units = dto.units?.map(unitDto => this.unitRepository.create({
+        const units = (dto.units || []).map(unitDto => this.unitRepository.create({
             unitNumber: unitDto.unitNumber,
             listingType: unitDto.listingType,
             unitType: unitDto.unitType,
@@ -69,7 +68,8 @@ let OwnerPropertiesService = class OwnerPropertiesService {
             description: unitDto.description,
             images: unitDto.images,
             availableFrom: unitDto.availableFrom,
-        })) || [];
+            availability: unitDto.status === 'vacant' ? 'vacant' : 'occupied',
+        }));
         const propertyData = {
             name: dto.name,
             description: dto.description,
@@ -92,19 +92,25 @@ let OwnerPropertiesService = class OwnerPropertiesService {
             payForFeatured: dto.payForFeatured,
             featuredDuration: dto.featuredDuration,
             role: userRole,
-            units,
             listingType: dto.listingType,
             monthlyRent: dto.monthlyRent,
             salePrice: dto.salePrice,
         };
-        if (userRole === role_enum_1.Role.OWNER) {
-            propertyData.owner = user;
+        let property;
+        if (userRole === role_enum_1.Role.ADMIN) {
+            const admins = user;
+            property = this.propertyRepository.create({ ...propertyData, admins });
         }
-        else if (userRole === role_enum_1.Role.ADMIN) {
-            propertyData.owner = undefined;
+        else {
+            const owner = user;
+            property = this.propertyRepository.create({ ...propertyData, owner });
         }
-        const property = this.propertyRepository.create(propertyData);
-        return this.propertyRepository.save(property);
+        property = await this.propertyRepository.save(property);
+        for (const unit of units) {
+            unit.property = property;
+            await this.unitRepository.save(unit);
+        }
+        return property;
     }
     async updateProperty(propertyId, userId, userRole, dto) {
         const property = await this.propertyRepository.findOne({
@@ -135,33 +141,23 @@ let OwnerPropertiesService = class OwnerPropertiesService {
         if (userRole === role_enum_1.Role.OWNER && property.owner?.id !== userId) {
             throw new common_1.ForbiddenException('You do not own this property');
         }
-        const leases = await this.leaseRepository.find({
-            where: { property: { id: propertyId } },
-        });
-        const leaseIds = leases.map(lease => lease.id);
-        if (leaseIds.length > 0) {
-            await this.paymentRepository.delete({ lease: (0, typeorm_2.In)(leaseIds) });
-        }
-        await this.leaseRepository.delete({ property: { id: propertyId } });
-        await this.propertyRepository.remove(property);
+        property.deletedAt = new Date();
+        await this.propertyRepository.save(property);
     }
     async getAllProperties() {
         return this.propertyRepository.find({
-            relations: ['owner', 'units'],
+            relations: ['owner', 'units', 'admins'],
         });
     }
     async getPropertyById(id, userId, userRole) {
         const property = await this.propertyRepository.findOne({
             where: { id },
-            relations: ['owner', 'units'],
+            relations: ['owner', 'units', 'admins'],
         });
         if (!property) {
-            console.log(`Property with ID ${id} not found`);
             throw new common_1.NotFoundException('Property not found');
         }
-        console.log(`Property owner ID: ${property.owner?.id}, Request user ID: ${userId}, userRole: ${userRole}`);
         if (userRole === role_enum_1.Role.OWNER && property.owner?.id !== userId) {
-            console.log('Access denied: user does not own the property');
             throw new common_1.ForbiddenException('You do not have permission to access this property');
         }
         return property;
@@ -169,7 +165,7 @@ let OwnerPropertiesService = class OwnerPropertiesService {
     async findPropertyById(id, userId, userRole) {
         const property = await this.propertyRepository.findOne({
             where: { id },
-            relations: ['tenant', 'owner', 'units'],
+            relations: ['tenant', 'owner', 'units', 'admins'],
         });
         if (!property) {
             console.log(`Property with ID ${id} not found`);
@@ -194,7 +190,7 @@ let OwnerPropertiesService = class OwnerPropertiesService {
     async getTenantsByPropertyId(propertyId) {
         const leases = await this.leaseRepository.find({
             where: { propertyId },
-            relations: ['tenant'],
+            relations: ['tenant',],
         });
         const tenantsMap = new Map();
         for (const lease of leases) {
@@ -221,7 +217,13 @@ let OwnerPropertiesService = class OwnerPropertiesService {
     async getPropertiesByTenant(tenantId) {
         const tenant = await this.tenantRepository.findOne({
             where: { id: tenantId },
-            relations: ['property', 'leases', 'leases.unit', 'leases.unit.property'],
+            relations: [
+                'property',
+                'leases',
+                'leases.unit',
+                'leases.unit.property',
+                'leases.property'
+            ],
         });
         if (!tenant) {
             throw new common_1.NotFoundException('Tenant not found');
@@ -232,17 +234,16 @@ let OwnerPropertiesService = class OwnerPropertiesService {
         }
         if (tenant.leases?.length) {
             for (const lease of tenant.leases) {
-                const leaseProperty = lease.unit?.property;
+                const leaseProperty = lease.unit?.property ?? lease.property;
                 if (leaseProperty) {
                     propertiesSet.set(leaseProperty.id, leaseProperty);
                 }
             }
         }
-        const properties = Array.from(propertiesSet.values());
-        if (properties.length === 0) {
+        const propertyIds = Array.from(propertiesSet.keys());
+        if (propertyIds.length === 0) {
             throw new common_1.NotFoundException('No properties found for this tenant');
         }
-        const propertyIds = properties.map(p => p.id);
         const propertiesWithOwners = await this.propertyRepository.find({
             where: {
                 id: (0, typeorm_2.In)(propertyIds),

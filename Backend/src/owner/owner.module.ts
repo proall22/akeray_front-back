@@ -7,13 +7,14 @@ import { Owner } from './entities/owner.entity';
 import { MaintenanceRequest } from '../tenant/maintenance/maintenance.entity';
 import { Property } from '../properties/entities/property.entity';
 import { Lease } from '../leases/lease.entity'; 
+import { PurchasePayment } from '../purchase/PurchasePayment.entity';
 import { Payment } from '../payments/payment.entity'; 
 import { Invoice } from '../invoice/invoice.entity';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Owner, MaintenanceRequest, Property,Lease, 
-      Payment,Invoice]),
+      Payment,Invoice,PurchasePayment]),
     MailModule,
   ],
   controllers: [OwnerController], 

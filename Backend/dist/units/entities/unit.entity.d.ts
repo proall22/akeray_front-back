@@ -21,5 +21,7 @@ export declare class Unit {
     sales: Sale[];
     availableFrom: string;
     owner: Owner;
+    ownerId: number;
+    deletedAt?: Date;
     availability: string;
 }
